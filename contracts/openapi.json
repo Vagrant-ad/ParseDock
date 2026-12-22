@@ -1,0 +1,5323 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ParseDock · 多源异构解析智能体",
+    "version": "1.0.0",
+    "description": "设计契约，不代表接口已上线。Session 写操作先获取 CSRF。内网操作只允许 Java 访问。"
+  },
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "就绪检查",
+        "tags": [
+          "health"
+        ],
+        "description": "公开。",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "就绪检查",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "ready": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ready"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/csrf": {
+      "get": {
+        "operationId": "csrf",
+        "summary": "获取 CSRF 令牌",
+        "tags": [
+          "csrf"
+        ],
+        "description": "公开。",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "获取 CSRF 令牌",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/register": {
+      "post": {
+        "operationId": "register",
+        "summary": "注册普通账户",
+        "tags": [
+          "register"
+        ],
+        "description": "公开。",
+        "security": [
+          {
+            "Csrf": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "注册普通账户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "建立会话",
+        "tags": [
+          "login"
+        ],
+        "description": "公开。",
+        "security": [
+          {
+            "Csrf": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "建立会话",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "注销会话",
+        "tags": [
+          "logout"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "注销会话"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "me",
+        "summary": "当前用户",
+        "tags": [
+          "me"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "当前用户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/users": {
+      "get": {
+        "operationId": "users",
+        "summary": "用户列表",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "用户列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Account"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/users/{id}": {
+      "patch": {
+        "operationId": "setEnabled",
+        "summary": "停用或启用用户",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "停用或启用用户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/files": {
+      "post": {
+        "operationId": "upload",
+        "summary": "上传并预检",
+        "tags": [
+          "files"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "上传并预检",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      },
+      "get": {
+        "operationId": "files",
+        "summary": "文档列表",
+        "tags": [
+          "files"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "文档列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FileInfo"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/files/{id}/original": {
+      "get": {
+        "operationId": "original",
+        "summary": "下载原件",
+        "tags": [
+          "files"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "下载原件",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/files/{id}": {
+      "patch": {
+        "operationId": "archive_files",
+        "summary": "归档或恢复文档",
+        "tags": [
+          "files"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "归档或恢复文档",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Archive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Archive"
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/tasks/{id}": {
+      "patch": {
+        "operationId": "archive_tasks",
+        "summary": "归档或恢复任务",
+        "tags": [
+          "tasks"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "归档或恢复任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Archive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Archive"
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/tasks": {
+      "post": {
+        "operationId": "createTask",
+        "summary": "创建任务与首次运行",
+        "tags": [
+          "tasks"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "description": "主体内重送沿用相同全局唯一请求号"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "重复受理，返回已有请求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "创建任务与首次运行",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Create"
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      },
+      "get": {
+        "operationId": "tasks",
+        "summary": "按最新运行列任务",
+        "tags": [
+          "tasks"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "QUEUED",
+                "RUNNING",
+                "DONE",
+                "WARNED",
+                "FAILED"
+              ]
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "request_no",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "file_id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按最新运行列任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Run"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/tasks/{id}/runs": {
+      "post": {
+        "operationId": "rerun",
+        "summary": "人工重新解析",
+        "tags": [
+          "tasks"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "description": "主体内重送沿用相同全局唯一请求号"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "重复受理，返回已有请求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "人工重新解析",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reparse"
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      },
+      "get": {
+        "operationId": "history",
+        "summary": "查看历史运行",
+        "tags": [
+          "tasks"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "QUEUED",
+                "RUNNING",
+                "DONE",
+                "WARNED",
+                "FAILED"
+              ]
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "request_no",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "file_id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查看历史运行",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Run"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/parse": {
+      "post": {
+        "operationId": "parse",
+        "summary": "一站式异步解析",
+        "tags": [
+          "parse"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "description": "主体内重送沿用相同全局唯一请求号"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "重复受理，返回已有请求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "一站式异步解析",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "1.0"
+                    ]
+                  },
+                  "config": {
+                    "type": "string",
+                    "example": "{\"route\":\"AUTO\"}"
+                  }
+                },
+                "required": [
+                  "file",
+                  "schema",
+                  "config"
+                ]
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}": {
+      "get": {
+        "operationId": "run",
+        "summary": "轮询运行状态",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "轮询运行状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/revisions": {
+      "get": {
+        "operationId": "revisions",
+        "summary": "列出版本",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "列出版本",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Revision"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/revisions/{v}": {
+      "get": {
+        "operationId": "result",
+        "summary": "读取指定版 IR",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "读取指定版 IR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IR"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/revisions/{v}/preview": {
+      "get": {
+        "operationId": "preview",
+        "summary": "安全预览片段",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。页、节点、网格定位三选一，工作表必传表名。返回 PNG 或 UTF-8 文本。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_no",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "node_path",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "sheet_name",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "cell_range",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "安全预览片段",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/revisions/{v}/assets/{b}": {
+      "get": {
+        "operationId": "asset",
+        "summary": "下载单个资产",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "b",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "下载单个资产",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/revisions/{v}/quality": {
+      "get": {
+        "operationId": "quality",
+        "summary": "读取自评与疑点",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "读取自评与疑点",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quality"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/revisions/{v}/export": {
+      "get": {
+        "operationId": "exportResult",
+        "summary": "导出指定版本",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "part",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "zip",
+                "ir",
+                "body",
+                "assets",
+                "quality",
+                "steps",
+                "manifest"
+              ]
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "导出指定版本",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/location": {
+      "get": {
+        "operationId": "location",
+        "summary": "读取脱敏定位",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。仅本人或管理员。省略版本取最新，禁止附正文。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rev_no",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "读取脱敏定位",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "request_no": {
+                      "type": "string"
+                    },
+                    "rev_no": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "locations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "rule_code": {
+                            "type": "string"
+                          },
+                          "anchors": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/Anchor"
+                            }
+                          }
+                        },
+                        "required": [
+                          "rule_code",
+                          "anchors"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "request_no",
+                    "rev_no",
+                    "locations"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/steps": {
+      "get": {
+        "operationId": "steps",
+        "summary": "加工记录",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "加工记录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Step"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/replay": {
+      "post": {
+        "operationId": "replay",
+        "summary": "只读复算",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "只读复算",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Diff"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "step_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "step_no"
+                ]
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runs/{r}/restore": {
+      "post": {
+        "operationId": "restore",
+        "summary": "以快照新增版本",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "以快照新增版本",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Restore"
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/manifest": {
+      "get": {
+        "operationId": "manifest",
+        "summary": "获取服务注册清单",
+        "tags": [
+          "manifest"
+        ],
+        "description": "登录。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "获取服务注册清单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Manifest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/handoff/table": {
+      "post": {
+        "operationId": "handoff_table",
+        "summary": "交接表格",
+        "tags": [
+          "handoff"
+        ],
+        "description": "登录。仅 TABLE",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "交接表格",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Handoff"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "request_no": {
+                    "type": "string"
+                  },
+                  "rev_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "block_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "request_no",
+                  "rev_no",
+                  "block_no"
+                ]
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/handoff/chart": {
+      "post": {
+        "operationId": "handoff_chart",
+        "summary": "交接图表",
+        "tags": [
+          "handoff"
+        ],
+        "description": "登录。仅 IMAGE",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "交接图表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Handoff"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "request_no": {
+                    "type": "string"
+                  },
+                  "rev_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "block_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "request_no",
+                  "rev_no",
+                  "block_no"
+                ]
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/runtime": {
+      "get": {
+        "operationId": "runtime",
+        "summary": "读取策略与调用计数",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "读取策略与调用计数",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Runtime"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/policies": {
+      "post": {
+        "operationId": "policy",
+        "summary": "追加策略",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "追加策略",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "policy_id": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "effective_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "policy_id",
+                    "effective_at"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Policy"
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/eval/options": {
+      "get": {
+        "operationId": "evalOptions",
+        "summary": "可锁定评测条件",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "可锁定评测条件",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "dataset_ver": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "metric_ver": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "script_ver": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "policy_id": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      }
+                    },
+                    "parser_ver": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "dataset_ver",
+                    "metric_ver",
+                    "script_ver",
+                    "policy_id",
+                    "parser_ver"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/eval/plans": {
+      "post": {
+        "operationId": "savePlan",
+        "summary": "锁定方案",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "锁定方案",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanInput"
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      },
+      "get": {
+        "operationId": "plans",
+        "summary": "评测方案",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "评测方案",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Plan"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/eval/plans/{id}/runs": {
+      "post": {
+        "operationId": "startEvaluation",
+        "summary": "运行或复跑",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "运行或复跑",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "parser_ver": {
+                    "type": "string"
+                  },
+                  "baseline_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "parser_ver",
+                  "baseline_id"
+                ]
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      },
+      "get": {
+        "operationId": "evalHistory",
+        "summary": "同方案运行",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "同方案运行",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EvalRun"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/v1/eval/runs/{id}": {
+      "get": {
+        "operationId": "evaluation",
+        "summary": "评测明细与差异",
+        "tags": [
+          "管理"
+        ],
+        "description": "管理员。",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "评测明细与差异",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evaluation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
+    "/internal/v1/probe": {
+      "post": {
+        "operationId": "probe",
+        "summary": "探测格式与路线",
+        "tags": [
+          "解析服务"
+        ],
+        "description": "内网。",
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "探测格式与路线",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "format_code": {
+                      "type": "string"
+                    },
+                    "route_code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTO",
+                        "TEXT",
+                        "OCR",
+                        "MIXED",
+                        "NATIVE"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "format_code",
+                    "route_code"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8000"
+          }
+        ]
+      }
+    },
+    "/internal/v1/runs": {
+      "post": {
+        "operationId": "startWorker",
+        "summary": "受理候选解析",
+        "tags": [
+          "解析服务"
+        ],
+        "description": "内网。按 meta.request_no 去重，重送返回原执行状态。",
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "受理候选解析",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "request_no": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "RUNNING",
+                        "READY",
+                        "FAILED"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "request_no",
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "meta": {
+                    "$ref": "#/components/schemas/Internal"
+                  }
+                },
+                "required": [
+                  "file",
+                  "meta"
+                ]
+              },
+              "encoding": {
+                "meta": {
+                  "contentType": "application/json"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8000"
+          }
+        ]
+      }
+    },
+    "/internal/v1/runs/{r}": {
+      "get": {
+        "operationId": "worker",
+        "summary": "查询解析状态",
+        "tags": [
+          "解析服务"
+        ],
+        "description": "内网。",
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询解析状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Worker"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8000"
+          }
+        ]
+      }
+    },
+    "/internal/v1/runs/{r}/bundle": {
+      "get": {
+        "operationId": "bundle",
+        "summary": "获取候选包",
+        "tags": [
+          "解析服务"
+        ],
+        "description": "内网。",
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "获取候选包",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8000"
+          }
+        ]
+      }
+    },
+    "/internal/v1/replay": {
+      "post": {
+        "operationId": "workerReplay",
+        "summary": "快照复算",
+        "tags": [
+          "解析服务"
+        ],
+        "description": "内网。",
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "快照复算",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Diff"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "snapshot": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "step_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "rule_ver": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "snapshot",
+                  "step_no",
+                  "rule_ver"
+                ]
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8000"
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Anchor": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "part_no": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "PAGE"
+                ]
+              },
+              "page_no": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "bbox": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            },
+            "required": [
+              "part_no",
+              "kind",
+              "page_no",
+              "bbox"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "part_no": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "GRID"
+                ]
+              },
+              "sheet_name": {
+                "type": "string"
+              },
+              "cell_range": {
+                "type": "string",
+                "pattern": "^[A-Z]+[1-9][0-9]*(:[A-Z]+[1-9][0-9]*)?$"
+              }
+            },
+            "required": [
+              "part_no",
+              "kind",
+              "cell_range"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "part_no": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "NODE"
+                ]
+              },
+              "node_path": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "part_no",
+              "kind",
+              "node_path"
+            ]
+          }
+        ]
+      },
+      "Block": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "block_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "read_order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "heading",
+              "paragraph",
+              "list",
+              "code",
+              "image",
+              "table",
+              "formula"
+            ]
+          },
+          "parent_no": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heading_level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "anchors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Anchor"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "block_no",
+          "read_order",
+          "type",
+          "parent_no",
+          "heading_level",
+          "text",
+          "confidence",
+          "anchors"
+        ]
+      },
+      "Asset": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "block_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "asset_type": {
+            "type": "string",
+            "enum": [
+              "TABLE",
+              "IMAGE",
+              "FORMULA"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^assets/[A-Za-z0-9_-]+[.][A-Za-z0-9]+$"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "block_no",
+          "asset_type",
+          "path",
+          "mime_type",
+          "caption",
+          "confidence"
+        ]
+      },
+      "Quality": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quality_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "page",
+              "block"
+            ]
+          },
+          "checked": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "warned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rule_ver": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "schema": {
+                "type": "boolean"
+              },
+              "anchors": {
+                "type": "boolean"
+              },
+              "links": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "schema",
+              "anchors",
+              "links"
+            ]
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "issue_no": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "block_no": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "part_no": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rule_code": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "WARN",
+                    "INFO"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "issue_no",
+                "block_no",
+                "part_no",
+                "rule_code",
+                "severity",
+                "reason"
+              ]
+            }
+          }
+        },
+        "required": [
+          "quality_score",
+          "unit",
+          "checked",
+          "warned",
+          "rule_ver",
+          "checks",
+          "issues"
+        ]
+      },
+      "IR": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "request_no": {
+            "type": "string"
+          },
+          "schema_ver": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "minItems": 1
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            }
+          },
+          "quality": {
+            "$ref": "#/components/schemas/Quality"
+          },
+          "rev_no": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "request_no",
+          "schema_ver",
+          "blocks",
+          "assets",
+          "quality",
+          "rev_no"
+        ]
+      },
+      "Candidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "request_no": {
+            "type": "string"
+          },
+          "schema_ver": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "minItems": 1
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            }
+          },
+          "quality": {
+            "$ref": "#/components/schemas/Quality"
+          }
+        },
+        "required": [
+          "request_no",
+          "schema_ver",
+          "blocks",
+          "assets",
+          "quality"
+        ]
+      },
+      "Manifest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "parser.document"
+            ]
+          },
+          "api": {
+            "type": "string"
+          },
+          "schema_ver": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "health": {
+            "type": "string"
+          },
+          "handoffs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "api",
+          "schema_ver",
+          "health",
+          "handoffs"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "request_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_no",
+          "code",
+          "message",
+          "retryable"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ADMIN"
+            ]
+          }
+        },
+        "required": [
+          "user_id",
+          "username",
+          "role"
+        ]
+      },
+      "Account": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ADMIN"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "user_id",
+          "username",
+          "role",
+          "enabled"
+        ]
+      },
+      "Credentials": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      },
+      "FileInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "format_code": {
+            "type": "string"
+          },
+          "route_code": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "TEXT",
+              "OCR",
+              "MIXED",
+              "NATIVE"
+            ]
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "file_id",
+          "file_name",
+          "format_code",
+          "route_code",
+          "size_bytes"
+        ]
+      },
+      "Archive": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "archived"
+        ]
+      },
+      "Create": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "schema_ver": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "route": {
+                "type": "string",
+                "enum": [
+                  "AUTO",
+                  "TEXT",
+                  "OCR",
+                  "MIXED",
+                  "NATIVE"
+                ]
+              }
+            },
+            "required": [
+              "route"
+            ]
+          }
+        },
+        "required": [
+          "file_id",
+          "schema_ver",
+          "config"
+        ]
+      },
+      "Reparse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_ver": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "route": {
+                "type": "string",
+                "enum": [
+                  "AUTO",
+                  "TEXT",
+                  "OCR",
+                  "MIXED",
+                  "NATIVE"
+                ]
+              }
+            },
+            "required": [
+              "route"
+            ]
+          }
+        },
+        "required": [
+          "schema_ver",
+          "config"
+        ]
+      },
+      "Run": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "request_no": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "file_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "rev_no": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "DONE",
+              "WARNED",
+              "FAILED"
+            ]
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_no",
+          "task_id",
+          "file_id",
+          "rev_no",
+          "status",
+          "progress",
+          "error_code"
+        ]
+      },
+      "Revision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rev_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "restored_from": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "rev_no",
+          "published_at",
+          "restored_from"
+        ]
+      },
+      "Step": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "step_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          },
+          "step_code": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "FAILED",
+              "BLOCKED"
+            ]
+          },
+          "before_value": {},
+          "after_value": {},
+          "reason": {
+            "type": "string"
+          },
+          "can_restore": {
+            "type": "boolean"
+          },
+          "call_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "OCR_LOCAL",
+                  "LLM_LOCAL",
+                  "EXTERNAL"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "step_no",
+          "attempt",
+          "step_code",
+          "outcome",
+          "before_value",
+          "after_value",
+          "reason",
+          "can_restore"
+        ]
+      },
+      "Restore": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "expected_rev": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "source_rev": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "expected_rev",
+              "source_rev"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "expected_rev": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "step_no": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "expected_rev",
+              "step_no"
+            ]
+          }
+        ]
+      },
+      "Diff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "step_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "original": {},
+          "replayed": {},
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "step_no",
+          "original",
+          "replayed",
+          "changed"
+        ]
+      },
+      "Handoff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "request_no": {
+            "type": "string"
+          },
+          "rev_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "block_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "asset_type": {
+            "type": "string",
+            "enum": [
+              "TABLE",
+              "IMAGE",
+              "FORMULA"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^assets/[A-Za-z0-9_-]+[.][A-Za-z0-9]+$"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "schema_ver": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "anchors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Anchor"
+            },
+            "minItems": 1
+          },
+          "download": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_no",
+          "rev_no",
+          "block_no",
+          "asset_type",
+          "path",
+          "mime_type",
+          "caption",
+          "confidence",
+          "schema_ver",
+          "anchors",
+          "download"
+        ]
+      },
+      "Policy": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "model_mode": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "LOCAL",
+              "EXTERNAL"
+            ]
+          },
+          "model_ver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "model_mode",
+          "model_ver"
+        ]
+      },
+      "Runtime": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "registered": {
+            "type": "boolean"
+          },
+          "healthy": {
+            "type": "boolean"
+          },
+          "policy_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "model_mode": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "LOCAL",
+              "EXTERNAL"
+            ]
+          },
+          "model_ver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "OCR_LOCAL": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "LLM_LOCAL": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "EXTERNAL": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "BLOCKED": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "OCR_LOCAL",
+              "LLM_LOCAL",
+              "EXTERNAL",
+              "BLOCKED"
+            ]
+          }
+        },
+        "required": [
+          "registered",
+          "healthy",
+          "policy_id",
+          "model_mode",
+          "model_ver",
+          "effective_at",
+          "request_no",
+          "counts"
+        ]
+      },
+      "PlanInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dataset_ver": {
+            "type": "string"
+          },
+          "metric_ver": {
+            "type": "string"
+          },
+          "script_ver": {
+            "type": "string"
+          },
+          "policy_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        },
+        "required": [
+          "dataset_ver",
+          "metric_ver",
+          "script_ver",
+          "policy_id"
+        ]
+      },
+      "Plan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dataset_ver": {
+            "type": "string"
+          },
+          "metric_ver": {
+            "type": "string"
+          },
+          "script_ver": {
+            "type": "string"
+          },
+          "policy_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "environment": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "dataset_ver",
+          "metric_ver",
+          "script_ver",
+          "policy_id",
+          "plan_id",
+          "environment"
+        ]
+      },
+      "EvalRun": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "parser_ver": {
+            "type": "string"
+          },
+          "baseline_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "DONE",
+              "FAILED"
+            ]
+          }
+        },
+        "required": [
+          "run_id",
+          "plan_id",
+          "parser_ver",
+          "baseline_id",
+          "status"
+        ]
+      },
+      "Evaluation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "parser_ver": {
+            "type": "string"
+          },
+          "baseline_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "DONE",
+              "FAILED"
+            ]
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "metric_code": {
+                  "type": "string"
+                },
+                "metric_value": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "unit_code": {
+                  "type": "string",
+                  "enum": [
+                    "RATIO",
+                    "SECOND"
+                  ]
+                },
+                "sample_count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "evidence": {
+                  "type": "object"
+                },
+                "delta": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "metric_code",
+                "metric_value",
+                "unit_code",
+                "sample_count",
+                "evidence",
+                "delta"
+              ]
+            }
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "case_code": {
+                  "type": "string"
+                },
+                "request_no": {
+                  "type": "string"
+                },
+                "rev_no": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "verdict": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "PASS",
+                    "FAIL",
+                    "ERROR"
+                  ]
+                },
+                "detail": {
+                  "anyOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "case_code",
+                "request_no",
+                "rev_no",
+                "verdict",
+                "detail"
+              ]
+            }
+          }
+        },
+        "required": [
+          "run_id",
+          "plan_id",
+          "parser_ver",
+          "baseline_id",
+          "status",
+          "failure_reason",
+          "metrics",
+          "cases"
+        ]
+      },
+      "Internal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_ver": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "route": {
+                "type": "string",
+                "enum": [
+                  "AUTO",
+                  "TEXT",
+                  "OCR",
+                  "MIXED",
+                  "NATIVE"
+                ]
+              }
+            },
+            "required": [
+              "route"
+            ]
+          },
+          "request_no": {
+            "type": "string"
+          },
+          "model_mode": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "LOCAL",
+              "EXTERNAL"
+            ]
+          },
+          "model_ver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "parser_ver": {
+            "type": "string"
+          },
+          "template_ver": {
+            "type": "string"
+          },
+          "max_attempts": {
+            "type": "integer",
+            "enum": [
+              2
+            ]
+          }
+        },
+        "required": [
+          "schema_ver",
+          "config",
+          "request_no",
+          "model_mode",
+          "model_ver",
+          "policy_id",
+          "parser_ver",
+          "template_ver",
+          "max_attempts"
+        ]
+      },
+      "Worker": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "RUNNING",
+              "READY",
+              "FAILED"
+            ]
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            }
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "progress",
+          "steps",
+          "error_code"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "Session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "JSESSIONID"
+      },
+      "Csrf": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-TOKEN"
+      },
+      "ServiceToken": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "responses": {
+      "E400": {
+        "description": "请求参数错误",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E401": {
+        "description": "缺少身份凭据",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E403": {
+        "description": "权限或 CSRF 校验失败",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E404": {
+        "description": "资源不存在",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E409": {
+        "description": "状态或版本冲突",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E413": {
+        "description": "文件过大",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E415": {
+        "description": "不支持的格式",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E422": {
+        "description": "契约或引用无效",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E503": {
+        "description": "服务不可用",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

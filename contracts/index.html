@@ -1,0 +1,791 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ParseDock 接口手册</title><style>body{background:#f5f7f9;color:#17263d;font:15px/1.7 system-ui;margin:24px auto;max-width:960px;padding:0 14px}header{position:sticky;top:0;background:#f5f7f9;padding:8px 0}input{width:100%;padding:12px;box-sizing:border-box;border:1px solid #cad6e5;border-radius:7px;font:inherit}details{background:white;border:1px solid #dfe5ee;border-radius:6px;margin:8px 0;padding:14px}summary{cursor:pointer;overflow-wrap:anywhere}summary b{color:#235bca;display:inline-block;min-width:64px}code,pre{font:14px/1.6 Consolas,monospace}pre{background:#f2f6fa;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}h2{font-size:18px;margin-top:24px}h3{font-size:15px}a{color:#235bca}small{color:#52677c}p{margin:6px 0}</style><h1>ParseDock · 接口手册</h1><p>45 个操作　/　HTTP v1　/　IR 1.0　/　离线设计稿</p><p>登录写操作先 GET /v1/csrf，保留会话 Cookie，写入 X-CSRF-TOKEN，登录后刷新令牌。内网仅 Java 使用 Bearer。分页从 1 开始，默认每页 20 条。<a href="examples.json">共同样例</a>　<a href="openapi.json">OpenAPI</a></p><header><input aria-label="搜索" placeholder="输入中文用途、路径或操作名，如 恢复、/tasks、startWorker" oninput="for(let d of document.querySelectorAll('details'))d.hidden=!d.querySelector('summary').innerText.toLowerCase().includes(this.value.trim().toLowerCase())"></header><details><summary><b>GET</b> <code>/v1/health</code>　就绪检查　<small>health</small></summary><p>公开。 http://127.0.0.1:8080</p><h3>请求体</h3>无<h3>200 就绪检查</h3><small>application/json</small><pre>{
+  "ready": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/csrf</code>　获取 CSRF 令牌　<small>csrf</small></summary><p>公开。 http://127.0.0.1:8080</p><h3>请求体</h3>无<h3>200 获取 CSRF 令牌</h3><small>application/json</small><pre>{
+  "token": "string"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/register</code>　注册普通账户　<small>register</small></summary><p>公开。 http://127.0.0.1:8080</p><h3>请求体</h3><small>application/json</small><pre>{
+  "username": "string",
+  "password": "string password"
+}</pre><h3>201 注册普通账户</h3><small>application/json</small><pre>{
+  "user_id": "string ^[1-9][0-9]*$",
+  "username": "string",
+  "role": "USER / ADMIN"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/login</code>　建立会话　<small>login</small></summary><p>公开。 http://127.0.0.1:8080</p><h3>请求体</h3><small>application/json</small><pre>{
+  "username": "string",
+  "password": "string password"
+}</pre><h3>200 建立会话</h3><small>application/json</small><pre>{
+  "user_id": "string ^[1-9][0-9]*$",
+  "username": "string",
+  "role": "USER / ADMIN"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/logout</code>　注销会话　<small>logout</small></summary><p>登录。 http://127.0.0.1:8080</p><h3>请求体</h3>无<h3>204 注销会话</h3>无<p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/me</code>　当前用户　<small>me</small></summary><p>登录。 http://127.0.0.1:8080</p><h3>请求体</h3>无<h3>200 当前用户</h3><small>application/json</small><pre>{
+  "user_id": "string ^[1-9][0-9]*$",
+  "username": "string",
+  "role": "USER / ADMIN"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/users</code>　用户列表　<small>users</small></summary><p>管理员。 http://127.0.0.1:8080</p><p>query · page　选填　integer ≥1 </p><p>query · size　选填　integer ≥1 ≤100 </p><h3>请求体</h3>无<h3>200 用户列表</h3><small>application/json</small><pre>{
+  "items": [
+    {
+      "user_id": "string ^[1-9][0-9]*$",
+      "username": "string",
+      "role": "USER / ADMIN",
+      "enabled": "boolean"
+    }
+  ],
+  "total": "integer ≥0"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>PATCH</b> <code>/v1/users/{id}</code>　停用或启用用户　<small>setEnabled</small></summary><p>管理员。 http://127.0.0.1:8080</p><p>path · id　必填　string ^[1-9][0-9]*$ </p><h3>请求体</h3><small>application/json</small><pre>{
+  "enabled": "boolean"
+}</pre><h3>200 停用或启用用户</h3><small>application/json</small><pre>{
+  "user_id": "string ^[1-9][0-9]*$",
+  "username": "string",
+  "role": "USER / ADMIN",
+  "enabled": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/files</code>　上传并预检　<small>upload</small></summary><p>登录。 http://127.0.0.1:8080</p><h3>请求体</h3><small>multipart/form-data</small><pre>{
+  "file": "string binary"
+}</pre><h3>201 上传并预检</h3><small>application/json</small><pre>{
+  "file_id": "string ^[1-9][0-9]*$",
+  "file_name": "string",
+  "format_code": "string",
+  "route_code": "AUTO / TEXT / OCR / MIXED / NATIVE",
+  "size_bytes": "integer ≥1",
+  "archived?": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 413 / 415 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/files</code>　文档列表　<small>files</small></summary><p>登录。 http://127.0.0.1:8080</p><p>query · archived　选填　boolean </p><p>query · page　选填　integer ≥1 </p><p>query · size　选填　integer ≥1 ≤100 </p><h3>请求体</h3>无<h3>200 文档列表</h3><small>application/json</small><pre>{
+  "items": [
+    {
+      "file_id": "string ^[1-9][0-9]*$",
+      "file_name": "string",
+      "format_code": "string",
+      "route_code": "AUTO / TEXT / OCR / MIXED / NATIVE",
+      "size_bytes": "integer ≥1",
+      "archived?": "boolean"
+    }
+  ],
+  "total": "integer ≥0"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/files/{id}/original</code>　下载原件　<small>original</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · id　必填　string ^[1-9][0-9]*$ </p><h3>请求体</h3>无<h3>200 下载原件</h3><small>application/octet-stream</small><pre>"string binary"</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>PATCH</b> <code>/v1/files/{id}</code>　归档或恢复文档　<small>archive_files</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · id　必填　string ^[1-9][0-9]*$ </p><h3>请求体</h3><small>application/json</small><pre>{
+  "archived": "boolean"
+}</pre><h3>200 归档或恢复文档</h3><small>application/json</small><pre>{
+  "archived": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>PATCH</b> <code>/v1/tasks/{id}</code>　归档或恢复任务　<small>archive_tasks</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · id　必填　string ^[1-9][0-9]*$ </p><h3>请求体</h3><small>application/json</small><pre>{
+  "archived": "boolean"
+}</pre><h3>200 归档或恢复任务</h3><small>application/json</small><pre>{
+  "archived": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/tasks</code>　创建任务与首次运行　<small>createTask</small></summary><p>登录。 http://127.0.0.1:8080</p><p>header · Idempotency-Key　必填　string ^[A-Za-z0-9_-]{1,64}$ 主体内重送沿用相同全局唯一请求号</p><h3>请求体</h3><small>application/json</small><pre>{
+  "file_id": "string ^[1-9][0-9]*$",
+  "schema_ver": "1.0",
+  "config": {
+    "route": "AUTO / TEXT / OCR / MIXED / NATIVE"
+  }
+}</pre><h3>200 重复受理，返回已有请求</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "task_id": "string ^[1-9][0-9]*$",
+  "file_id": "string ^[1-9][0-9]*$",
+  "rev_no": [
+    "integer ≥1",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+  "progress": "integer ≥0 ≤100",
+  "error_code": [
+    "string",
+    "或",
+    "null"
+  ],
+  "archived?": "boolean"
+}</pre><h3>202 创建任务与首次运行</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "task_id": "string ^[1-9][0-9]*$",
+  "file_id": "string ^[1-9][0-9]*$",
+  "rev_no": [
+    "integer ≥1",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+  "progress": "integer ≥0 ≤100",
+  "error_code": [
+    "string",
+    "或",
+    "null"
+  ],
+  "archived?": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/tasks</code>　按最新运行列任务　<small>tasks</small></summary><p>登录。 http://127.0.0.1:8080</p><p>query · status　选填　QUEUED / RUNNING / DONE / WARNED / FAILED </p><p>query · request_no　选填　string </p><p>query · file_id　选填　string ^[1-9][0-9]*$ </p><p>query · archived　选填　boolean </p><p>query · page　选填　integer ≥1 </p><p>query · size　选填　integer ≥1 ≤100 </p><h3>请求体</h3>无<h3>200 按最新运行列任务</h3><small>application/json</small><pre>{
+  "items": [
+    {
+      "request_no": "string",
+      "task_id": "string ^[1-9][0-9]*$",
+      "file_id": "string ^[1-9][0-9]*$",
+      "rev_no": [
+        "integer ≥1",
+        "或",
+        "null"
+      ],
+      "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+      "progress": "integer ≥0 ≤100",
+      "error_code": [
+        "string",
+        "或",
+        "null"
+      ],
+      "archived?": "boolean"
+    }
+  ],
+  "total": "integer ≥0"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/tasks/{id}/runs</code>　人工重新解析　<small>rerun</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · id　必填　string ^[1-9][0-9]*$ </p><p>header · Idempotency-Key　必填　string ^[A-Za-z0-9_-]{1,64}$ 主体内重送沿用相同全局唯一请求号</p><h3>请求体</h3><small>application/json</small><pre>{
+  "schema_ver": "1.0",
+  "config": {
+    "route": "AUTO / TEXT / OCR / MIXED / NATIVE"
+  }
+}</pre><h3>200 重复受理，返回已有请求</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "task_id": "string ^[1-9][0-9]*$",
+  "file_id": "string ^[1-9][0-9]*$",
+  "rev_no": [
+    "integer ≥1",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+  "progress": "integer ≥0 ≤100",
+  "error_code": [
+    "string",
+    "或",
+    "null"
+  ],
+  "archived?": "boolean"
+}</pre><h3>202 人工重新解析</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "task_id": "string ^[1-9][0-9]*$",
+  "file_id": "string ^[1-9][0-9]*$",
+  "rev_no": [
+    "integer ≥1",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+  "progress": "integer ≥0 ≤100",
+  "error_code": [
+    "string",
+    "或",
+    "null"
+  ],
+  "archived?": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/tasks/{id}/runs</code>　查看历史运行　<small>history</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · id　必填　string ^[1-9][0-9]*$ </p><p>query · status　选填　QUEUED / RUNNING / DONE / WARNED / FAILED </p><p>query · request_no　选填　string </p><p>query · file_id　选填　string ^[1-9][0-9]*$ </p><p>query · archived　选填　boolean </p><p>query · page　选填　integer ≥1 </p><p>query · size　选填　integer ≥1 ≤100 </p><h3>请求体</h3>无<h3>200 查看历史运行</h3><small>application/json</small><pre>{
+  "items": [
+    {
+      "request_no": "string",
+      "task_id": "string ^[1-9][0-9]*$",
+      "file_id": "string ^[1-9][0-9]*$",
+      "rev_no": [
+        "integer ≥1",
+        "或",
+        "null"
+      ],
+      "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+      "progress": "integer ≥0 ≤100",
+      "error_code": [
+        "string",
+        "或",
+        "null"
+      ],
+      "archived?": "boolean"
+    }
+  ],
+  "total": "integer ≥0"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/parse</code>　一站式异步解析　<small>parse</small></summary><p>登录。 http://127.0.0.1:8080</p><p>header · Idempotency-Key　必填　string ^[A-Za-z0-9_-]{1,64}$ 主体内重送沿用相同全局唯一请求号</p><h3>请求体</h3><small>multipart/form-data</small><pre>{
+  "file": "string binary",
+  "schema": "1.0",
+  "config": "string {\"route\":\"AUTO\"}"
+}</pre><h3>200 重复受理，返回已有请求</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "task_id": "string ^[1-9][0-9]*$",
+  "file_id": "string ^[1-9][0-9]*$",
+  "rev_no": [
+    "integer ≥1",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+  "progress": "integer ≥0 ≤100",
+  "error_code": [
+    "string",
+    "或",
+    "null"
+  ],
+  "archived?": "boolean"
+}</pre><h3>202 一站式异步解析</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "task_id": "string ^[1-9][0-9]*$",
+  "file_id": "string ^[1-9][0-9]*$",
+  "rev_no": [
+    "integer ≥1",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+  "progress": "integer ≥0 ≤100",
+  "error_code": [
+    "string",
+    "或",
+    "null"
+  ],
+  "archived?": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 413 / 415 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}</code>　轮询运行状态　<small>run</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><h3>请求体</h3>无<h3>200 轮询运行状态</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "task_id": "string ^[1-9][0-9]*$",
+  "file_id": "string ^[1-9][0-9]*$",
+  "rev_no": [
+    "integer ≥1",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+  "progress": "integer ≥0 ≤100",
+  "error_code": [
+    "string",
+    "或",
+    "null"
+  ],
+  "archived?": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}/revisions</code>　列出版本　<small>revisions</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><p>query · page　选填　integer ≥1 </p><p>query · size　选填　integer ≥1 ≤100 </p><h3>请求体</h3>无<h3>200 列出版本</h3><small>application/json</small><pre>{
+  "items": [
+    {
+      "rev_no": "integer ≥1",
+      "published_at": "string date-time",
+      "restored_from": [
+        "integer ≥1",
+        "或",
+        "null"
+      ]
+    }
+  ],
+  "total": "integer ≥0"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}/revisions/{v}</code>　读取指定版 IR　<small>result</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><p>path · v　必填　integer ≥1 </p><h3>请求体</h3>无<h3>200 读取指定版 IR</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "schema_ver": "1.0",
+  "blocks": [
+    {
+      "block_no": "integer ≥1",
+      "read_order": "integer ≥1",
+      "type": "heading / paragraph / list / code / image / table / formula",
+      "parent_no": [
+        "integer ≥1",
+        "或",
+        "null"
+      ],
+      "heading_level": [
+        "integer ≥1",
+        "或",
+        "null"
+      ],
+      "text": "string",
+      "confidence": [
+        "number ≥0 ≤1",
+        "或",
+        "null"
+      ],
+      "anchors": [
+        [
+          [
+            {
+              "part_no": "integer ≥1",
+              "kind": "PAGE",
+              "page_no": "integer ≥1",
+              "bbox": [
+                "number ≥0 ≤1"
+              ]
+            },
+            "或",
+            {
+              "part_no": "integer ≥1",
+              "kind": "GRID",
+              "sheet_name?": "string",
+              "cell_range": "string ^[A-Z]+[1-9][0-9]*(:[A-Z]+[1-9][0-9]*)?$"
+            }
+          ],
+          "或",
+          {
+            "part_no": "integer ≥1",
+            "kind": "NODE",
+            "node_path": "string"
+          }
+        ]
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "block_no": "integer ≥1",
+      "asset_type": "TABLE / IMAGE / FORMULA",
+      "path": "string ^assets/[A-Za-z0-9_-]+[.][A-Za-z0-9]+$",
+      "mime_type": "string",
+      "caption": "string",
+      "confidence": "number ≥0 ≤1"
+    }
+  ],
+  "quality": {
+    "quality_score": "number ≥0 ≤1",
+    "unit": "page / block",
+    "checked": "integer ≥1",
+    "warned": "integer ≥0",
+    "rule_ver": "string",
+    "checks": {
+      "schema": "boolean",
+      "anchors": "boolean",
+      "links": "boolean"
+    },
+    "issues": [
+      {
+        "issue_no": "integer ≥1",
+        "block_no": [
+          "integer ≥1",
+          "或",
+          "null"
+        ],
+        "part_no": [
+          "integer ≥1",
+          "或",
+          "null"
+        ],
+        "rule_code": "string",
+        "severity": "WARN / INFO",
+        "reason": "string"
+      }
+    ]
+  },
+  "rev_no": "integer ≥1"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}/revisions/{v}/preview</code>　安全预览片段　<small>preview</small></summary><p>登录。页、节点、网格定位三选一，工作表必传表名。返回 PNG 或 UTF-8 文本。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><p>path · v　必填　integer ≥1 </p><p>query · page_no　选填　integer ≥1 </p><p>query · node_path　选填　string </p><p>query · sheet_name　选填　string </p><p>query · cell_range　选填　string </p><h3>请求体</h3>无<h3>200 安全预览片段</h3><small>application/octet-stream</small><pre>"string binary"</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}/revisions/{v}/assets/{b}</code>　下载单个资产　<small>asset</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><p>path · v　必填　integer ≥1 </p><p>path · b　必填　integer ≥1 </p><h3>请求体</h3>无<h3>200 下载单个资产</h3><small>application/octet-stream</small><pre>"string binary"</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}/revisions/{v}/quality</code>　读取自评与疑点　<small>quality</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><p>path · v　必填　integer ≥1 </p><h3>请求体</h3>无<h3>200 读取自评与疑点</h3><small>application/json</small><pre>{
+  "quality_score": "number ≥0 ≤1",
+  "unit": "page / block",
+  "checked": "integer ≥1",
+  "warned": "integer ≥0",
+  "rule_ver": "string",
+  "checks": {
+    "schema": "boolean",
+    "anchors": "boolean",
+    "links": "boolean"
+  },
+  "issues": [
+    {
+      "issue_no": "integer ≥1",
+      "block_no": [
+        "integer ≥1",
+        "或",
+        "null"
+      ],
+      "part_no": [
+        "integer ≥1",
+        "或",
+        "null"
+      ],
+      "rule_code": "string",
+      "severity": "WARN / INFO",
+      "reason": "string"
+    }
+  ]
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}/revisions/{v}/export</code>　导出指定版本　<small>exportResult</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><p>path · v　必填　integer ≥1 </p><p>query · part　必填　zip / ir / body / assets / quality / steps / manifest </p><h3>请求体</h3>无<h3>200 导出指定版本</h3><small>application/octet-stream</small><pre>"string binary"</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}/location</code>　读取脱敏定位　<small>location</small></summary><p>登录。仅本人或管理员。省略版本取最新，禁止附正文。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><p>query · rev_no　选填　integer ≥1 </p><h3>请求体</h3>无<h3>200 读取脱敏定位</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "rev_no": "integer ≥1",
+  "locations": [
+    {
+      "rule_code": "string",
+      "anchors": [
+        [
+          [
+            {
+              "part_no": "integer ≥1",
+              "kind": "PAGE",
+              "page_no": "integer ≥1",
+              "bbox": [
+                "number ≥0 ≤1"
+              ]
+            },
+            "或",
+            {
+              "part_no": "integer ≥1",
+              "kind": "GRID",
+              "sheet_name?": "string",
+              "cell_range": "string ^[A-Z]+[1-9][0-9]*(:[A-Z]+[1-9][0-9]*)?$"
+            }
+          ],
+          "或",
+          {
+            "part_no": "integer ≥1",
+            "kind": "NODE",
+            "node_path": "string"
+          }
+        ]
+      ]
+    }
+  ]
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}/steps</code>　加工记录　<small>steps</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><p>query · page　选填　integer ≥1 </p><p>query · size　选填　integer ≥1 ≤100 </p><h3>请求体</h3>无<h3>200 加工记录</h3><small>application/json</small><pre>{
+  "items": [
+    {
+      "step_no": "integer ≥1",
+      "attempt": "integer ≥1 ≤2",
+      "step_code": "string",
+      "outcome": "OK / FAILED / BLOCKED",
+      "before_value": "任意 JSON",
+      "after_value": "任意 JSON",
+      "reason": "string",
+      "can_restore": "boolean",
+      "call_kind?": [
+        "OCR_LOCAL / LLM_LOCAL / EXTERNAL",
+        "或",
+        "null"
+      ],
+      "started_at?": "string date-time",
+      "ended_at?": "string date-time"
+    }
+  ],
+  "total": "integer ≥0"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/runs/{r}/replay</code>　只读复算　<small>replay</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><h3>请求体</h3><small>application/json</small><pre>{
+  "step_no": "integer ≥1"
+}</pre><h3>200 只读复算</h3><small>application/json</small><pre>{
+  "step_no": "integer ≥1",
+  "original": "任意 JSON",
+  "replayed": "任意 JSON",
+  "changed": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/runs/{r}/restore</code>　以快照新增版本　<small>restore</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><h3>请求体</h3><small>application/json</small><pre>[
+  {
+    "expected_rev": "integer ≥1",
+    "source_rev": "integer ≥1"
+  },
+  "或",
+  {
+    "expected_rev": "integer ≥1",
+    "step_no": "integer ≥1"
+  }
+]</pre><h3>201 以快照新增版本</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "task_id": "string ^[1-9][0-9]*$",
+  "file_id": "string ^[1-9][0-9]*$",
+  "rev_no": [
+    "integer ≥1",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / WARNED / FAILED",
+  "progress": "integer ≥0 ≤100",
+  "error_code": [
+    "string",
+    "或",
+    "null"
+  ],
+  "archived?": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/manifest</code>　获取服务注册清单　<small>manifest</small></summary><p>登录。 http://127.0.0.1:8080</p><h3>请求体</h3>无<h3>200 获取服务注册清单</h3><small>application/json</small><pre>{
+  "name": "parser.document",
+  "api": "string",
+  "schema_ver": "1.0",
+  "health": "string",
+  "handoffs": [
+    "string"
+  ]
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/handoff/table</code>　交接表格　<small>handoff_table</small></summary><p>登录。仅 TABLE http://127.0.0.1:8080</p><h3>请求体</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "rev_no": "integer ≥1",
+  "block_no": "integer ≥1"
+}</pre><h3>200 交接表格</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "rev_no": "integer ≥1",
+  "block_no": "integer ≥1",
+  "asset_type": "TABLE / IMAGE / FORMULA",
+  "path": "string ^assets/[A-Za-z0-9_-]+[.][A-Za-z0-9]+$",
+  "mime_type": "string",
+  "caption": "string",
+  "confidence": "number ≥0 ≤1",
+  "schema_ver": "1.0",
+  "anchors": [
+    [
+      [
+        {
+          "part_no": "integer ≥1",
+          "kind": "PAGE",
+          "page_no": "integer ≥1",
+          "bbox": [
+            "number ≥0 ≤1"
+          ]
+        },
+        "或",
+        {
+          "part_no": "integer ≥1",
+          "kind": "GRID",
+          "sheet_name?": "string",
+          "cell_range": "string ^[A-Z]+[1-9][0-9]*(:[A-Z]+[1-9][0-9]*)?$"
+        }
+      ],
+      "或",
+      {
+        "part_no": "integer ≥1",
+        "kind": "NODE",
+        "node_path": "string"
+      }
+    ]
+  ],
+  "download": "string"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/handoff/chart</code>　交接图表　<small>handoff_chart</small></summary><p>登录。仅 IMAGE http://127.0.0.1:8080</p><h3>请求体</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "rev_no": "integer ≥1",
+  "block_no": "integer ≥1"
+}</pre><h3>200 交接图表</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "rev_no": "integer ≥1",
+  "block_no": "integer ≥1",
+  "asset_type": "TABLE / IMAGE / FORMULA",
+  "path": "string ^assets/[A-Za-z0-9_-]+[.][A-Za-z0-9]+$",
+  "mime_type": "string",
+  "caption": "string",
+  "confidence": "number ≥0 ≤1",
+  "schema_ver": "1.0",
+  "anchors": [
+    [
+      [
+        {
+          "part_no": "integer ≥1",
+          "kind": "PAGE",
+          "page_no": "integer ≥1",
+          "bbox": [
+            "number ≥0 ≤1"
+          ]
+        },
+        "或",
+        {
+          "part_no": "integer ≥1",
+          "kind": "GRID",
+          "sheet_name?": "string",
+          "cell_range": "string ^[A-Z]+[1-9][0-9]*(:[A-Z]+[1-9][0-9]*)?$"
+        }
+      ],
+      "或",
+      {
+        "part_no": "integer ≥1",
+        "kind": "NODE",
+        "node_path": "string"
+      }
+    ]
+  ],
+  "download": "string"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runtime</code>　读取策略与调用计数　<small>runtime</small></summary><p>管理员。 http://127.0.0.1:8080</p><h3>请求体</h3>无<h3>200 读取策略与调用计数</h3><small>application/json</small><pre>{
+  "registered": "boolean",
+  "healthy": "boolean",
+  "policy_id": "string ^[1-9][0-9]*$",
+  "model_mode": "OFF / LOCAL / EXTERNAL",
+  "model_ver": [
+    "string",
+    "或",
+    "null"
+  ],
+  "effective_at": "string date-time",
+  "request_no": [
+    "string",
+    "或",
+    "null"
+  ],
+  "counts": {
+    "OCR_LOCAL": "integer ≥0",
+    "LLM_LOCAL": "integer ≥0",
+    "EXTERNAL": "integer ≥0",
+    "BLOCKED": "integer ≥0"
+  }
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/policies</code>　追加策略　<small>policy</small></summary><p>管理员。 http://127.0.0.1:8080</p><h3>请求体</h3><small>application/json</small><pre>{
+  "model_mode": "OFF / LOCAL / EXTERNAL",
+  "model_ver": [
+    "string",
+    "或",
+    "null"
+  ]
+}</pre><h3>201 追加策略</h3><small>application/json</small><pre>{
+  "policy_id": "string ^[1-9][0-9]*$",
+  "effective_at": "string date-time"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/eval/options</code>　可锁定评测条件　<small>evalOptions</small></summary><p>管理员。 http://127.0.0.1:8080</p><h3>请求体</h3>无<h3>200 可锁定评测条件</h3><small>application/json</small><pre>{
+  "dataset_ver": [
+    "string"
+  ],
+  "metric_ver": [
+    "string"
+  ],
+  "script_ver": [
+    "string"
+  ],
+  "policy_id": [
+    "string ^[1-9][0-9]*$"
+  ],
+  "parser_ver": [
+    "string"
+  ]
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/eval/plans</code>　锁定方案　<small>savePlan</small></summary><p>管理员。 http://127.0.0.1:8080</p><h3>请求体</h3><small>application/json</small><pre>{
+  "dataset_ver": "string",
+  "metric_ver": "string",
+  "script_ver": "string",
+  "policy_id": "string ^[1-9][0-9]*$"
+}</pre><h3>201 锁定方案</h3><small>application/json</small><pre>{
+  "dataset_ver": "string",
+  "metric_ver": "string",
+  "script_ver": "string",
+  "policy_id": "string ^[1-9][0-9]*$",
+  "plan_id": "string ^[1-9][0-9]*$",
+  "environment": "object"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/eval/plans</code>　评测方案　<small>plans</small></summary><p>管理员。 http://127.0.0.1:8080</p><p>query · page　选填　integer ≥1 </p><p>query · size　选填　integer ≥1 ≤100 </p><h3>请求体</h3>无<h3>200 评测方案</h3><small>application/json</small><pre>{
+  "items": [
+    {
+      "dataset_ver": "string",
+      "metric_ver": "string",
+      "script_ver": "string",
+      "policy_id": "string ^[1-9][0-9]*$",
+      "plan_id": "string ^[1-9][0-9]*$",
+      "environment": "object"
+    }
+  ],
+  "total": "integer ≥0"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/v1/eval/plans/{id}/runs</code>　运行或复跑　<small>startEvaluation</small></summary><p>管理员。 http://127.0.0.1:8080</p><p>path · id　必填　string ^[1-9][0-9]*$ </p><h3>请求体</h3><small>application/json</small><pre>{
+  "parser_ver": "string",
+  "baseline_id": [
+    "string ^[1-9][0-9]*$",
+    "或",
+    "null"
+  ]
+}</pre><h3>202 运行或复跑</h3><small>application/json</small><pre>{
+  "run_id": "string ^[1-9][0-9]*$",
+  "plan_id": "string ^[1-9][0-9]*$",
+  "parser_ver": "string",
+  "baseline_id": [
+    "string ^[1-9][0-9]*$",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / FAILED"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/eval/plans/{id}/runs</code>　同方案运行　<small>evalHistory</small></summary><p>管理员。 http://127.0.0.1:8080</p><p>path · id　必填　string ^[1-9][0-9]*$ </p><p>query · page　选填　integer ≥1 </p><p>query · size　选填　integer ≥1 ≤100 </p><h3>请求体</h3>无<h3>200 同方案运行</h3><small>application/json</small><pre>{
+  "items": [
+    {
+      "run_id": "string ^[1-9][0-9]*$",
+      "plan_id": "string ^[1-9][0-9]*$",
+      "parser_ver": "string",
+      "baseline_id": [
+        "string ^[1-9][0-9]*$",
+        "或",
+        "null"
+      ],
+      "status": "QUEUED / RUNNING / DONE / FAILED"
+    }
+  ],
+  "total": "integer ≥0"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/eval/runs/{id}</code>　评测明细与差异　<small>evaluation</small></summary><p>管理员。 http://127.0.0.1:8080</p><p>path · id　必填　string ^[1-9][0-9]*$ </p><h3>请求体</h3>无<h3>200 评测明细与差异</h3><small>application/json</small><pre>{
+  "run_id": "string ^[1-9][0-9]*$",
+  "plan_id": "string ^[1-9][0-9]*$",
+  "parser_ver": "string",
+  "baseline_id": [
+    "string ^[1-9][0-9]*$",
+    "或",
+    "null"
+  ],
+  "status": "QUEUED / RUNNING / DONE / FAILED",
+  "failure_reason": [
+    "string",
+    "或",
+    "null"
+  ],
+  "metrics": [
+    {
+      "metric_code": "string",
+      "metric_value": [
+        "number",
+        "或",
+        "null"
+      ],
+      "unit_code": "RATIO / SECOND",
+      "sample_count": "integer ≥0",
+      "evidence": "object",
+      "delta": [
+        "number",
+        "或",
+        "null"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_code": "string",
+      "request_no": "string",
+      "rev_no": [
+        "integer ≥1",
+        "或",
+        "null"
+      ],
+      "verdict": "PENDING / PASS / FAIL / ERROR",
+      "detail": [
+        "object",
+        "或",
+        "null"
+      ]
+    }
+  ]
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/internal/v1/probe</code>　探测格式与路线　<small>probe</small></summary><p>内网。 http://127.0.0.1:8000</p><h3>请求体</h3><small>multipart/form-data</small><pre>{
+  "file": "string binary"
+}</pre><h3>200 探测格式与路线</h3><small>application/json</small><pre>{
+  "format_code": "string",
+  "route_code": "AUTO / TEXT / OCR / MIXED / NATIVE"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 413 / 415 / 422 / 503</p></details><details><summary><b>POST</b> <code>/internal/v1/runs</code>　受理候选解析　<small>startWorker</small></summary><p>内网。按 meta.request_no 去重，重送返回原执行状态。 http://127.0.0.1:8000</p><h3>请求体</h3><small>multipart/form-data</small><pre>{
+  "file": "string binary",
+  "meta": {
+    "schema_ver": "1.0",
+    "config": {
+      "route": "AUTO / TEXT / OCR / MIXED / NATIVE"
+    },
+    "request_no": "string",
+    "model_mode": "OFF / LOCAL / EXTERNAL",
+    "model_ver": [
+      "string",
+      "或",
+      "null"
+    ],
+    "policy_id": "string ^[1-9][0-9]*$",
+    "parser_ver": "string",
+    "template_ver": "string",
+    "max_attempts": "2"
+  }
+}</pre><h3>202 受理候选解析</h3><small>application/json</small><pre>{
+  "request_no": "string",
+  "state": "RUNNING / READY / FAILED"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 413 / 415 / 422 / 503</p></details><details><summary><b>GET</b> <code>/internal/v1/runs/{r}</code>　查询解析状态　<small>worker</small></summary><p>内网。 http://127.0.0.1:8000</p><p>path · r　必填　string </p><h3>请求体</h3>无<h3>200 查询解析状态</h3><small>application/json</small><pre>{
+  "state": "RUNNING / READY / FAILED",
+  "progress": "integer ≥0 ≤100",
+  "steps": [
+    {
+      "step_no": "integer ≥1",
+      "attempt": "integer ≥1 ≤2",
+      "step_code": "string",
+      "outcome": "OK / FAILED / BLOCKED",
+      "before_value": "任意 JSON",
+      "after_value": "任意 JSON",
+      "reason": "string",
+      "can_restore": "boolean",
+      "call_kind?": [
+        "OCR_LOCAL / LLM_LOCAL / EXTERNAL",
+        "或",
+        "null"
+      ],
+      "started_at?": "string date-time",
+      "ended_at?": "string date-time"
+    }
+  ],
+  "error_code": [
+    "string",
+    "或",
+    "null"
+  ]
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/internal/v1/runs/{r}/bundle</code>　获取候选包　<small>bundle</small></summary><p>内网。 http://127.0.0.1:8000</p><p>path · r　必填　string </p><h3>请求体</h3>无<h3>200 获取候选包</h3><small>application/zip</small><pre>"string binary"</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>POST</b> <code>/internal/v1/replay</code>　快照复算　<small>workerReplay</small></summary><p>内网。 http://127.0.0.1:8000</p><h3>请求体</h3><small>multipart/form-data</small><pre>{
+  "snapshot": "string binary",
+  "step_no": "integer ≥1",
+  "rule_ver": "string"
+}</pre><h3>200 快照复算</h3><small>application/json</small><pre>{
+  "step_no": "integer ≥1",
+  "original": "任意 JSON",
+  "replayed": "任意 JSON",
+  "changed": "boolean"
+}</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 413 / 415 / 422 / 503</p></details><h2>共用错误格式</h2><pre>{
+  "request_no": [
+    "string",
+    "或",
+    "null"
+  ],
+  "code": "string",
+  "message": "string",
+  "retryable": "boolean"
+}</pre><p>400 参数错误，401 身份失效，403 禁止访问，404 资源不存在，409 版本或幂等冲突，413 文件过大，415 格式不支持，422 引用无效，503 服务不可用。</p><small>字段名后 ? 表示可省略。方括号表示数组，含“或”的结构表示多个候选类型。精确约束以 OpenAPI 和 IR Schema 为准。</small></html>

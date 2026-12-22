@@ -1,0 +1,243 @@
+{
+  "nativeprobe": {
+    "startup": "Windows-11-10.0.26300-SP0 2.159.1 2.16.0+cpu False 35.54",
+    "observations": [
+      {
+        "file": "多源异构解析智能体任务书.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 51.887,
+        "peak_mb": 1373,
+        "pages": 5,
+        "texts": 67,
+        "positioned": 67,
+        "tables": 3,
+        "pictures": 0,
+        "length": 3858,
+        "title": true,
+        "characters": 3858,
+        "metric": false
+      },
+      {
+        "file": "多源异构解析智能体任务书.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 4.568,
+        "peak_mb": 1407,
+        "pages": 5,
+        "texts": 67,
+        "positioned": 67,
+        "tables": 3,
+        "pictures": 0,
+        "length": 3858,
+        "title": true,
+        "characters": 3858,
+        "metric": false
+      },
+      {
+        "file": "任务三 多源异构解析智能体需求功能点与原型设计说明（工作台3.0）.docx",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 1.792,
+        "peak_mb": 1407,
+        "pages": 0,
+        "texts": 98,
+        "positioned": 0,
+        "tables": 3,
+        "pictures": 20,
+        "length": 5621,
+        "title": true,
+        "characters": 5621,
+        "metric": false
+      },
+      {
+        "file": "系统架构设计文档.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 2.658,
+        "peak_mb": 1407,
+        "pages": 3,
+        "texts": 129,
+        "positioned": 129,
+        "tables": 6,
+        "pictures": 1,
+        "length": 4172,
+        "title": true,
+        "characters": 4172,
+        "metric": true
+      }
+    ]
+  },
+  "nativeocr": {
+    "startup": "Windows-11-10.0.26300-SP0 2.159.1 2.16.0+cpu False 14.47",
+    "observations": [
+      {
+        "file": "scan.jpg",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 51.067,
+        "peak_mb": 1227,
+        "pages": 1,
+        "texts": 21,
+        "positioned": 21,
+        "tables": 1,
+        "pictures": 0,
+        "length": 745,
+        "title": false,
+        "characters": 745,
+        "metric": true
+      },
+      {
+        "file": "scan.jpg",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 2.22,
+        "peak_mb": 1317,
+        "pages": 1,
+        "texts": 21,
+        "positioned": 21,
+        "tables": 1,
+        "pictures": 0,
+        "length": 745,
+        "title": false,
+        "characters": 745,
+        "metric": true
+      }
+    ]
+  },
+  "mixprobe": {
+    "startup": "Windows-11-10.0.26300-SP0 2.159.1 2.16.0+cpu False 9.79",
+    "observations": [
+      {
+        "file": "imageonly.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 15.76,
+        "peak_mb": 1076,
+        "pages": 1,
+        "texts": 21,
+        "positioned": 21,
+        "tables": 1,
+        "pictures": 0,
+        "length": 745,
+        "title": false,
+        "metric": true
+      },
+      {
+        "file": "mix.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 2.832,
+        "peak_mb": 1206,
+        "pages": 2,
+        "texts": 36,
+        "positioned": 36,
+        "tables": 1,
+        "pictures": 0,
+        "length": 1713,
+        "title": true,
+        "metric": true
+      },
+      {
+        "file": "多源异构解析智能体任务书.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 7.508,
+        "peak_mb": 1702,
+        "pages": 5,
+        "texts": 98,
+        "positioned": 98,
+        "tables": 3,
+        "pictures": 0,
+        "length": 4960,
+        "title": true,
+        "metric": true
+      }
+    ]
+  },
+  "benchmark": {
+    "startup": "Windows-11-10.0.26300-SP0 2.159.1 2.16.0+cpu False 6.1",
+    "observations": [
+      {
+        "file": "系统架构设计文档.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 8.195,
+        "peak_mb": 1049,
+        "pages": 3,
+        "texts": 129,
+        "positioned": 129,
+        "tables": 6,
+        "pictures": 1,
+        "length": 4172,
+        "title": true,
+        "metric": true
+      },
+      {
+        "file": "hundred.pdf",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 66.803,
+        "peak_mb": 1750,
+        "pages": 100,
+        "texts": 1550,
+        "positioned": 1550,
+        "tables": 25,
+        "pictures": 0,
+        "length": 93048,
+        "title": true,
+        "metric": false
+      }
+    ]
+  },
+  "formats": {
+    "startup": "Windows-11-10.0.26300-SP0 2.159.1 2.16.0+cpu False 8.58",
+    "observations": [
+      {
+        "file": "trial.csv",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 0.048,
+        "peak_mb": 326,
+        "pages": 0,
+        "texts": 0,
+        "positioned": 0,
+        "tables": 1,
+        "pictures": 0,
+        "length": 47,
+        "title": false,
+        "metric": false
+      },
+      {
+        "file": "trial.md",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 0.008,
+        "peak_mb": 326,
+        "pages": 0,
+        "texts": 2,
+        "positioned": 0,
+        "tables": 0,
+        "pictures": 0,
+        "length": 21,
+        "title": false,
+        "metric": false
+      },
+      {
+        "file": "trial.html",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 0.01,
+        "peak_mb": 326,
+        "pages": 0,
+        "texts": 2,
+        "positioned": 0,
+        "tables": 0,
+        "pictures": 0,
+        "length": 21,
+        "title": false,
+        "metric": false
+      },
+      {
+        "file": "trial.txt",
+        "status": "ConversionStatus.SUCCESS",
+        "seconds": 0.009,
+        "peak_mb": 326,
+        "pages": 0,
+        "texts": 1,
+        "positioned": 0,
+        "tables": 0,
+        "pictures": 0,
+        "length": 17,
+        "title": false,
+        "metric": false
+      }
+    ]
+  }
+}

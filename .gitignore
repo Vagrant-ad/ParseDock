@@ -1,0 +1,17 @@
+node_modules/
+dist/
+target/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env*
+!.env.example
+.idea/
+.vscode/
+*.log
+runtime/
+models/
+*.local
+.DS_Store
+Thumbs.db

@@ -1,0 +1,275 @@
+{
+  "manifest": {
+    "name": "parser.document",
+    "api": "/v1/parse",
+    "schema_ver": "1.0",
+    "health": "/v1/health",
+    "handoffs": [
+      "/v1/handoff/table",
+      "/v1/handoff/chart"
+    ]
+  },
+  "headers": {
+    "Idempotency-Key": "REQ-0246"
+  },
+  "create": {
+    "file_id": "17",
+    "schema_ver": "1.0",
+    "config": {
+      "route": "AUTO"
+    }
+  },
+  "accepted": {
+    "request_no": "REQ-0246",
+    "rev_no": null,
+    "task_id": "41",
+    "file_id": "17",
+    "status": "QUEUED",
+    "progress": 0,
+    "error_code": null
+  },
+  "internal": {
+    "schema_ver": "1.0",
+    "request_no": "REQ-0246",
+    "config": {
+      "route": "AUTO"
+    },
+    "policy_id": "1",
+    "model_mode": "OFF",
+    "model_ver": null,
+    "parser_ver": "fixture-1",
+    "template_ver": "1",
+    "max_attempts": 2
+  },
+  "summary": {
+    "request_no": "REQ-0246",
+    "rev_no": 1,
+    "task_id": "41",
+    "file_id": "17",
+    "status": "WARNED",
+    "progress": 100,
+    "error_code": null
+  },
+  "ir": {
+    "schema_ver": "1.0",
+    "request_no": "REQ-0246",
+    "rev_no": 1,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "巡检记录",
+        "confidence": 1,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.1,
+              0.02,
+              0.6,
+              0.08
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "image",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "[[asset:2]]",
+        "confidence": 0.98,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.1,
+              0.1,
+              0.8,
+              0.25
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "table",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "[[asset:3]]",
+        "confidence": 0.72,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.1,
+              0.3,
+              0.9,
+              0.55
+            ]
+          },
+          {
+            "part_no": 2,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.1,
+              0.3,
+              0.9,
+              0.55
+            ]
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 2,
+        "asset_type": "IMAGE",
+        "path": "assets/2.png",
+        "mime_type": "image/png",
+        "caption": "压力趋势图",
+        "confidence": 0.98
+      },
+      {
+        "block_no": 3,
+        "asset_type": "TABLE",
+        "path": "assets/3.csv",
+        "mime_type": "text/csv",
+        "caption": "跨页压力表",
+        "confidence": 0.72
+      }
+    ],
+    "quality": {
+      "quality_score": 0.5,
+      "unit": "page",
+      "checked": 2,
+      "warned": 1,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": [
+        {
+          "issue_no": 1,
+          "block_no": 3,
+          "part_no": 2,
+          "rule_code": "LOW_OCR",
+          "severity": "WARN",
+          "reason": "第2页读数置信度0.72，低于0.80"
+        }
+      ]
+    }
+  },
+  "other_anchors": [
+    {
+      "part_no": 1,
+      "kind": "GRID",
+      "sheet_name": "巡检",
+      "cell_range": "B3:F12"
+    },
+    {
+      "part_no": 1,
+      "kind": "NODE",
+      "node_path": "/document/body/p[3]"
+    },
+    {
+      "part_no": 1,
+      "kind": "NODE",
+      "node_path": "L3C1-L3C9"
+    }
+  ],
+  "table": {
+    "schema_ver": "1.0",
+    "request_no": "REQ-0246",
+    "rev_no": 1,
+    "block_no": 3,
+    "asset_type": "TABLE",
+    "path": "assets/3.csv",
+    "mime_type": "text/csv",
+    "caption": "跨页压力表",
+    "confidence": 0.72,
+    "anchors": [
+      {
+        "part_no": 1,
+        "kind": "PAGE",
+        "page_no": 1,
+        "bbox": [
+          0.1,
+          0.3,
+          0.9,
+          0.55
+        ]
+      },
+      {
+        "part_no": 2,
+        "kind": "PAGE",
+        "page_no": 2,
+        "bbox": [
+          0.1,
+          0.3,
+          0.9,
+          0.55
+        ]
+      }
+    ],
+    "download": "/v1/runs/REQ-0246/revisions/1/assets/3"
+  },
+  "chart": {
+    "schema_ver": "1.0",
+    "request_no": "REQ-0246",
+    "rev_no": 1,
+    "block_no": 2,
+    "asset_type": "IMAGE",
+    "path": "assets/2.png",
+    "mime_type": "image/png",
+    "caption": "压力趋势图",
+    "confidence": 0.98,
+    "anchors": [
+      {
+        "part_no": 1,
+        "kind": "PAGE",
+        "page_no": 1,
+        "bbox": [
+          0.1,
+          0.1,
+          0.8,
+          0.25
+        ]
+      }
+    ],
+    "download": "/v1/runs/REQ-0246/revisions/1/assets/2"
+  },
+  "restore": {
+    "expected_rev": 2,
+    "source_rev": 1
+  },
+  "restored": {
+    "request_no": "REQ-0246",
+    "rev_no": 3,
+    "task_id": "41",
+    "file_id": "17",
+    "status": "WARNED",
+    "progress": 100,
+    "error_code": null
+  },
+  "error": {
+    "request_no": "REQ-0246",
+    "code": "REV_CONFLICT",
+    "message": "版本已更新，请重新核对。",
+    "retryable": false
+  }
+}

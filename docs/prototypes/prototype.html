@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParseDock · 解析工作台 3.1</title>
+<style>
+*{box-sizing:border-box}body{--blue:#235bca;--line:#dfe5ee;--muted:#5c6e86;--tint:#edf4ff;margin:0;background:#f5f7fa;color:#17263d;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select,a{font:inherit;color:inherit}button,a{border:0;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;transition:background .15s;border-radius:7px;padding:8px 12px;min-height:36px}button:hover,a:hover,.on{background:var(--tint);color:var(--blue)}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,a:focus-visible,select:focus,input:focus{outline:2px solid #7299ee;outline-offset:2px}
+.primary{background:var(--blue);color:white;font-weight:600}.primary:hover{background:#1548a9;color:white}.line,input,select{border:1px solid #d4deea;background:white;border-radius:7px}input,select{padding:9px 12px;max-width:100%;min-width:0}input:not([type=checkbox]),label select{width:100%}label{display:block;margin:16px 0;font-weight:600}label input,label select{display:block;margin-top:7px;font-weight:400}small,.muted{color:var(--muted);font-size:13px}.blue,.link{color:var(--blue)}.link{padding:4px 7px;min-height:30px}.bad{color:#b73737}.end{margin-left:auto}.full{width:100%}.icon{width:18px;height:18px;flex:none;vertical-align:middle}.flex,header,.tools,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:24px;letter-spacing:-.5px}h2{font-size:18px}h3{font-size:15px}p{margin:8px 0}strong,b{font-weight:600}hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#app{display:flex;min-height:100dvh}aside{position:sticky;top:0;display:flex;flex-direction:column;gap:5px;height:100dvh;overflow:auto;width:218px;flex:none;padding:18px 14px 14px;background:white;border-right:1px solid var(--line);transition:width .18s;z-index:5}aside button{flex:none;justify-content:start;white-space:nowrap;gap:12px;padding:11px 14px}aside .on{font-weight:600}.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:21px;letter-spacing:-.65px}.brand svg{width:31px;flex:none}aside .brand{margin:2px 7px 22px}aside .primary{justify-content:center;margin-bottom:10px}aside small{font-size:12px;white-space:nowrap;margin:16px 14px 3px}.foot{padding-top:22px;margin-top:auto;color:var(--muted)}aside .foot button{width:100%}.slim aside{width:74px}.slim aside span,.slim aside small{display:none}.slim aside button{justify-content:center}.slim aside .brand{margin-inline:auto}
+main{flex:1;min-width:0}header{padding:12px 24px 12px 18px;background:white;border-bottom:1px solid var(--line);height:68px;flex-wrap:nowrap;position:sticky;top:0;z-index:4}.crumb{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.avatar{border-radius:100%;background:#d7e6ff;width:37px;height:37px;min-height:0;padding:0;overflow:hidden}.account{padding:2px 6px;flex:none}.account span{text-align:left}.account small{display:block;font-size:11px}.menu{position:fixed;top:60px;right:20px;padding:12px;background:white;box-shadow:0 10px 35px #17263d22;z-index:8;width:230px;border:1px solid var(--line);border-radius:10px}.menu button{width:100%;justify-content:start}
+.content{max-width:1380px;margin:auto;padding:28px 32px 48px;animation:show .18s ease-out}.intro{margin-bottom:22px}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:22px;min-width:0}.card+.card{margin-top:18px}.flat{padding:0;overflow:hidden}.tools,nav{padding:14px 18px;border-bottom:1px solid var(--line);background:white}nav{padding-block:0;gap:16px}nav button{padding:14px 4px;border-radius:0;color:var(--muted)}nav .on{box-shadow:inset 0 -3px var(--blue);color:var(--blue);background:transparent;font-weight:600}.tools input:not([type=checkbox]){width:255px}.wrap{overflow:auto}table{width:100%;border-spacing:0;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:15px 17px;border-bottom:1px solid #e8edf4}th{font-weight:500;background:#f8fafd;color:var(--muted);font-size:13px}tr:last-child td{border-bottom:0}tbody tr:hover{background:#f8fbff}.file{display:inline-flex;align-items:center;gap:11px;text-align:left}.file b{max-width:270px;overflow:hidden;text-overflow:ellipsis}.ext{font-size:10px;font-weight:bold;display:inline-grid;place-items:center;background:var(--tint);color:#235bca;min-width:36px;height:39px;border-radius:6px}.pdf{color:#bf4138;background:#fff0ee}.csv{background:#e2f5ed;color:#137953}.tag{font-weight:500;padding:4px 9px;display:inline-flex;gap:6px;align-items:center;border-radius:20px;font-size:12px;background:#eef1f6;color:#55657b;white-space:nowrap}.tag:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.ok{color:#107250;background:#e3f6ed}.warn{color:#995106;background:#fff3d7}.fail{color:#b53636;background:#ffebea}.info{color:var(--blue);background:var(--tint)}.note{padding:14px 16px;border-radius:8px;margin:16px 0;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,1fr);gap:20px;align-items:start}.grid>.card{margin:0}.entry{padding:15px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.entry:last-child{border:0}.entry>*{min-width:0}.empty{text-align:center;padding:50px 16px}.drop{padding:36px 16px;background:#f7faff;border:1.5px dashed #94afe0;border-radius:10px;text-align:center}.drop .icon{height:35px;width:35px;color:var(--blue)}.drop.on{background:#dfebff}.bar{height:7px;background:#e4ebf5;border-radius:10px;overflow:hidden;margin:14px 0}.bar div{background:var(--blue);height:100%;transition:width .3s}
+dialog{border:1px solid var(--line);border-radius:14px;max-height:88dvh;width:min(500px,94vw);padding:22px;color:inherit;box-shadow:0 22px 70px #12274230}dialog[open]{animation:show .18s}dialog::backdrop{background:#13223c52}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#162e50;color:white;padding:10px 19px;border-radius:9px;z-index:12;pointer-events:none}#toast:empty{display:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7fb;color:#264777;padding:15px;border-radius:8px;font:13px/1.7 Consolas,monospace}code{overflow-wrap:anywhere}summary{cursor:pointer}
+.auth{display:grid;grid-template-columns:1fr 1fr;width:100%;min-height:100dvh;background:white}.auth>section{display:grid;place-items:center;padding:32px}.auth .art{color:white;background:#123d95;overflow:hidden}.art>div{width:min(475px,100%)}.art h1{font-size:32px;margin:40px 0 24px}.auth form{width:min(370px,100%)}.auth .brand{margin-bottom:40px}.auth form .primary{margin-top:12px}.art .paper{color:#17263d;transform:rotate(-4deg);min-height:auto;padding:32px;box-shadow:18px 16px 0 #ffffff33}
+.desk{display:grid;grid-template-columns:53% 47%;height:calc(100dvh - 132px);min-height:440px}.desk section{min-width:0;overflow:auto}.desk section+section{background:white;border-left:1px solid var(--line)}.desk .tools,.desk nav{min-height:56px;padding-block:4px;position:sticky;top:0;z-index:1}.desk nav{padding-block:0}.desk .tools{gap:4px}.desk .tools button{padding:6px}.surround{padding:22px 6% 48px;background:#edf1f7;min-height:calc(100% - 56px)}.paper{background:white;box-shadow:0 3px 14px #17263d12;padding:8%;margin:auto;min-height:580px;font-size:14px}.paper h1{letter-spacing:1px;margin:18px 0 6px}.paper h3{margin:24px 0 12px}.paper th,.paper td,.mini th,.mini td{padding:8px 9px;font-size:13px}.paper hr{border-color:#17263d}.paper [onclick]{cursor:pointer}.hit{outline:2px solid #4078db;outline-offset:4px;animation:flash .45s}mark{background:#ffdf9a;color:#79410a;padding:2px 4px}.pad{padding:20px}.block{display:block;padding:14px 16px;border-left:3px solid transparent;text-align:left;width:100%;margin:6px 0}.block strong{display:block;margin-top:4px;font-size:15px}.block.on{border-color:var(--blue)}.chart{display:block;width:100%}.trail{position:relative;padding:4px 0 24px 24px;border-left:2px solid #d9e5fa;margin-left:8px}.trail:before{content:"";position:absolute;left:-6px;top:10px;border-radius:50%;height:10px;width:10px;background:var(--blue)}.trail:last-child{border-color:transparent}.kpi{font-size:30px;font-weight:600;letter-spacing:-1px}.stickyTitle{min-height:64px}.stickyTitle .file b{max-width:200px}
+@keyframes show{from{opacity:0;transform:translateY(4px)}}@keyframes flash{from{background:#dbeaff}}
+@media(max-width:1140px){.content{padding:22px 18px}.grid{grid-template-columns:1fr}.desk{height:calc(100dvh - 146px)}.stickyTitle{gap:5px}.stickyTitle button{padding:6px}.paper{padding:6%}}
+body{min-width:1060px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style></head><body><div id="app"></div><dialog id="modal"></dialog><div id="toast" role="status"></div><script>
+
+const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const icons={menu:'M4 5h16M4 12h16M4 19h16',plus:'M12 5v14M5 12h14',docs:'M3 6h7l2 3h9v11H3zM3 6V4h7l2 2h7v3',tasks:'M9 6h12M9 12h12M9 18h12M3 6l1 1 2-3M3 12l1 1 2-3M3 18l1 1 2-3',work:'M3 4h18v16H3zM12 4v16M6 8h3M6 12h3M15 8h3M15 12h3',api:'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',trace:'M3 12a9 9 0 1 0 3-6L3 9M3 4v5h5M12 7v5l4 2',evals:'M4 4v16h17M9 16v-5M14 16V6M19 16v-8',users:'M15 20v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 6M18 14q4 1 3 6',ops:'M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M9 4h4v4H9zM14 10h4v4h-4zM6 16h4v4H6z',down:'M6 9l6 6 6-6',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',upload:'M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5',exit:'M10 4H4v16h6M10 12h11m-4-4 4 4-4 4',close:'M6 6l12 12M6 18 18 6',back:'M15 5l-7 7 7 7'}
+const ic=k=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`
+const logo=`<div class="brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#235bca"/><path d="M8 8h12l4 4v12H8z" fill="white"/><path d="M12 13h8m-8 4h8m-8 4h4" stroke="#235bca" stroke-width="2"/></svg><span>ParseDock</span></div>`
+const btn=(t,a,c='',attr='')=>`<button type="button" class="${c}" onclick="${a}" ${attr}>${t}</button>`,link=(t,a)=>btn(t,a,'link'),tag=(s,c='')=>`<span class="tag ${c}">${s}</span>`,options=(list,v)=>list.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join(''),table=(labels,rows)=>`<div class="wrap"><table><thead><tr>${labels.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td data-label="${labels[i]}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length?'':'<div class="empty muted">没有匹配记录，试试其他筛选条件。</div>'}</div>`,intro=(t,s,a='')=>`<div class="intro flex between"><div><h1>${t}</h1><small>${s}</small></div>${a}</div>`,entry=(t,s,a='')=>`<div class="entry flex between"><div><b>${t}</b><br><small>${s}</small></div>${a}</div>`,tabs=(arr,i,action)=>`<nav>${arr.map((t,j)=>btn(t,`${action}(${j})`,i===j?'on':'')).join('')}</nav>`
+const names={docs:'文档库',tasks:'解析任务',work:'原文对照',api:'接口集成',trace:'运行追溯',evals:'回归评测',ops:'运行配置',users:'用户管理',new:'新建解析',progress:'任务详情',login:'登录',register:'注册'}
+const accounts=[{name:'林川',role:'管理员',on:true},{name:'周宁',role:'普通用户',on:true},{name:'许晨',role:'普通用户',on:false}]
+let user=accounts[0],view='',slim=innerWidth<1200,toastTimer,seq=246,query='',filter='',arch=0,selected=3,part=2,panel=0,zoom=100,rev=1,active=246,upload=null,rerun=null,apiTab=0,mode='关闭大模型',policy=1
+const admin=()=>user===accounts[0], req=id=>'REQ-'+String(id).padStart(4,'0'), ext=f=>f.name.split('.').pop().toUpperCase(),filename=f=>`<span class="file"><span class="ext ${['PDF','CSV'].includes(ext(f))?ext(f).toLowerCase():''}">${esc(ext(f).slice(0,4))}</span><b title="${esc(f.name)}">${esc(f.name)}</b></span>`
+const files=['泵站运行月报.pdf','巡检明细.csv','设备使用手册.pdf','水泵维护指南.docx','扬程计算说明.pdf','设备校验单.pdf'].map((name,i)=>({id:17+i,name,size:['2.8 MB','18 KB','3.1 MB','840 KB','1.2 MB','540 KB'][i],kind:['report','grid','broken','node','formula','limited'][i],arch:false}))
+const jobs=files.map((f,i)=>({id:246-i,file:f,task:41-i,state:['完成有预警','已完成','失败','已完成','已完成','原文受限'][i],route:i===0?'混合解析':i===1||i===3?'原生结构':'文本层',arch:false,versions:[true],steps:[],progress:100}))
+jobs.push({...jobs[0],id:239,state:'已完成',versions:[false],steps:[]})
+const get=id=>jobs.find(j=>j.id===+id),job=()=>get(active),latest=()=>jobs.filter((j,i)=>jobs.findIndex(y=>y.task===j.task)===i),limited=j=>j.file.kind==='limited',valid=j=>j.state.startsWith('完成')||j.state==='已完成',status=s=>tag(s,({'已完成':'ok','完成有预警':'warn','失败':'fail','处理中':'info','排队中':'info'})[s])
+function toast(s){clearTimeout(toastTimer);$('toast').textContent=s;toastTimer=setTimeout(()=>$('toast').textContent='',3000)}
+function closeModal(){$('modal').close()}
+function pop(t,body){$('modal').innerHTML=`<div class="flex between"><h2>${t}</h2>${btn(ic('close'),'closeModal()','','aria-label="关闭"')}</div>${body}`;if(!$('modal').open)$('modal').showModal()}
+function ask(t,msg,a,label='确认'){pop(t,`<div class="note info">${msg}</div><div class="flex">${btn('取消','closeModal()','line end')}${btn(label,'closeModal();'+a,'primary')}</div>`)}
+function download(name,data,type='text/plain;charset=utf-8'){let a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('已生成演示文件')}
+function fold(){slim=!slim;document.body.classList.toggle('slim',slim)}
+function toggleMenu(){$('menu').hidden=!$('menu').hidden}
+document.addEventListener('click',e=>{if($('menu')&&!e.target.closest('.account,#menu'))$('menu').hidden=true})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('menu'))$('menu').hidden=true;}})
+function go(route){closeModal();if(location.hash==='#'+route)routeChange();else location.hash=route}
+function routeChange(){
+ closeModal()
+ const [k,id,v,i,b,a]=location.hash.slice(1).split('/')
+ view=Object.hasOwn(names,k)?k:'work'
+ 
+ if(!user&&!['register','login'].includes(view))view='login'
+ if(!admin()&&['ops','users','evals'].includes(view))view='tasks'
+ if(['trace','work','progress'].includes(view)){
+  active=get(id)?+id:active
+  if(!admin()&&limited(job()))active=246
+  rev=Math.max(1,Math.min(+v||job().versions.length,job().versions.length))
+  panel=[0,1,2].includes(+i)?+i:0;selected=+b|| (job().file.kind==='report'?3:1);part=+a===1?1:2;zoom=100
+  if(view==='work'&&!valid(job())&&!limited(job()))view='progress'
+ }
+ if(view==='new'){refusal='';chosenRoute='自动选择';rerun=get(v);upload=files.find(f=>f.id===+id&&!f.arch&&f.kind!=='limited')||null;if(!upload)rerun=null}
+ if(view==='api')apiTab=0
+ if(view==='ops')setting=mode
+ if(view==='work'&&selected>blocks()?.length)selected=1
+ if(view==='work'&&selected!==3)part=1
+ if(view==='trace'&&limited(job()))view='work'
+
+ arch=0;query=filter='';render();scrollTo(0,0)
+}
+function openRun(id,v){let j=get(id);go(`${valid(j)||limited(j)?'work':'progress'}/${id}/${v||j.versions.length}`)}
+
+function logout(){if(user)spaces.set(user,{docs:[...files],runs:[...jobs]});user=null;active=246;go('login')}
+function shell(){
+ const nav=k=>btn(ic(k)+`<span>${names[k]}</span>`,`go('${k}')`,k===view||k==='tasks'&&view==='progress'?'on':'',`title="${names[k]}" aria-label="${names[k]}"`)
+ return `<aside>${logo}${btn(ic('plus')+'<span>新建解析</span>',"go('new')",'primary','title="新建解析"')}<small>工作空间</small>${nav('docs')+nav('tasks')+nav('work')}<small>集成与治理</small>${nav('api')+nav('trace')}${admin()?nav('evals')+'<small>系统管理</small>'+nav('ops')+nav('users'):''}<div class="foot">${btn(ic('back')+'<span>收起侧栏</span>','fold()','','title="切换导航"')}</div></aside>
+ <main><header>${btn(ic('menu'),'fold()','','aria-label="切换侧栏"')}<span class="wide muted">解析工作台　/</span><b class="crumb">${names[view]}</b><div class="end"></div><small class="wide">3.1　交互原型</small>
+ ${btn(`<span class="avatar"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="${admin()?'#c7ddff':'#bbeadd'}"/><path fill="#2455af" d="M4 40Q5 26 20 26T36 40"/><path fill="#ffcc9e" d="M16 23h8v7q-4 5-8 0z"/><ellipse cx="20" cy="18" rx="9" ry="10" fill="#ffdab8"/><path fill="#172f58" d="M11 21Q5 6 20 5Q33 4 29 21L25 13Q21 16 13 14Z"/><path stroke="#493935" fill="none" stroke-linecap="round" d="M17 19v1m6-1v1m-5 3q2 2 4 0"/></svg></span><span>${esc(user.name)}<small>${user.role}</small></span>${ic('down')}`,'toggleMenu()','account','aria-label="账户菜单"')}
+ </header><div id="menu" class="menu" hidden><b>${esc(user.name)}</b><p class="muted">${user.role} · 本地演示</p><hr>${btn('账户信息',`$('menu').hidden=true;profile()`)}${admin()?btn('用户管理',`go('users')`):''}${btn('切换演示账户',`go('login')`)}${btn(ic('exit')+'退出登录',`logout()`,'bad')}</div><div id="body"></div></main>`
+}
+function profile(){pop('账户信息',entry('用户名',esc(user.name))+entry('角色',user.role)+entry('访问范围',admin()?'本人文档、系统治理与脱敏定位':'本人文档与解析记录')+btn('退出登录','logout()','line'))}
+function auth(){
+ const reg=view==='register'
+ return `<div class="auth"><section class="art"><div>${logo}<h1>从结构化结果，回到原文。</h1><div class="paper"><small>泵站运行月报　/　巡检记录</small><hr>${chart()}<p class="note warn">P-02　出口压力 0.38 MPa　·　待复核</p></div></div></section><section><form onsubmit="sign(event)">${logo}<h1>${reg?'注册账户':'登录工作台'}</h1><p class="muted">本地交互演示，请勿输入真实凭据。</p>
+ <label>用户名<input id="who" maxlength="32" required autocomplete="off" placeholder="输入用户名"></label><label>密码<input id="pwd" type="password" required autocomplete="new-password" placeholder="预设账户密码为 demo"></label>${reg?'<label>确认密码<input type="password" required id="again" autocomplete="new-password"></label><small>注册后将获得普通用户权限</small>':''}<p class="bad" id="err" role="alert"></p><button class="primary full">${reg?'注册并进入':'登录'}</button>${btn(reg?'已有账户，返回登录':'创建普通账户',`go('${reg?'login':'register'}')`,'full link')}
+ ${reg?'':`<hr><p class="muted">快捷体验</p>${btn('管理员',`demo(0)`,'line')} ${btn('普通用户',`demo(1)`,'line')}`}</form></section></div>`
+}
+const spaces=new Map([[accounts[0],{docs:[...files],runs:[...jobs]}]])
+const seed=JSON.stringify({docs:files,runs:jobs})
+function switchSpace(next){
+ if(user)spaces.set(user,{docs:[...files],runs:[...jobs]})
+ if(!spaces.has(next)){
+  const data=JSON.parse(seed)
+  data.runs.forEach(j=>j.file=data.docs.find(f=>f.id===j.file.id))
+  spaces.set(next,data)
+ }
+ const data=spaces.get(next)
+ files.splice(0,files.length,...data.docs);jobs.splice(0,jobs.length,...data.runs)
+ active=246;upload=rerun=null;user=next
+}
+function demo(i){if(!accounts[i].on){$('err').textContent='账户已停用';return}switchSpace(accounts[i]);go('tasks')}
+function sign(e){
+ e.preventDefault();let name=$('who').value.trim(),key=$('pwd').value,x=accounts.find(a=>a.name===name),err=s=>$('err').textContent=s
+ if(!name||!key.trim())return err('用户名和密码不能为空')
+ if(view==='register'){if(x)return err('用户名已存在');if(key!==$('again').value)return err('两次密码不一致');x={name,key,role:'普通用户',on:true};accounts.push(x)}
+ if(!x||key!==(x.key||'demo'))return err('用户名或密码不正确。预设账户演示密码为 demo')
+ demo(accounts.indexOf(x))
+}
+
+
+function searchable(text){return text.toLowerCase().includes(query.toLowerCase())}
+function listPage(){
+ const docs=view==='docs',users=view==='users'
+ const items=users?accounts:docs?files:latest()
+ const states=users?['启用','停用']:docs?['PDF','CSV','DOCX','图片','其他']:['排队中','处理中','已完成','完成有预警','失败','原文受限']
+ const labels=users?['账户','角色','状态','操作']:docs?['文档名称','大小','任务数','操作']:['文档名称','请求编号','状态','版本','操作']
+ const rows=items.flatMap((x,i)=>{
+  if(users){let s=x.on?'启用':'停用';return searchable(x.name+x.role)&&(!filter||filter===s)?[[`<b>${esc(x.name)}</b>`,x.role,tag(s,x.on?'ok':''),x===user?'当前账户':link(x.on?'停用':'启用',`userChange(${i})`)]]:[]}
+  let f=docs?x:x.file
+  if((!admin()&&f.kind==='limited')||!!x.arch!==!!arch)return []
+  let state=docs?(['PDF','CSV','DOCX'].includes(ext(f))?ext(f):['JPG','PNG','JPEG'].includes(ext(f))?'图片':'其他'):x.state
+  if(filter&&filter!==state||!searchable(f.name+' '+(docs?f.id:req(x.id)+' '+x.task)))return []
+  let ac=link(arch?'恢复':'归档',`archive(${i})`)
+  if(f.kind==='limited')ac=link('查看定位',`openRun(241)`)
+  if(docs)return [[filename(f),f.size,latest().filter(j=>j.file===f).length,arch||f.kind==='limited'?ac:link('详情',`detailsFile(${i})`)+link('解析',`go('new/${f.id}')`)+ac]]
+  return [[filename(f),req(x.id),status(x.state),valid(x)?'v'+x.versions.length:'—',arch||limited(x)?ac:link(valid(x)?'查看结果':x.state==='失败'?'查看原因':'查看进度',`openRun(${x.id})`)+link('历史',`historyView(${x.id})`)+ac]]
+ })
+ return intro(names[view],users?'管理普通用户的访问权限。':docs?'管理原件、查看任务或发起解析。':'按任务展示最近一次运行，可查看历史版本。',users?'':btn(ic('plus')+'新建解析',"go('new')",'primary'))+`<div class="card flat">${users?'':tabs(['使用中','已归档'],arch,'setArchive')}<div class="tools"><input type="search" id="q" aria-label="搜索" placeholder="${users?'搜索账户或角色':docs?'搜索文档名称或编号':'搜索文档、任务号或请求号'}" value="${esc(query)}" oninput="searchList(this)"><select aria-label="筛选" onchange="filter=this.value;render()"><option value="">全部${docs?'格式':'状态'}</option>${options(states,filter)}</select>${link('重置',"query=filter='';render()")}<small class="end">共 ${rows.length} 条</small></div>${table(labels,rows)}</div>`
+}
+function searchList(x){let i=x.selectionStart;query=x.value;render();$('q').focus();$('q').setSelectionRange(i,i)}
+function setArchive(i){arch=i;query=filter='';render()}
+function userChange(i){let u=accounts[i];ask((u.on?'停用':'启用')+'账户',`${esc(u.name)} ${u.on?'将无法登录，已有会话随即失效。':'可以再次登录。'}`,`accounts[${i}].on=!accounts[${i}].on;render();toast('账户状态已更新')`)}
+function archive(i){let x=view==='docs'?files[i]:latest()[i];if(!view||!x)return
+ if(!x.arch&&jobs.some(j=>j.progress<100&&(j.file===x||j.task===x.task))){toast('有任务正在运行，请等待完成');return}
+ ask((x.arch?'恢复':'归档')+names[view],esc((x.file||x).name)+(x.arch?' 将重新显示。':' 将移入已归档列表，保留已有记录。'),`applyArchive(${i})`)}
+function applyArchive(i){if(view==='docs')files[i].arch=!arch;else{let task=latest()[i].task;jobs.filter(x=>x.task===task).forEach(j=>j.arch=!arch)}render();toast('归档状态已更新')}
+function detailsFile(i){let f=files[i];pop('文档详情',entry(filename(f),`编号 ${f.id} · ${f.size}`)+jobs.filter(j=>j.file===f).map(j=>entry(req(j.id),j.state,link('查看',`openRun(${j.id})`))).join('')+`<hr>${btn(f.blob?'下载本地原件':'查看样例原文',`original(${i})`,'line')} ${btn('新建解析',`go('new/${f.id}')`,'primary')}`)}
+function original(i){let f=files[i];if(f.blob)return download(f.name,f.blob);let x=jobs.find(j=>j.file===f);if(valid(x)){go('work/'+x.id+'/'+x.versions.length+'/0/1/1')}else pop('原文不可用','<p>示例文件第 3 页损坏，无法预览。</p>'+btn('重新选择文件',"go('new')",'line'))}
+function historyView(id){const x=get(id)
+ pop('运行历史 · 任务 '+x.task,`<p>${filename(x.file)}</p>`+jobs.filter(j=>j.task===x.task).map(j=>entry(req(j.id),j.route+'　'+j.state,valid(j)?j.versions.map((_,i)=>link('v'+(i+1),`openRun(${j.id},${i+1})`)).join(''):link('详情',`openRun(${j.id})`))).join('')+`<hr>${btn('重新解析',`go('new/${x.file.id}/${x.id}')`,'primary',x.arch||x.file.arch||x.progress<100?'disabled':'')} <small>保留所有历史版本</small>`)}
+let refusal='',chosenRoute='自动选择'
+function pick(i){upload=files[i]||null;refusal='';chosenRoute='自动选择';render()}
+function chooseFile(f){
+ if(!f)return
+ let suffix=f.name.split('.').pop().toLowerCase()
+ if(!'pdf doc docx ppt pptx xls xlsx csv html htm txt md png jpg jpeg tif tiff bmp webp'.split(' ').includes(suffix)||!f.size){
+ upload=null;refusal=!f.size?'文件为空，请选择有效原件。':'不支持此格式。压缩包请先解压，再选择单个文件。';render();return}
+ let kind=/xlsx?|csv/.test(suffix)?'grid':/pdf|ppt|png|jpg|jpeg|tif|bmp|webp/.test(suffix)?'report':'node'
+ upload={name:f.name,size:(f.size/1024).toFixed(1)+' KB',kind,blob:f,arch:false};refusal='';chosenRoute='自动选择';render()
+}
+function newPage(){
+ const f=upload,rec=f?f.kind==='grid'||f.kind==='node'?'原生结构':f.kind==='report'?(ext(f)==='PDF'?'混合解析':'本地 OCR'):'文本层':''
+ let choices=['自动选择',...(!f?[]:ext(f)==='PDF'?['文本层','本地 OCR','混合解析']:[rec])]
+ if(!choices.includes(chosenRoute))chosenRoute='自动选择'
+ return intro(rerun?'重新解析':'新建解析',rerun?'沿用任务 '+rerun.task+' 的原件，另建运行。':'选择一个文件，确认解析方式后提交。')+`<div class="grid"><div class="card"><h2>选择原件</h2><p class="muted">支持 PDF、Office、CSV、HTML、文本、Markdown 和图片。</p>
+ ${!f?`<div class="drop" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="event.preventDefault();chooseFile(event.dataTransfer.files[0])">${ic('upload')}<h3>拖放文件到这里</h3><p>${btn('选择本地文件',`$('local').click()`,'line')}</p><input id="local" type="file" hidden onchange="chooseFile(this.files[0])"></div>
+ ${refusal?`<div role="alert" class="note fail">${refusal} 未创建请求。</div>`:''}<h3 style="margin-top:22px">使用样例或已有文档</h3>${files.map((x,i)=>x.arch||x.kind==='limited'?'':entry(filename(x),x.size,link('选择',`pick(${i})`))).join('')}${entry('设备资料.zip','不支持的格式',link('选择',`chooseFile({name:'设备资料.zip',size:10})`))}`:entry(filename(f),f.size,rerun?'':link('更换文件',`pick(-1)`))+`<div class="note info">格式　${esc(ext(f))}<br>推荐路线　${rec}<br>定位方式　${f.kind==='grid'?'工作表 / 行列':f.kind==='node'?'原生节点':'页码 / 区域'}</div>`}
+ <p class="muted">演示只在当前页面读取文件信息，不上传文件。解析结果使用样例。</p></div>
+ <div class="card"><h2>解析配置</h2><label>解析策略<select onchange="chosenRoute=this.value" ${!f?'disabled':''}>${options(choices,chosenRoute)}</select></label>
+ ${entry('输出版本','IR 1.0 · 资产 · 质量报告')}${entry('模型策略',mode+'　/　策略 v'+policy)}<div class="note info">启用来源定位与完整性校验。遇到异常时最多自动重试一次。</div>${btn(rerun?'确认重新解析':'提交解析','submitRun()','primary full',f?'':'disabled')}${btn('取消',`go('tasks')`,'full')}</div></div>`
+}
+function submitRun(){
+ if(!upload)return
+ if(upload.arch||rerun?.arch){toast('请先恢复归档记录');return}
+ if(!upload.id){upload.id=17+files.length;files.push(upload)}
+ if(rerun&&rerun.file!==upload){toast('重解析须使用原件');return}
+ const x={id:++seq,file:upload,task:rerun?.task||seq-205,state:'排队中',route:chosenRoute,arch:false,versions:[true],steps:[],progress:0,policy,mode}
+ jobs.unshift(x);upload=null;rerun=null;chosenRoute='自动选择';go('progress/'+x.id)
+ let t=setInterval(()=>{x.progress+=20;x.state=x.progress===100?(x.file.kind==='broken'?'失败':x.file.kind==='report'?'完成有预警':'已完成'):'处理中'
+ if(x.progress===100)clearInterval(t)
+ if(!$('modal').open&&(view==='progress'&&active===x.id||view==='tasks'&&!query||view==='trace'&&active===x.id))render()
+ },650)
+}
+function progressPage(){let j=job(),fail=j.state==='失败'
+ return intro(req(j.id),esc(j.file.name),status(j.state))+`<div class="card"><h2>${fail?'无法读取第 3 页':valid(j)?'解析已完成':['等待调度','探测文件','恢复版面','整理资产','校验结果'][j.progress/20]}</h2>
+ ${fail?'<div class="note fail">PAGE_DAMAGED · 文件内容损坏，未发布结果。请更换可读的原件。</div>':`<div class="bar"><div style="width:${j.progress}%"></div></div><p>${j.progress}%　${j.route}</p>`}
+ <div class="flex">${valid(j)?btn('查看结果',`openRun(${active})`,'primary'):fail?btn('重新选择文件',"go('new')",'primary'):''}${btn('加工记录',`go('trace/${active}')`,'line')}${btn('返回任务列表',"go('tasks')",'line')}</div></div>`}
+
+
+function chart(){return `<svg class="chart" viewBox="0 0 410 156" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#88b9ff"/><stop offset="1" stop-color="#eaf3ff"/></linearGradient></defs><path stroke="#dbe3ed" d="M38 20h360M38 65h360M38 110h360"/><g font-size="12" fill="#60708b"><text x="1" y="24">0.45</text><text x="1" y="69">0.40</text><text x="1" y="114">0.35</text><text x="38" y="142">11/01　　　 11/08　　　 11/15　　　 11/22　　　 11/30</text></g><path d="M38 89 80 57 124 72 168 42 210 54 254 33 300 83 349 63 398 39V119H38Z" fill="url(#fill)"/><path d="M38 89 80 57 124 72 168 42 210 54 254 33 300 83 349 63 398 39" fill="none" stroke="#235bca" stroke-width="3"/><circle cx="300" cy="83" r="5" fill="#f0a32c" stroke="white" stroke-width="2"/></svg>`}
+const grid=(i=0)=>`<div class="mini">${table(['设备','压力 / MPa','时长 / h'],[...i===2?[]:[['P-01','0.42','703']],...i===1?[]:[['P-02','<mark>0.38</mark>','684'],['P-03','0.41','698']]])}</div>`
+const blocks=()=>({report:['巡检记录','压力趋势图','跨页压力表'],grid:['巡检明细 B3'],node:['维护规程','检查泵体与连接部位，记录出口压力。'],formula:['扬程计算公式']})[job().file.kind]
+const isWarn=()=>job().state==='完成有预警'
+function locationText(n){return ({grid:'第 3 行 · 第 2 列　B3',node:'原文段落 /document/body/p['+n+']',formula:'第 1 页 · 公式区域'})[job().file.kind]||`第 ${n===3?part:1} 页 · `+['','[0.10, 0.02, 0.60, 0.08]','[0.10, 0.10, 0.80, 0.25]','[0.10, 0.30, 0.90, 0.55]'][n]}
+function paper(){
+ const type=job().file.kind,hit=(n,inner)=>`<div class="${selected===n?'hit':''}" onclick="locate(${n},${part})">${inner}</div>`
+ return `<article class="paper" style="width:${zoom}%"><small>东区供水站　　设备运行部　　2026.11</small><h1>${({report:'泵站运行月报',grid:'巡检明细',node:'水泵维护指南',formula:'扬程计算说明'})[type]}</h1><hr>
+ ${type==='grid'?grid():type==='node'?hit(1,'<h2>维护规程</h2>')+'<br>'+hit(2,blocks()[1]):type==='formula'?hit(1,'<h2>H = Δp / (ρg)</h2>'):`${part===1?hit(1,'<h2>巡检记录</h2>')+'<h3>出口压力变化　/　MPa</h3>'+hit(2,chart()):'<p>本页接续上页巡检记录，统计泵组出口压力与运行时长。</p>'}<h3>巡检记录${part===2?'（续表）':''}</h3>${hit(3,grid(part))}<br><small>第 ${part} 页　/　共 2 页</small>`}</article>`
+}
+function setPanel(i){panel=i;render()}
+function locate(n,p=1){selected=n;part=n===3?p:1;panel=0;render();document.querySelector('.hit,mark')?.scrollIntoView({block:'nearest'})}
+function asset(n){selected=n;setPanel(1)}
+function resultPanel(){
+ const type=job().file.kind,report=type==='report',gridfile=type==='grid',formula=type==='formula',rich=job().versions[rev-1],count=report?2:gridfile||formula?1:0
+ const tab=tabs(['内容块','资产 '+count,'质量'+(isWarn()?'　1':'')],panel,'setPanel')
+ const issue=`<div class="note warn"><b>P-02 出口压力读数待复核</b><p>第 2 页 · 0.38 MPa　识别置信度 72%，低于 80% 阈值。</p>${panel===2?btn('定位内容块','locate(3,2)','primary')+link('查看表格','asset(3)'):link('查看预警','setPanel(2)')}</div>`
+ let content
+ if(panel===0)content=`<div class="flex between"><small>阅读顺序 · ${blocks().length} 个内容块</small>${report?link('定位标题','locate(1)'):''}</div>`+
+ blocks().map((name,i)=>`<div>${btn(`<small>0${i+1}　${report?[rich?'一级标题':'段落','图片 · 第 1 页','表格 · 第 1–2 页'][i]:locationText(i+1)}</small><strong>${name}</strong>`,`locate(${i+1},${i===2?part:1})`,'block '+(selected===i+1?'on':''))}${report&&i||gridfile||formula?link('[[asset:'+(i+1)+']]　预览资产',`asset(${i+1})`):''}</div>`).join('')+
+ (isWarn()?issue:'')+`<hr><small>来源　${locationText(selected)}</small>${report&&selected===3?`<p>${[1,2].map(i=>btn('片段 '+i,`locate(3,${i})`,part===i?'on':'')).join('')}</p>`:''}`
+ if(panel===1){
+ const n=report?Math.max(2,selected):1
+ const file=report&&n===2?'2.svg':formula?'1.txt':n+'.csv'
+ content=!count?'<p class="empty">此版本没有独立资产</p>':`${report?btn('图片','asset(2)',n===2?'on':'')+btn('表格','asset(3)',n===3?'on':''):''}<p><b>${blocks()[n-1]}</b></p><p>${file}　·　置信度 ${n===3&&isWarn()?'72':'98'}%</p>${n===2?chart():formula?'<pre>H = Δp / (ρg)</pre>':grid()}<p>${locationText(n)}</p>${btn('下载资产',`downloadAsset(${n})`,'primary')}${link('返回正文位置',`locate(${n},${part})`)}`
+ }
+ if(panel===2)content=`<small>质量自评 · 规则 v1</small><div class="kpi">${isWarn()?'50%':'100%'}</div><small>无预警单元占比</small>${isWarn()?issue:'<div class="note ok">本次未发现质量疑点</div>'}${['结构校验','来源锚点','资产回链'].map(x=>entry(x,'',tag('通过','ok'))).join('')}`
+ return tab+`<div class="pad">${content}<hr>${link('查看加工记录',`go('trace/${active}/${rev}')`)}</div>`
+}
+function work(){
+ let j=job(),r=j.file.kind==='report'
+ if(limited(j))return `<div class="content">${intro('原文受限',req(j.id)+' · 版本 1')}<div class="card"><h2>仅可查看脱敏定位</h2><div class="note warn">LOW_OCR　·　第 2 页　[0.10, 0.30, 0.90, 0.55]</div><p>当前账户没有原文或结果下载权限，请将请求编号和上述位置提供给授权人员。</p>${btn('返回任务列表',`go('tasks')`,'line')}</div></div>`
+ if(!r)part=1
+ return `<div class="tools stickyTitle">${filename(j.file)}<small>${req(active)}</small>${status(j.state)}<select aria-label="版本" onchange="openRun(active,+this.value)">${j.versions.map((_,i)=>`<option value="${i+1}" ${rev===i+1?'selected':''}>v${i+1}</option>`).join('')}</select><div class="end wide"></div>${btn('运行历史',`historyView(${active})`)}${btn('重新解析',`go('new/${j.file.id}/${active}')`,'line',j.arch||j.file.arch?'disabled':'')}${btn(ic('download')+'导出','exportsView()','primary')}</div>
+ <div class="desk "><section><div class="tools"><b>原文</b><span class="end"></span>${r?btn('‹','locate(3,1)','',part===1?'disabled':'')+part+' / 2'+btn('›','locate(3,2)','',part===2?'disabled':''):''}${btn('−','zoom-=10;render()','',zoom<=70?'disabled':'')}${btn(zoom+'%','zoom=100;render()')}${btn('＋','zoom+=10;render()','',zoom>=160?'disabled':'')}</div><div class="surround">${paper()}</div></section><section>${resultPanel()}</section></div>`
+}
+function downloadAsset(n){if(n===2)return download('2.svg',chart(),'image/svg+xml');if(job().file.kind==='formula')return download('1.txt','H = Δp / (ρg)');download(n+'.csv','\uFEFF设备,压力,时长\nP-01,0.42,703\nP-02,0.38,684\nP-03,0.41,698','text/csv')}
+function exportsView(){
+ pop('导出结果 · v'+rev,`<p class="muted">交互原型统一下载 REQ-0246 v1 示例，所选文件不会上传。当前资产可从资产页单独获取。</p>`+['完整 ZIP','IR JSON','正文 Markdown','资产 ZIP','质量报告','加工记录','文件清单'].map((s,i)=>entry(s,'',link('下载',`exportFixture(${i})`))).join(''))
+}
+function exportFixture(i){let [name,base]=fixtureDownloads[i];download(name,Uint8Array.from(atob(base),s=>s.charCodeAt(0)));closeModal()}
+function trace(){
+ let j=job(),fail=j.state==='失败',report=j.file.kind==='report',possible=valid(j)&&report
+ let events=[['格式探测',ext(j.file)+' · '+j.route],['版面与内容提取',fail?'第 3 页损坏，无法解析。':'保留原始位置和阅读顺序。'],['标题层级恢复','按样式和编号确定层级。'],['质量检查',isWarn()?'LOW_OCR · 第 2 页读数低于阈值':'结构与引用检查通过'],['发布结果','初始结果 v1'],...j.steps]
+ if(fail)events=events.slice(0,2)
+ else if(!valid(j))events=events.slice(0,Math.floor(j.progress/20))
+ if(isWarn())events.splice(4,0,['自动重试 · 2 / 2','加强扫描预处理，复检仍有疑点，保留有效候选。'])
+ return intro('运行追溯','按请求查看处理步骤、变更依据和历史快照。')+`<div class="tools card"><form class="flex" onsubmit="lookup(event)"><input id="lookup" aria-label="请求编号" value="${req(active)}" placeholder="输入请求编号"><button class="primary">查询</button></form><select aria-label="切换请求" onchange="go('trace/'+this.value)">${jobs.filter(x=>!limited(x)).map(x=>`<option value="${x.id}" ${active===x.id?'selected':''}>${req(x.id)} · ${esc(x.file.name)}</option>`).join('')}</select></div>
+ <div class="grid" style="margin-top:18px"><div class="card"><div class="flex between"><h2>加工记录</h2>${status(j.state)}</div><hr>${events.map(([name,msg],i)=>`<div class="trail"><b>${i+1}　${name}</b><p class="${fail&&i===1?'bad':'muted'}">${msg}</p>${i===2&&possible?`<div class="note info">块 01　段落 → 一级标题<br>依据　首行加粗，字号高于正文</div>${btn('回放步骤','replay()','line')} ${btn('恢复至步骤前','rollback(0)','line',j.versions.at(-1)?'':'disabled')}`:''}</div>`).join('')||'等待调度'}</div>
+ <div class="card"><h2>运行信息</h2>${entry('文档',esc(j.file.name))}${entry('请求号',req(active))}${entry('解析策略',j.route+' · '+(j.mode||'关闭大模型'))}${valid(j)?`<h3>历史版本</h3>${j.versions.map((x,i)=>entry('v'+(i+1)+(i===j.versions.length-1?' · 当前':''),report?(x?'一级标题':'普通段落'):'已发布',link('查看',`openRun(${active},${i+1})`)+btn('恢复',`rollback(${i+1})`,'link',x===j.versions.at(-1)?'disabled title="与当前版本相同"':''))).join('')}`:'<p>无可用快照</p>'+btn('查看任务',`openRun(${active})`,'line')}<small>无变更或无快照时不可恢复。</small></div></div>`
+}
+function lookup(e){e.preventDefault();let j=jobs.find(x=>req(x.id)===$('lookup').value.trim().toUpperCase()&&!limited(x));if(j)go('trace/'+j.id);else toast('未找到可访问的请求')}
+function replay(){pop('步骤回放 · 只读',entry('输入快照','块 01　巡检记录 · 普通段落')+entry('原始输出','一级标题')+entry('按规则 v1 复算','一级标题',tag('一致','ok'))+'<p>回放未修改当前结果。</p>'+btn('恢复至步骤前','rollback(0)','primary',job().versions.at(-1)?'':'disabled'))}
+function rollback(v){let j=job(),n=j.versions.length;ask('确认恢复',`将 v${n} 恢复至${v?'版本 v'+v:'标题变更前的快照'}，块 01 将变为${v&&j.versions[v-1]?'一级标题':'普通段落'}。重新校验后发布 v${n+1}，原件与旧版均保留。`,`restore(${v},${n})`,'确认恢复')}
+function restore(v,n){let j=job();if(n!==j.versions.length)return toast('版本已变化，请重新核对');j.versions.push(v?j.versions[v-1]:false);j.steps.push(['恢复副本',`${v?'v'+v:'步骤前快照'} → v${n+1} · 校验通过`]);rev=n+1;render();toast('已发布新版本 v'+rev)}
+
+
+const plans=[{name:'巡检扫描件 · 20 页',metric:'预警召回率',script:'1.2',policy:1,runs:[{v:'1.0',score:85},{v:'1.1',score:90}]}]
+let planNo=0,runNo=1,baseNo=0,pending=false,setting='关闭大模型'
+function evalPage(){
+ const x=plans[planNo],runs=x.runs,r=runs[runNo],base=runs[baseNo],delta=r&&base?r.score-base.score:0
+ return intro('回归评测','锁定样本、指标和运行环境，比较解析器版本。',btn(ic('plus')+'新建方案','newPlan()','primary'))+
+ `<div class="card"><div class="flex between"><h2>评测条件</h2><select aria-label="切换方案" onchange="selectPlan(+this.value)">${plans.map((p,i)=>`<option value="${i}" ${planNo===i?'selected':''}>方案 ${i+1} · ${p.name}</option>`).join('')}</select></div>
+ ${entry(x.metric+'　'+tag('已锁定','info'),`${x.name}　/　评测脚本 ${x.script}　/　策略 v${x.policy}　/　Windows CPU`)}
+ <div class="flex"><span>待测解析器</span><select id="parser">${options(['1.0','1.1','1.2'],'1.2')}</select>${btn(pending?'评测中…':runs.length?'按条件复跑':'开始评测','runEval()','primary',pending?'disabled':'')}<small>模拟结果，仅用于交互演示</small></div></div>
+ <div class="card">${!r?'<p class="empty">方案已锁定，运行后在这里查看指标。</p>':`<div class="flex between"><h2>版本对照</h2>${tag('已完成','ok')}</div>
+ ${['基线','当前'].map((label,k)=>`<div class="entry flex"><b>${label}</b><select aria-label="${label}" onchange="${k?'runNo':'baseNo'}=+this.value;render()">${runs.map((z,i)=>`<option value="${i}" ${(k?runNo:baseNo)===i?'selected':''}>#${i+1} · 解析器 ${z.v}</option>`).join('')}</select><strong class="end kpi">${k?r.score+'%':base?base.score+'%':'—'}</strong></div>`).join('')}
+ <div class="note info">${base?`较基线变化 ${delta>0?'+':''}${delta} 个百分点`:'首次运行，暂无基线'}　·　${x.metric}目标 ≥ ${x.metric==='标题树准确率'?85:90}%</div>
+ <h3>偏差样例</h3>${entry('CASE-02 · '+(x.metric==='标题树准确率'?'层级不一致':'低质量页漏报'),'REQ-0246　/　v1　/　第 2 页',link('定位原文',`go('work/246/1/0/3/2')`))}${entry('CASE-03 · 样本执行异常','REQ-0244　/　PAGE_DAMAGED',link('查看步骤',`go('trace/244')`))}${link('下载评测记录','downloadEval()')}`}</div>`
+}
+function downloadEval(){download('evaluation-demo.json',JSON.stringify(plans[planNo],null,2),'application/json')}
+function selectPlan(i){planNo=i;runNo=plans[i].runs.length-1;baseNo=runNo>0?0:-1;render()}
+function newPlan(){pop('新建评测方案',`<label>样本集<select id="dataset">${options(['巡检扫描件 · 20 页','混排文档 · 20 页'])}</select></label><label>指标口径<select id="metric">${options(['预警召回率','标题树准确率'])}</select></label><label>脚本版本<select id="scriptVer">${options(['1.2','1.1'])}</select></label><p class="muted">保存后锁定样本、脚本、指标、策略 v${policy} 与本机环境。修改条件需新建方案。</p>${btn('保存并锁定','savePlan()','primary full')}`)}
+function savePlan(){plans.push({name:$('dataset').value,metric:$('metric').value,script:$('scriptVer').value,policy,runs:[]});closeModal();selectPlan(plans.length-1)}
+function runEval(){
+ let v=$('parser').value,p=plans[planNo];pending=true;render()
+ setTimeout(()=>{p.runs.push({v,score:({'1.0':85,'1.1':90,'1.2':95})[v]});pending=false;if(view==='evals'){if(plans[planNo]===p)selectPlan(planNo);else render();toast('评测完成')}},1100)
+}
+function opsPage(){
+ let last=jobs[0]
+ return intro('运行配置','仅管理员可修改运行策略。更改对后续请求生效。')+`<div class="grid"><div class="card"><h2>大模型策略</h2>${entry('当前策略 v'+policy,mode,tag('仅域内','ok'))}
+ <label>模型调用<select id="mode" onchange="setting=this.value;render()">${options(['关闭大模型','仅本地大模型'],setting)}<option disabled>外部 API · 当前环境禁止</option></select></label>
+ ${setting==='仅本地大模型'?'<p>本地模型　Local-Demo v1 · 演示端点</p>':''}
+ <div class="note info">关闭大模型时仍可执行本地 OCR、结构校验和规则重试。外部请求始终被阻断。</div>
+ ${btn('应用策略',`ask('应用策略','切换为${setting}，保留历史记录。','savePolicy()')`,'primary',setting===mode?'disabled':'')}</div>
+ <div class="card"><h2>服务状态</h2>${entry('parser.document','HTTP v1 · IR 1.0',tag('模拟注册','info'))}${entry('解析服务','Docling + RapidOCR · CPU',tag('就绪','ok'))}
+ <h3>最近请求</h3>${entry(req(last.id),`${last.mode||'关闭大模型'} · 策略 v${last.policy||1}`,link('追溯',`go('trace/${last.id}')`))}
+ <p>本地 OCR　${last.progress===100&&last.file.kind==='report'?2:0} 次</p><p>本地大模型　${last.mode==='仅本地大模型'&&isLow(last)?1:0} 次</p><p>外部调用　0 次</p><p>拦截外呼　0 次</p><small>历史统计不会随新策略切换。</small></div></div>`
+}
+function isLow(j){return j.state==='完成有预警'}
+function savePolicy(){mode=setting;policy++;render();toast('策略 v'+policy+' 已生效')}
+function setApi(i){apiTab=i;render()}
+function apiPage(){
+ let k=['parse','handoff/table','handoff/chart'][apiTab],b=apiTab===1?3:2
+ let input=apiTab?JSON.stringify({request_no:'REQ-0246',rev_no:1,block_no:b},null,2):'Idempotency-Key: REQ-0246\nContent-Type: multipart/form-data\n\nfile = 泵站运行月报.pdf\nschema = 1.0\nconfig = {"route":"AUTO"}'
+ let output=JSON.stringify([sample.accepted,sample.table,sample.chart][apiTab],null,2)
+ return intro('接口集成','parser.document　/　HTTP v1　/　IR 1.0',btn('服务清单','showManifest()','line'))+`<div class="card flat">${tabs(['标准解析','表格识别与还原','图表数据化'],apiTab,'setApi')}<div class="pad"><h2><span class="blue">POST</span>　/v1/${k}</h2>
+ <p>${apiTab?'通过请求、版本和块号定位资产，下游按授权下载。':'先获取 CSRF 令牌并登录。提交后按请求号查询运行状态。'}</p>
+ <div class="grid"><div><div class="flex between"><b>请求</b>${link('复制请求',`copyText('inCode')`)}</div><pre id="inCode">${input}</pre>${apiTab?'':'<p>GET /v1/runs/REQ-0246</p>'}${btn(apiTab?'查看对应资产':'查看对应结果',`go('work/246/1/${apiTab?1:0}/${b}/1')`,'primary')}</div>
+ <div><div class="flex between"><b>响应 · ${apiTab?200:202}</b>${link('复制响应',`copyText('outCode')`)}</div><pre id="outCode">${output}</pre></div></div></div></div>`
+}
+function showManifest(){pop('服务清单','<pre id="manifest">'+JSON.stringify(sample.manifest,null,2)+'</pre>'+btn('复制清单',`copyText('manifest')`,'primary'))}
+async function copyText(id){try{await navigator.clipboard.writeText($(id).textContent);toast('已复制')}catch{let r=document.createRange();r.selectNodeContents($(id));getSelection().removeAllRanges();getSelection().addRange(r);toast('内容已选中，请手动复制')}}
+function render(){
+ document.title=names[view]+' · ParseDock 3.1'
+ document.body.classList.toggle('slim',slim)
+ if(view==='login'||view==='register'){$('app').innerHTML=auth();return}
+ $('app').innerHTML=shell()
+ let pages={work,trace,api:apiPage,ops:opsPage,evals:evalPage,new:newPage,progress:progressPage}
+ $('body').innerHTML=view==='work'?work():`<div class="content">${(pages[view]||listPage)()}</div>`
+}
+window.addEventListener('hashchange',routeChange)
+
+const sample={
+  "manifest": {
+    "name": "parser.document",
+    "api": "/v1/parse",
+    "schema_ver": "1.0",
+    "health": "/v1/health",
+    "handoffs": [
+      "/v1/handoff/table",
+      "/v1/handoff/chart"
+    ]
+  },
+  "headers": {
+    "Idempotency-Key": "REQ-0246"
+  },
+  "create": {
+    "file_id": "17",
+    "schema_ver": "1.0",
+    "config": {
+      "route": "AUTO"
+    }
+  },
+  "accepted": {
+    "request_no": "REQ-0246",
+    "rev_no": null,
+    "task_id": "41",
+    "file_id": "17",
+    "status": "QUEUED",
+    "progress": 0,
+    "error_code": null
+  },
+  "internal": {
+    "schema_ver": "1.0",
+    "request_no": "REQ-0246",
+    "config": {
+      "route": "AUTO"
+    },
+    "policy_id": "1",
+    "model_mode": "OFF",
+    "model_ver": null,
+    "parser_ver": "fixture-1",
+    "template_ver": "1",
+    "max_attempts": 2
+  },
+  "summary": {
+    "request_no": "REQ-0246",
+    "rev_no": 1,
+    "task_id": "41",
+    "file_id": "17",
+    "status": "WARNED",
+    "progress": 100,
+    "error_code": null
+  },
+  "ir": {
+    "schema_ver": "1.0",
+    "request_no": "REQ-0246",
+    "rev_no": 1,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "巡检记录",
+        "confidence": 1,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.1,
+              0.02,
+              0.6,
+              0.08
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "image",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "[[asset:2]]",
+        "confidence": 0.98,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.1,
+              0.1,
+              0.8,
+              0.25
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "table",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "[[asset:3]]",
+        "confidence": 0.72,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.1,
+              0.3,
+              0.9,
+              0.55
+            ]
+          },
+          {
+            "part_no": 2,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.1,
+              0.3,
+              0.9,
+              0.55
+            ]
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 2,
+        "asset_type": "IMAGE",
+        "path": "assets/2.svg",
+        "mime_type": "image/svg+xml",
+        "caption": "压力趋势图",
+        "confidence": 0.98
+      },
+      {
+        "block_no": 3,
+        "asset_type": "TABLE",
+        "path": "assets/3.csv",
+        "mime_type": "text/csv",
+        "caption": "跨页压力表",
+        "confidence": 0.72
+      }
+    ],
+    "quality": {
+      "quality_score": 0.5,
+      "unit": "page",
+      "checked": 2,
+      "warned": 1,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": [
+        {
+          "issue_no": 1,
+          "block_no": 3,
+          "part_no": 2,
+          "rule_code": "LOW_OCR",
+          "severity": "WARN",
+          "reason": "第2页读数置信度0.72，低于0.80"
+        }
+      ]
+    }
+  },
+  "other_anchors": [
+    {
+      "part_no": 1,
+      "kind": "GRID",
+      "sheet_name": "巡检",
+      "cell_range": "B3:F12"
+    },
+    {
+      "part_no": 1,
+      "kind": "NODE",
+      "node_path": "/document/body/p[3]"
+    },
+    {
+      "part_no": 1,
+      "kind": "NODE",
+      "node_path": "L3C1-L3C9"
+    }
+  ],
+  "table": {
+    "schema_ver": "1.0",
+    "request_no": "REQ-0246",
+    "rev_no": 1,
+    "block_no": 3,
+    "asset_type": "TABLE",
+    "path": "assets/3.csv",
+    "mime_type": "text/csv",
+    "caption": "跨页压力表",
+    "confidence": 0.72,
+    "anchors": [
+      {
+        "part_no": 1,
+        "kind": "PAGE",
+        "page_no": 1,
+        "bbox": [
+          0.1,
+          0.3,
+          0.9,
+          0.55
+        ]
+      },
+      {
+        "part_no": 2,
+        "kind": "PAGE",
+        "page_no": 2,
+        "bbox": [
+          0.1,
+          0.3,
+          0.9,
+          0.55
+        ]
+      }
+    ],
+    "download": "/v1/runs/REQ-0246/revisions/1/assets/3"
+  },
+  "chart": {
+    "schema_ver": "1.0",
+    "request_no": "REQ-0246",
+    "rev_no": 1,
+    "block_no": 2,
+    "asset_type": "IMAGE",
+    "path": "assets/2.svg",
+    "mime_type": "image/svg+xml",
+    "caption": "压力趋势图",
+    "confidence": 0.98,
+    "anchors": [
+      {
+        "part_no": 1,
+        "kind": "PAGE",
+        "page_no": 1,
+        "bbox": [
+          0.1,
+          0.1,
+          0.8,
+          0.25
+        ]
+      }
+    ],
+    "download": "/v1/runs/REQ-0246/revisions/1/assets/2"
+  },
+  "restore": {
+    "expected_rev": 2,
+    "source_rev": 1
+  },
+  "restored": {
+    "request_no": "REQ-0246",
+    "rev_no": 3,
+    "task_id": "41",
+    "file_id": "17",
+    "status": "WARNED",
+    "progress": 100,
+    "error_code": null
+  },
+  "error": {
+    "request_no": "REQ-0246",
+    "code": "REV_CONFLICT",
+    "message": "版本已更新，请重新核对。",
+    "retryable": false
+  }
+},fixtureDownloads=[
+  [
+    "REQ-0246-v1.zip",
+    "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"
+  ],
+  [
+    "ir.json",
+    "ewogICJzY2hlbWFfdmVyIjogIjEuMCIsCiAgInJlcXVlc3Rfbm8iOiAiUkVRLTAyNDYiLAogICJyZXZfbm8iOiAxLAogICJibG9ja3MiOiBbCiAgICB7CiAgICAgICJibG9ja19ubyI6IDEsCiAgICAgICJyZWFkX29yZGVyIjogMSwKICAgICAgInR5cGUiOiAiaGVhZGluZyIsCiAgICAgICJwYXJlbnRfbm8iOiBudWxsLAogICAgICAiaGVhZGluZ19sZXZlbCI6IDEsCiAgICAgICJ0ZXh0IjogIuW3oeajgOiusOW9lSIsCiAgICAgICJjb25maWRlbmNlIjogMSwKICAgICAgImFuY2hvcnMiOiBbCiAgICAgICAgewogICAgICAgICAgInBhcnRfbm8iOiAxLAogICAgICAgICAgImtpbmQiOiAiUEFHRSIsCiAgICAgICAgICAicGFnZV9ubyI6IDEsCiAgICAgICAgICAiYmJveCI6IFsKICAgICAgICAgICAgMC4xLAogICAgICAgICAgICAwLjAyLAogICAgICAgICAgICAwLjYsCiAgICAgICAgICAgIDAuMDgKICAgICAgICAgIF0KICAgICAgICB9CiAgICAgIF0KICAgIH0sCiAgICB7CiAgICAgICJibG9ja19ubyI6IDIsCiAgICAgICJyZWFkX29yZGVyIjogMiwKICAgICAgInR5cGUiOiAiaW1hZ2UiLAogICAgICAicGFyZW50X25vIjogMSwKICAgICAgImhlYWRpbmdfbGV2ZWwiOiBudWxsLAogICAgICAidGV4dCI6ICJbW2Fzc2V0OjJdXSIsCiAgICAgICJjb25maWRlbmNlIjogMC45OCwKICAgICAgImFuY2hvcnMiOiBbCiAgICAgICAgewogICAgICAgICAgInBhcnRfbm8iOiAxLAogICAgICAgICAgImtpbmQiOiAiUEFHRSIsCiAgICAgICAgICAicGFnZV9ubyI6IDEsCiAgICAgICAgICAiYmJveCI6IFsKICAgICAgICAgICAgMC4xLAogICAgICAgICAgICAwLjEsCiAgICAgICAgICAgIDAuOCwKICAgICAgICAgICAgMC4yNQogICAgICAgICAgXQogICAgICAgIH0KICAgICAgXQogICAgfSwKICAgIHsKICAgICAgImJsb2NrX25vIjogMywKICAgICAgInJlYWRfb3JkZXIiOiAzLAogICAgICAidHlwZSI6ICJ0YWJsZSIsCiAgICAgICJwYXJlbnRfbm8iOiAxLAogICAgICAiaGVhZGluZ19sZXZlbCI6IG51bGwsCiAgICAgICJ0ZXh0IjogIltbYXNzZXQ6M11dIiwKICAgICAgImNvbmZpZGVuY2UiOiAwLjcyLAogICAgICAiYW5jaG9ycyI6IFsKICAgICAgICB7CiAgICAgICAgICAicGFydF9ubyI6IDEsCiAgICAgICAgICAia2luZCI6ICJQQUdFIiwKICAgICAgICAgICJwYWdlX25vIjogMSwKICAgICAgICAgICJiYm94IjogWwogICAgICAgICAgICAwLjEsCiAgICAgICAgICAgIDAuMywKICAgICAgICAgICAgMC45LAogICAgICAgICAgICAwLjU1CiAgICAgICAgICBdCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAicGFydF9ubyI6IDIsCiAgICAgICAgICAia2luZCI6ICJQQUdFIiwKICAgICAgICAgICJwYWdlX25vIjogMiwKICAgICAgICAgICJiYm94IjogWwogICAgICAgICAgICAwLjEsCiAgICAgICAgICAgIDAuMywKICAgICAgICAgICAgMC45LAogICAgICAgICAgICAwLjU1CiAgICAgICAgICBdCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgXSwKICAiYXNzZXRzIjogWwogICAgewogICAgICAiYmxvY2tfbm8iOiAyLAogICAgICAiYXNzZXRfdHlwZSI6ICJJTUFHRSIsCiAgICAgICJwYXRoIjogImFzc2V0cy8yLnN2ZyIsCiAgICAgICJtaW1lX3R5cGUiOiAiaW1hZ2Uvc3ZnK3htbCIsCiAgICAgICJjYXB0aW9uIjogIuWOi+WKm+i2i+WKv+WbviIsCiAgICAgICJjb25maWRlbmNlIjogMC45OAogICAgfSwKICAgIHsKICAgICAgImJsb2NrX25vIjogMywKICAgICAgImFzc2V0X3R5cGUiOiAiVEFCTEUiLAogICAgICAicGF0aCI6ICJhc3NldHMvMy5jc3YiLAogICAgICAibWltZV90eXBlIjogInRleHQvY3N2IiwKICAgICAgImNhcHRpb24iOiAi6Leo6aG15Y6L5Yqb6KGoIiwKICAgICAgImNvbmZpZGVuY2UiOiAwLjcyCiAgICB9CiAgXSwKICAicXVhbGl0eSI6IHsKICAgICJxdWFsaXR5X3Njb3JlIjogMC41LAogICAgInVuaXQiOiAicGFnZSIsCiAgICAiY2hlY2tlZCI6IDIsCiAgICAid2FybmVkIjogMSwKICAgICJydWxlX3ZlciI6ICIxIiwKICAgICJjaGVja3MiOiB7CiAgICAgICJzY2hlbWEiOiB0cnVlLAogICAgICAiYW5jaG9ycyI6IHRydWUsCiAgICAgICJsaW5rcyI6IHRydWUKICAgIH0sCiAgICAiaXNzdWVzIjogWwogICAgICB7CiAgICAgICAgImlzc3VlX25vIjogMSwKICAgICAgICAiYmxvY2tfbm8iOiAzLAogICAgICAgICJwYXJ0X25vIjogMiwKICAgICAgICAicnVsZV9jb2RlIjogIkxPV19PQ1IiLAogICAgICAgICJzZXZlcml0eSI6ICJXQVJOIiwKICAgICAgICAicmVhc29uIjogIuesrDLpobXor7vmlbDnva7kv6HluqYwLjcy77yM5L2O5LqOMC44MCIKICAgICAgfQogICAgXQogIH0KfQ=="
+  ],
+  [
+    "body.md",
+    "IyDlt6Hmo4DorrDlvZUKCltbYXNzZXQ6Ml1dCgpbW2Fzc2V0OjNdXQ=="
+  ],
+  [
+    "assets.zip",
+    "UEsDBBQAAAAIAPRpll33Z4pjkQEAAB0DAAAMAAAAYXNzZXRzLzIuc3ZnrVK9btswEH6VA7M0g80jKclUYWnI0i5dO3STKdIiqoqGxEZOp7xrXiRH2U6gtGMBUff/3eG720+PRzB9M00VM10zRgaP3s4P4VwxBIRMIIi8YHD+1Q+U08V4+sz5PM/bWW3DeOQSETmhsHrfWjfV+94Pthm/jE3r7RDBtxVzvu8JQhImgycSgrKnGE6QfhsT+jBW7E7rQ+kc49dYcG6yMSWv02zj1CWNr3uR4zLCqYkd1Yzhp6X89mCVbRnQIN+UBomdKjBpRX7ThFicCfMILgxxM/k/VCskgzQ8oRS4Q32guaM9RzgvYz1VTGasxm2W73nyf4wW5RLFf0eFWIrVX8VKX+KZZLUQHMXL8/Plg2TqlSnylSnlylRvvfnxSsyVB12CRsh3IGQGOwmi0JBJkLTxPANJTylQiKBJZCUUJEpN77sQ5Velf9yo+T32n+6Sep/4+y8tbtBDGCx736RU+cE0N8dm9m3siK3U1vjR9BZMYg/pygzxpxUDOpj8bYcOGyXNO+Dc+Wg/wsnlsuii61dQSwMEFAAAAAgA9GmWXWesTHs6AAAAPgAAAAwAAABhc3NldHMvMy5jc3Z7sW7f0yXtOk/7up92zdZ5Nn3by6n7uQJ0DQx1DPRMjHTMDYxBPCMgz9hCx8zCBMQzBskZ6phZWgAAUEsBAhQAFAAAAAgA9GmWXfdnimORAQAAHQMAAAwAAAAAAAAAAAAAAIABAAAAAGFzc2V0cy8yLnN2Z1BLAQIUABQAAAAIAPRpll1nrEx7OgAAAD4AAAAMAAAAAAAAAAAAAACAAbsBAABhc3NldHMvMy5jc3ZQSwUGAAAAAAIAAgB0AAAAHwIAAAAA"
+  ],
+  [
+    "quality.json",
+    "ewogICJxdWFsaXR5X3Njb3JlIjogMC41LAogICJ1bml0IjogInBhZ2UiLAogICJjaGVja2VkIjogMiwKICAid2FybmVkIjogMSwKICAicnVsZV92ZXIiOiAiMSIsCiAgImNoZWNrcyI6IHsKICAgICJzY2hlbWEiOiB0cnVlLAogICAgImFuY2hvcnMiOiB0cnVlLAogICAgImxpbmtzIjogdHJ1ZQogIH0sCiAgImlzc3VlcyI6IFsKICAgIHsKICAgICAgImlzc3VlX25vIjogMSwKICAgICAgImJsb2NrX25vIjogMywKICAgICAgInBhcnRfbm8iOiAyLAogICAgICAicnVsZV9jb2RlIjogIkxPV19PQ1IiLAogICAgICAic2V2ZXJpdHkiOiAiV0FSTiIsCiAgICAgICJyZWFzb24iOiAi56ysMumhteivu+aVsOe9ruS/oeW6pjAuNzLvvIzkvY7kuo4wLjgwIgogICAgfQogIF0KfQ=="
+  ],
+  [
+    "steps.json",
+    "WwogIHsKICAgICJzdGVwX25vIjogMSwKICAgICJhdHRlbXB0IjogMSwKICAgICJzdGVwX2NvZGUiOiAiSEVBRElORyIsCiAgICAiYmVmb3JlX3ZhbHVlIjogInBhcmFncmFwaCIsCiAgICAiYWZ0ZXJfdmFsdWUiOiAiaGVhZGluZyIsCiAgICAicmVhc29uIjogIuagt+W8j+S4jue8luWPtyIsCiAgICAiY2FuX3Jlc3RvcmUiOiB0cnVlLAogICAgIm91dGNvbWUiOiAiT0siCiAgfQpd"
+  ],
+  [
+    "manifest.json",
+    "ewogICJyZXF1ZXN0X25vIjogIlJFUS0wMjQ2IiwKICAicmV2X25vIjogMSwKICAic2hhMjU2IjogewogICAgImlyLmpzb24iOiAiMmM1MjA4ZjgxNWM0Mzk2ODA5MmJkM2NiNDg1ODgyYTQzMGVlMWFlZjcxYTQzOGU5NmEyY2E5YWYyNjVmOTQ5NSIsCiAgICAiYm9keS5tZCI6ICI0ZjZhNDgyZDUzYjQwMWY3NTUzMDQzZWRiMDYzZGYxNzI1YTM2MWU3N2IwZjhmMWMwYTdlMDRmOGU3NDkxNmE2IiwKICAgICJxdWFsaXR5Lmpzb24iOiAiMmFjNDU0ZGM0NzVkYWUxZDRjYTQ2MTg4YzZkZDEwYzcxOTFjMzE1ZGMzZjc5OWVlNDNjYTVkM2RhZGI1MzhiNyIsCiAgICAic3RlcHMuanNvbiI6ICI2MTQ1ODQ1OWI1ZWQyMzgwNjQxMGJkNGM3YTA2MzdkMGZhMjllMjRlZTJmNDJhN2NmODNhOWJlZjJiMDEwYjgxIiwKICAgICJhc3NldHMvMi5zdmciOiAiNDM4ZjY0MWQ3MjliODhlMjBiOTA2MmZiMjZhYmIwNGJmMmNmYWEwZjc2MjU2NzM5M2Y4YTE4OWQ0YTRkNzIwNyIsCiAgICAiYXNzZXRzLzMuY3N2IjogIjQwNGViYmM3OTViMjU1YzJiOWM5ZmQxOWZhMGY0ZWJkNzhiMWYxZjY2ZDg2MDE0YWI4MDdlNjc4ZDliODgzZDYiCiAgfQp9"
+  ]
+];
+routeChange()
+</script></body></html>

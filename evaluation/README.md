@@ -25,7 +25,9 @@ evaluation/
 │   └── evaluate.py                  指标计算，输出 Evaluation 结构 JSON
 ├── report/
 │   ├── regression-report-template.md   回归报告模板（填完交 A）
-│   └── ui-acceptance-template.md       UI 验收记录表（UI-V01~UI-V08，按 frontend-uiux-spec 填）
+│   ├── ui-acceptance-template.md       UI 验收记录表（UI-V01~UI-V08，按 frontend-uiux-spec 填）
+│   ├── ui-h1-acceptance.md             UI-H1 首轮记录：UI-V08 PASS，其余 NOT RUN（2026-12-22）
+│   └── evidence/ui/ui-h1/              UI-V08 构建/类型检查日志证据
 └── probes/docling/                  D 的选型实测（只读参考，不修改）
 ```
 
@@ -81,6 +83,6 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 - 19 个样本为自造合成文件（由 `evaluation/cases/generate_dataset.py` 生成，可复现）；如需替换为真实扫描件/旧作业文件，按 `cases/collection-guide.md` 更新 `source`、`sha256`。
 - 19 份标注 `annotations/<case_code>.json` 已按合成样本原文导出（`evaluation/cases/make_annotations.py`），属基线标注；若把样本替换为真实文件，需同步重写对应标注。三个错误/边界样本（`ERR-*`、`EDGE-EMPTY-001`）只记录 `expected_outcome`，评测脚本按 `FAILED → ERROR → excluded` 处理。
 - 真实结果 `results/<case_code>.json` 尚未生成：依赖 B/D 交付。
-- 真实 `report/evaluation.json`、回归报告、UI 验收记录：待 B/D/C 代码交付后填写。
+- 真实 `report/evaluation.json`、回归报告：待 B/D 代码交付后填写。UI 验收已记 `report/ui-h1-acceptance.md`（仅 UI-V08 PASS，其余 NOT RUN，待 B 后端就绪后补测）。
 - `junit-test-cases.md` 第 3 节待 B 回填 3 项：测试类路径、测试库与执行命令、租约配置属性名。
 - 「智能体单测」归属（README §3 写 D，§8 E 清单亦列出）待向组长确认，本目录不含该部分。

@@ -266,6 +266,8 @@ X-CSRF-TOKEN: <token>
 
 ### A · 服务与受控工作流
 
+Python 侧已实现五个内网入口和 P1～P5 编排逻辑，见[启动与验证](#9-开发环境和集成部署)及[只读回放](#智能体只读回放)。以下清单保留为集成验收项。独立测试使用 Mock Skill，默认工厂不会把测试替身加载为正式解析器。
+
 - [ ] FastAPI 实现上表 5 个内网操作。meta 使用 [examples.internal](contracts/examples.json)，固定请求号、策略、模型、解析器、模板、路线及 max_attempts=2。候选包不带业务版本号。
 - [ ] LangGraph 固化探测 → 路由 → 单次解析 → 结构与资产组装 → 硬校验 → 质量自评 → 返回候选。图状态保存页批次、尝试次数、候选、疑点、步骤与受控引用。按页批处理，保留原页码。
 - [ ] 异常先走确定性规则。必要时用 LangChain 将脱敏诊断约束为切换文本层或 OCR、加强预处理、切换已验证适配器、停止。禁止改写原文或执行任意工具。超时、输出非法时回退规则。
@@ -317,7 +319,7 @@ X-CSRF-TOKEN: <token>
 
 ## 9. 开发环境和集成部署
 
-以下命令从仓库根目录执行。各成员只安装负责模块的工具。开发不强制 WSL 或 Docker，首套集成环境为队长 Windows 笔记本。业务服务入口尚未建立，当前检查范围仅为脚手架、契约和独立测试。
+以下命令从仓库根目录执行。各成员只安装负责模块的工具。开发不强制 WSL 或 Docker，首套集成环境为队长 Windows 笔记本。
 
 ```powershell
 # Web · Node 24 / npm
@@ -330,11 +332,80 @@ npm --prefix web run dev
 
 # Python 服务依赖，独立于 Docling 实测环境
 uv sync --directory agent --frozen --python 3.13.2
+uv run --directory agent --frozen python -m pytest -q
+
+# 先通过环境变量配置 AGENT_TOKEN，保持单进程
+uv run --directory agent --frozen uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
 
 # 契约 · 在已安装 openapi-spec-validator 和 jsonschema 的环境执行
 python -m openapi_spec_validator contracts/openapi.json
 python contracts/check.py
 ```
+
+**Python 服务。** 五个内网入口均要求 Bearer 凭据。未接入探测、执行或回放能力时，相应新请求返回 503。使用上述命令时，原件、执行状态和候选包保存在 `agent/runtime/runs`，可用 `AGENT_RUN_ROOT` 指定私有目录。请勿让多个进程共享该目录。重启从 `execution.json` 重建内存索引，中断的运行记为 `FAILED`，错误码为 `RUN_INTERRUPTED`，保留步骤和进度。同号重送不会重新执行。
+
+预检、解析与回放共用一个引擎线程。单条执行记录不可读时，服务隔离对应目录，保留原件并拒绝同号重送，其他运行仍可查询。恢复时从可信备份还原对应运行目录后重启。下载前重新核对候选包与执行记录中的 SHA-256，缺少摘要或校验失败时返回 503，禁止交付。
+
+**受控编排。** `create_app(skills=...)` 接收 [ParsingSkills](agent/workflow/skills.py)，启动时编译 LangGraph。默认入口不加载测试替身。混合文档按原页序合并相邻同路线页，首轮每批最多 10 页，非分页输入使用空页号序列。每个节点和解析批次完成后持久化步骤，候选包就绪后进度才到 100%。内部 ZIP 的 `manifest.json` 记录请求号、Schema 版本和文件 SHA-256，排除目录及清单自身。
+
+**局部重试。** 全图共用一次自动重试。显式 TEXT、OCR、NATIVE 锁定路线，AUTO 和 MIXED 可按范围分流。Skill 通过 `Detection.actions` 声明可执行的修复动作。[决策规则](agent/workflow/decision.py) 只处理能定位且有对应动作的 WARN。硬校验可通过 `RepairRequired` 指明异常规则和块号。临时解析错误用 `TemporaryParseError` 指明当前批次可同路线重试。无法补齐缺失批次时禁止交付。
+
+**合并与择优。** 分页时 `BatchResult.parts` 按原页序每页一项。页内区域或原生片段使用全局唯一的 `BatchResult.units` 与各项一一对应，`Document.block_units` 给出块到片段键的映射。关联片段共同替换或回退，合并后重新组装、全量校验并自评。两轮输出独立存放在运行目录的 `attempts/1` 和 `attempts/2`。有效候选按质量分降序、预警数升序选择，同等条件保留首轮。ZIP 只取获选文件并保留全部步骤。用 `uv run --directory agent --frozen python -m pytest -q tests/test_workflow.py tests/test_retry.py` 验证合成场景，真实引擎需单独联调。
+
+**模型决策。** 同一范围按路线和 Skill 能力过滤后仍有多个不同修复动作时，LangChain 才参与选择。一次运行合并为一次请求，超时 10 秒，关闭 SDK 自动重试。请求只包含匿名编号、路线、规则代码和允许动作。模型可以对某一范围选择 `STOP`，不能增加范围或重试次数。输出缺项、重复、越权或调用失败时，整组沿用原规则。步骤 `MODEL` 分别记录成功、失败和阻断。工作流禁用外部追踪。
+
+部署时按 [环境变量样例](deploy/.env.example) 向 Python 进程注入配置。默认 `MODEL_MODE=OFF`。请求、部署配置与最新策略的模式和模型版本必须一致。应用工厂的 `current_policy(policy_id)` 需返回当前生效的 `Policy`，不能只读取受理时的历史策略。未接入、读取失败或权限收紧均阻断调用。P4-B 已用合成冲突和真实百炼模型验证决策，Java 策略查询与解析 Skill 仍使用测试替身。
+
+- `LOCAL` 仅允许回环或私网 IP 的 OpenAI 兼容地址，`MODEL_BASE_URL` 含 API 前缀，不含 `/chat/completions`。不需要认证的本地服务可留空 `MODEL_API_KEY`。
+- `EXTERNAL` 还需 `ALLOW_EXTERNAL=true` 和私有的 `MODEL_API_KEY`。首选 `MODEL_VER=qwen-flash` 与百炼北京 HTTPS 兼容端点，关闭思考模式。密钥只在本机配置。执行 `uv run --directory agent --frozen python -m pytest -q tests/test_model.py` 可离线验证，无需真实密钥。
+
+**步骤快照。** 内部 ZIP 的 `snapshots/000001.json` 等按步骤编号保存版本、输入、步骤及变更前后的有效候选轮次。模型步骤只记录匿名选项和校验后的选择，不保存原始响应。组装输入按 `assembled_attempt` 关联 `snapshots/documents/{轮次}/`。通过校验和自评的轮次保留 `candidate.json` 及其资产，未通过的组装件仅保留 `document.json` 供诊断。首个有效候选产生前使用编排规则版本 `1`，之后记录有效候选的质量规则版本。
+
+`can_restore` 表示步骤开始前已有完整有效候选，不代表与当前业务版本存在差异。快照文件在登记和打包时核对 SHA-256，缺失或摘要不一致时禁止交付。快照仅供域内使用，不进入用户导出包。
+
+### 智能体只读回放
+
+`POST /internal/v1/replay` 使用与运行接口相同的 Bearer 凭据。通过 multipart 传入 `snapshot`、正整数 `step_no` 和快照内的 `rule_ver`。当前支持快照格式 1 和规则 1。可上传从内部 ZIP 直接提取的单步 JSON 原始字节（上限 16 MiB），也可上传未经重新打包的整个内部 ZIP。不要传用户导出包。
+
+在 PowerShell 7 中，先把目标运行的内部候选包保存为 `bundle.zip`，并将 `AGENT_TOKEN` 注入本地环境。下面复算第 2 步的路线选择。
+
+```powershell
+$headers = @{ Authorization = "Bearer $env:AGENT_TOKEN" }
+$form = @{ snapshot = Get-Item -LiteralPath ./bundle.zip; step_no = '2'; rule_ver = '1' }
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/internal/v1/replay' -Headers $headers -Form $form
+```
+
+成功时返回 `Diff`，其中 `step_no` 对应原步骤，`original` 为历史值，`replayed` 为复算值，`changed` 表示两者是否不同。回放不写业务版本、步骤、候选包和重试计数。历史恢复仍由业务服务执行。
+
+| 步骤 | 复算依据与比较范围 |
+|---|---|
+| PROBE、PARSE、RETRY | 核对原件摘要后在临时副本上调用 Skill，比较格式或 OCR 使用标志 |
+| ASSEMBLE、MERGE | 按历史批次重建成功的解析片段，保留失败范围标记，比较块数或修复、保留数量。大文档可能再次消耗解析时间 |
+| VALIDATE、ASSESS | 使用对应轮次的文档和校验所需资产。硬校验比较结果，质量检查比较完整报告，包括分数、规则、疑点和位置 |
+| MODEL | 依据历史质检、路线、重试预算与可用动作重新校验选择，比较调用结果、历史选择和修复计划。关闭、阻断或失败时复算规则计划。全程不查询实时策略、不调用模型 |
+| ROUTE、DIAGNOSE、DECIDE、SELECT、FALLBACK、FINALIZE | 使用原始配置、批次、历史候选和已记录的计划复算对应步骤输出。交付步骤同时核对获选候选与包内结果 |
+
+**部署与留存。** 在 `create_app(skills=...)` 注入匹配历史解析器和模板版本的 Skill。回放与解析共用单工队列，重启后纯规则步骤可在未加载 Skill 时执行。保留整个 `AGENT_RUN_ROOT`，尤其是 `execution.json`、`input` 和 `bundle.zip`。服务在运行就绪时将内部 ZIP 的 SHA-256 单独写入执行记录。上传 ZIP 必须匹配本机留存摘要，单步 JSON 还需匹配已验证的本地包中对应条目。没有独立摘要的旧运行仍可查询，不能直接回放。执行记录及原件需由部署环境保护，摘要校验无法防止有人同时改写文件和可信记录。
+
+| HTTP | 处理方式 |
+|---|---|
+| 400 / 401 / 403 | 核对表单字段、步骤编号和服务凭据 |
+| 404 | 检查已完成运行、步骤、本地候选包或原件是否留存 |
+| 409 | 检查规则版本和快照格式，禁止改用最新规则替代 |
+| 413 | 单步 JSON 过大，改传原始内部 ZIP |
+| 422 | 快照、原件或步骤不匹配，或非模型失败步骤没有可比较的成功输出。保留原始记录供诊断 |
+| 503 | 当前能力未接入或执行失败，检查 Skill 部署与服务日志 |
+
+**复验。** 从仓库根目录执行以下命令。测试使用合成输入和 Mock Skill，不需要百炼密钥。HTTP 测试在 `127.0.0.1` 随机端口启动 Uvicorn，结束后自动关闭。
+
+```powershell
+uv run --directory agent --frozen python -m pytest -q tests/test_snapshots.py tests/test_replay.py
+uv run --directory agent --frozen python -m pytest -qs tests/test_replay_http.py
+```
+
+百页合成样本包含第 5、23 页的成功修复及第 67～68 页的跨页回退。一次本机 HTTP 验证得到 26 个步骤，ZIP 共 18,586 字节，快照条目压缩数据共 10,679 字节，SELECT 回放耗时 12.4 ms。样本只有三个内容块，这些数据仅说明测试流程和开销口径，不代表真实百页 PDF 的性能。
+
+### 解析环境与部署记录
 
 **本机实测。** Windows 11、Ryzen 9 7940HX、约 32 GB 内存、RTX 4060 Laptop 8 GB。使用独立 CPython 3.13.2、PyTorch 2.16.0 CPU、8 线程。默认 Conda 解释器在本机触发 DLL 加载错误。首套部署使用常驻单进程，预热后接单。未验证 GPU。
 

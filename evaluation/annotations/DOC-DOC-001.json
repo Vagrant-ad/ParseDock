@@ -1,0 +1,117 @@
+{
+  "case_code": "DOC-DOC-001",
+  "format": "docx",
+  "route": "NATIVE",
+  "pages": null,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "校园网络质量调查报告",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "本报告对第一实训楼六间机房的网络运行情况进行了调查与统计。",
+      "parent": 1
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "一、调查背景",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "为掌握教学区网络使用状况，对上网高峰时段的设备在线数量进行了抽样统计。",
+      "parent": 3
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "调查方法包括：",
+      "parent": 3
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "现场查看交换机端口状态",
+      "parent": 3
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "统计各机房在线终端数量",
+      "parent": 3
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "记录高峰时段网络时延",
+      "parent": 3
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "二、数据汇总",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "各机房在线终端数如下图所示：",
+      "parent": 9
+    },
+    {
+      "type": "image",
+      "heading_level": null,
+      "text": "[[asset:11]]",
+      "parent": 9
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "主要结论包括：",
+      "parent": 9
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "四号机房在线终端最多",
+      "parent": 9
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "三号机房在线终端最少",
+      "parent": 9
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "整体网络时延处于正常范围",
+      "parent": 9
+    },
+    {
+      "type": "table",
+      "heading_level": null,
+      "text": "[[asset:16]]",
+      "parent": 9
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "三、结论",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "整体运行状况良好，建议在高峰时段关注四号机房的带宽占用。",
+      "parent": 17
+    }
+  ],
+  "low_quality_pages": []
+}

@@ -1,0 +1,15 @@
+{
+  "case_code": "CSV-CSV-001",
+  "format": "csv",
+  "route": "NATIVE",
+  "pages": null,
+  "expected_blocks": [
+    {
+      "type": "table",
+      "heading_level": null,
+      "text": "[[asset:1]]",
+      "parent": null
+    }
+  ],
+  "low_quality_pages": []
+}

@@ -1,0 +1,171 @@
+{
+  "case_code": "PDF-DIG-002",
+  "format": "pdf_digital",
+  "route": "TEXT",
+  "pages": 5,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "双栏图文混排测试文档",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当分别按从上到下的顺序阅读，阅读顺序的还原是版面分析的重要评测内容之一。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "本页用于测试双栏文本的阅读顺序。每个自然段独立成块，段落之间保留适当间距，便于标注与对齐。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图文混排。图片应外置为资产，并在正文中以占位符回链。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "数字版 PDF 的特点是包含可选择的文字层，抽取时无需进行光学字符识别，字符准确率要求达到百分之九十九以上。",
+      "parent": 1
+    },
+    {
+      "type": "image",
+      "heading_level": null,
+      "text": "[[asset:6]]",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "阅读顺序正确率要求不低于百分之九十，标题树还原准确率要求不低于百分之八十五。",
+      "parent": 1
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "第 2 页 正文",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图文混排。图片应外置为资产，并在正文中以占位符回链。",
+      "parent": 8
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "数字版 PDF 的特点是包含可选择的文字层，抽取时无需进行光学字符识别，字符准确率要求达到百分之九十九以上。",
+      "parent": 8
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "页面中的段落、标题与图片块都需要带有合法的来源锚点，锚点坐标以页面左上角为原点并归一化到零到一之间。",
+      "parent": 8
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当分别按从上到下的顺序阅读，阅读顺序的还原是版面分析的重要评测内容之一。",
+      "parent": 8
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "第 3 页 正文",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "阅读顺序正确率要求不低于百分之九十，标题树还原准确率要求不低于百分之八十五。",
+      "parent": 13
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "页面中的段落、标题与图片块都需要带有合法的来源锚点，锚点坐标以页面左上角为原点并归一化到零到一之间。",
+      "parent": 13
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "本页用于测试双栏文本的阅读顺序。每个自然段独立成块，段落之间保留适当间距，便于标注与对齐。",
+      "parent": 13
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图文混排。图片应外置为资产，并在正文中以占位符回链。",
+      "parent": 13
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "第 4 页 正文",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当分别按从上到下的顺序阅读，阅读顺序的还原是版面分析的重要评测内容之一。",
+      "parent": 18
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "本页用于测试双栏文本的阅读顺序。每个自然段独立成块，段落之间保留适当间距，便于标注与对齐。",
+      "parent": 18
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "数字版 PDF 的特点是包含可选择的文字层，抽取时无需进行光学字符识别，字符准确率要求达到百分之九十九以上。",
+      "parent": 18
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "阅读顺序正确率要求不低于百分之九十，标题树还原准确率要求不低于百分之八十五。",
+      "parent": 18
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "第 5 页 正文",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图文混排。图片应外置为资产，并在正文中以占位符回链。",
+      "parent": 23
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "数字版 PDF 的特点是包含可选择的文字层，抽取时无需进行光学字符识别，字符准确率要求达到百分之九十九以上。",
+      "parent": 23
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "页面中的段落、标题与图片块都需要带有合法的来源锚点，锚点坐标以页面左上角为原点并归一化到零到一之间。",
+      "parent": 23
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当分别按从上到下的顺序阅读，阅读顺序的还原是版面分析的重要评测内容之一。",
+      "parent": 23
+    }
+  ],
+  "low_quality_pages": []
+}

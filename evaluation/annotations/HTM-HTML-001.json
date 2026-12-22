@@ -1,0 +1,69 @@
+{
+  "case_code": "HTM-HTML-001",
+  "format": "html",
+  "route": "NATIVE",
+  "pages": null,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "校园网络使用指南",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "本页面介绍校园网接入方式与常见问题处理方法。",
+      "parent": 1
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "一、接入步骤",
+      "parent": 1
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "打开无线网络列表，选择 campus-edu。",
+      "parent": 3
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "输入学号与统一身份认证密码。",
+      "parent": 3
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "认证成功后等待自动获取地址。",
+      "parent": 3
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "二、配置示例",
+      "parent": 1
+    },
+    {
+      "type": "code",
+      "heading_level": null,
+      "text": "ipconfig /release\nipconfig /renew\nping 10.0.0.1",
+      "parent": 7
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "三、常见问题",
+      "parent": 1
+    },
+    {
+      "type": "table",
+      "heading_level": null,
+      "text": "[[asset:10]]",
+      "parent": 9
+    }
+  ],
+  "low_quality_pages": []
+}

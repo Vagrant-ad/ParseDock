@@ -10,9 +10,14 @@ evaluation/
 ├── README.md                        本文：交付说明
 ├── metrics.md                       评测规范：12 项指标口径、PASS/FAIL/ERROR 判定、数据格式
 ├── junit-test-cases.md              服务端 JUnit 用例清单（10 类，交给 B）
-├── cases/cases.json                 样本清单：20 个 case，status=planned，source/sha256 待补
+├── cases/cases.json                 样本清单：19 个 case，status=ready，已含 source/sha256
+├── cases/collection-guide.md        样本采集指南（替换真实文件或手工补造时参考）
+├── cases/generate_dataset.py        样本生成脚本（19 个合成样本可复现）
+├── cases/make_annotations.py        标注导出脚本（按生成脚本原文导出 19 份基线标注）
+├── datasets/                        19 个样本文件（自造合成，无版权/隐私问题）
 ├── annotations/
-│   └── _template.json               人工标注模板（复制为 <case_code>.json 填写，交给 D）
+│   ├── _template.json               人工标注模板（复制为 <case_code>.json 填写，交给 D）
+│   └── <case_code>.json             19 份标注（合成样本基线标注，由 make_annotations.py 导出）
 ├── results/
 │   └── _template.json               运行结果模板（复制为 <case_code>.json 填写，B 提供实际结果）
 ├── scripts/
@@ -24,16 +29,17 @@ evaluation/
 └── probes/docling/                  D 的选型实测（只读参考，不修改）
 ```
 
-以下文件按需生成，不在仓库预置：`annotations/<case_code>.json`、`results/<case_code>.json`、`report/evaluation.json`、`report/evidence/...`（截图/录像等证据）。
+以下文件按需生成，不在仓库预置：`results/<case_code>.json`、`report/evaluation.json`、`report/evidence/...`（截图/录像等证据）。
 
 ## 2. 交付物与对象
 
 | 文件 | 给谁 | 用途 | 状态 |
 |---|---|---|---|
 | `metrics.md` | 全组（主 B/D/A） | 统一指标口径与输入输出格式 | 已定稿 |
-| `cases/cases.json` | D、A | 20 个样本的 case_code、格式、路线、优先级与标注要求 | 清单已定稿；`source`/`sha256` 待样本文件到位后补 |
+| `cases/cases.json` | D、A | 19 个样本的 case_code、格式、路线、优先级、来源路径与 sha256 | 清单定稿；19 个合成样本文件已生成（`evaluation/datasets/`），`source`/`sha256`/`status=ready` 已回填 |
 | `junit-test-cases.md` | B | 服务端 JUnit 10 类用例（步骤 + 预期状态码/库表断言） | 已定稿；类名/测试入口/租约配置项待 B 回填 |
 | `annotations/_template.json` | D（配合 E 填写） | 人工标注格式：`expected_blocks`、`low_quality_pages` | 已定稿 |
+| `annotations/<case_code>.json`（19 份） | D、A | 每个样本的参考标注：阅读顺序、标题层级、资产占位、低质量页 | 已生成（合成样本基线标注，由 `make_annotations.py` 导出；替换真实样本时需重写） |
 | `results/_template.json` | B | 每例结果格式：request_no、rev_no、状态、耗时、IR | 已定稿 |
 | `report/regression-report-template.md` | A | H4 回归报告 | 模板已定稿，待实测后填 |
 | `report/ui-acceptance-template.md` | A、C | UI-H1 / UI-H3 验收记录 | 模板已定稿，待前端可跑后填 |
@@ -72,8 +78,9 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 
 ## 5. 当前遗留（不属已完成项）
 
-- 20 个样本的 `source`、`sha256` 为 `null`：需真实样本文件入库后补（禁止放入未授权原文）。
-- 人工标注 `annotations/<case_code>.json` 与真实结果 `results/<case_code>.json` 尚未生成：依赖样本与 B/D 交付。
+- 19 个样本为自造合成文件（由 `evaluation/cases/generate_dataset.py` 生成，可复现）；如需替换为真实扫描件/旧作业文件，按 `cases/collection-guide.md` 更新 `source`、`sha256`。
+- 19 份标注 `annotations/<case_code>.json` 已按合成样本原文导出（`evaluation/cases/make_annotations.py`），属基线标注；若把样本替换为真实文件，需同步重写对应标注。三个错误/边界样本（`ERR-*`、`EDGE-EMPTY-001`）只记录 `expected_outcome`，评测脚本按 `FAILED → ERROR → excluded` 处理。
+- 真实结果 `results/<case_code>.json` 尚未生成：依赖 B/D 交付。
 - 真实 `report/evaluation.json`、回归报告、UI 验收记录：待 B/D/C 代码交付后填写。
 - `junit-test-cases.md` 第 3 节待 B 回填 3 项：测试类路径、测试库与执行命令、租约配置属性名。
 - 「智能体单测」归属（README §3 写 D，§8 E 清单亦列出）待向组长确认，本目录不含该部分。

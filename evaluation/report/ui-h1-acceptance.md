@@ -13,7 +13,7 @@
 | 环境 / 视口 | Windows 11 本地 PC；Node v22.23.2 / npm 10.9.8（README 规划 Node 24，本机版本较低但构建与类型检查均通过，如实记录）；本轮未进入浏览器视口渲染验收 |
 | 数据条件 | **未启动后端**（B 的 server 未交付，Java 8080 不存在）；本轮仅做 CLI 构建、类型检查与源码静态检查 |
 | 验收人 | E · 宿家铭（A/C 复核：待复核） |
-| 证据目录 | `evaluation/report/evidence/ui/ui-h1/`（`env.txt`、`ui-v08-build.log`、`ui-v08-tsc.log`） |
+| 证据目录 | `evaluation/report/evidence/ui/ui-h1/`（`env.txt`、`ui-v08-build.txt`、`ui-v08-tsc.txt`） |
 | 隔离方式 | `git worktree add --detach D:\Downloads\ParseDock-wsc origin/wsc` 独立检出 `wsc@1bb16f2`；未修改任何被跟踪文件（`git status` 干净），`node_modules/`、`dist/` 被 `.gitignore` 忽略；未触碰 `feature/evaluation-test` 工作区 |
 
 ## 1. 验收记录
@@ -27,7 +27,7 @@
 | UI-V05 | P0 | 公共状态与键盘 | wsc@1bb16f2 | — | 触发空列表/空搜索/请求失败/表单错误/提交中/无权限并测键盘与 Esc | 提示与状态相符、提交中不重发、焦点返回 | 未执行：需运行页面并配合后端/可控请求状态 | NOT RUN | — | C |
 | UI-V06 | P1 | Motion 与视觉一致性 | wsc@1bb16f2 | — | 同视口对比普通页/管理页/工作台；模拟 prefers-reduced-motion | 侧栏无跳变、无残留覆盖层、减少动态时无必要位移 | 未执行：需浏览器操作与录像证据 | NOT RUN | — | A/C |
 | UI-V07 | P0 | 真实流程 | wsc@1bb16f2 | — | 注册登录→上传→解析终态→打开结果→定位→下载核对；另测拒收/失败/权限路径 | 全链路无断点，记录请求号与版本号，Mock 不可替代 | 未执行：属 H3 项，依赖 B 后端 + D 解析 + A 集成部署 | NOT RUN | — | A/C/E |
-| UI-V08 | P0 | 编译与边界 | wsc@1bb16f2 | Windows 11；Node v22.23.2 / npm 10.9.8；`D:\Downloads\ParseDock-wsc\web` | ① `npm ci` → ② `npm run build` → ③ `npm exec -- tsc --noEmit` → ④ 源码静态检查（见下方明细） | ②③ 退出码均为 0；未提交真实凭据；无重复 Client；无正式业务 Mock；不直连 Python 内部 API | ② 退出码 **0**（506 modules transformed，`✓ built in 2.45s`，产物 `dist/index.html`、`dist/assets/*`；仅 `node_modules/framer-motion` 的 `"use client"` 被忽略的第三方打包警告，不影响结果）；③ 退出码 **0**（无输出）；④ 静态检查全部通过（0 命中），详见明细 | **PASS** | `evaluation/report/evidence/ui/ui-h1/ui-v08-build.log`、`ui-v08-tsc.log`、`env.txt` | A/C（E 执行记录） |
+| UI-V08 | P0 | 编译与边界 | wsc@1bb16f2 | Windows 11；Node v22.23.2 / npm 10.9.8；`D:\Downloads\ParseDock-wsc\web` | ① `npm ci` → ② `npm run build` → ③ `npm exec -- tsc --noEmit` → ④ 源码静态检查（见下方明细） | ②③ 退出码均为 0；未提交真实凭据；无重复 Client；无正式业务 Mock；不直连 Python 内部 API | ② 退出码 **0**（506 modules transformed，`✓ built in 2.45s`，产物 `dist/index.html`、`dist/assets/*`；仅 `node_modules/framer-motion` 的 `"use client"` 被忽略的第三方打包警告，不影响结果）；③ 退出码 **0**（无输出）；④ 静态检查全部通过（0 命中），详见明细 | **PASS** | `evaluation/report/evidence/ui/ui-h1/ui-v08-build.txt`、`ui-v08-tsc.txt`、`env.txt` | A/C（E 执行记录） |
 
 ### UI-V08 静态边界明细（工作树 `wsc@1bb16f2`，检查 `web/src` 与 `web/vite.config.ts`）
 
@@ -45,7 +45,7 @@
 
 | 编号 | 关联验收项 | 现象 | 复现步骤 | 影响（P0 阻塞 / P1 体验） | 修复提交 | 复测结论 | 证据路径 |
 |---|---|---|---|---|---|---|---|
-| — | — | 本轮无失败项；仅有 `framer-motion` 的 `"use client"` 打包警告（第三方依赖产生，不影响退出码和产物） | `npm run build` | 非缺陷（提示） | — | — | `ui-v08-build.log` |
+| — | — | 本轮无失败项；仅有 `framer-motion` 的 `"use client"` 打包警告（第三方依赖产生，不影响退出码和产物） | `npm run build` | 非缺陷（提示） | — | — | `ui-v08-build.txt` |
 
 ## 3. 未测项与说明
 

@@ -1,0 +1,251 @@
+# ParseDock 服务端 JUnit 用例清单（E · 验收）
+
+本文是 README 第 8 节「JUnit」条目（10 类）的用例设计基线，用于 E 向 B 交付验收口径。接口、字段、响应码以 `contracts/openapi.json` 为准，行为约束取自 README 第 5、6 节与第 8 节。
+
+- 版本：0.1.0（设计基线，2026-12-22）
+- 状态：已定稿，交 B 对照实现与自测
+- 维护：E · 宿家铭（`evaluation/`）；被测代码：B · 都领宾（`server/`）
+- 落地说明：本文只定义「测什么、怎么判」。具体 JUnit 类名、测试库连接与运行命令由 B 在 `server/src/test/java/org/parsedock/` 实现时回填（见第 3 节待回填项）。接口路径或字段若被 A 变更，本文对应行同步修改。
+
+## 1. 通用约定
+
+- 框架：JUnit 5（`org.junit.jupiter`）+ Spring Boot Test；HTTP 层用 MockMvc，服务层用 Mockito。权限、会话、事务、并发相关优先走真实测试库（MySQL 8）集成测试，不 mock 数据库约束。
+- 会话与 CSRF：先 `GET /v1/csrf` 拿 `JSESSIONID` 与 token；登录成功后重新 `GET /v1/csrf` 刷新 token；写请求带 `X-CSRF-TOKEN`。401 = 未登录或会话失效，403 = 已登录但无权，404 = 资源不存在或不可见，409 = 冲突，422 = 结构/引用错误。
+- 数据隔离：每个测试用唯一前缀账号/文件名；用例结束清理自己造的数据；测试库不得指向开发/集成库，不得放入真实用户文档。
+- 时间：租约、超时类用例通过可配置属性或可注入时钟缩短（属性名由 B 回填），不得 `Thread.sleep` 真实长租约。
+- 并发：用 `CountDownLatch` / `CyclicBarrier` 让线程同时起跑；并发断言用数据库唯一约束与最终行数，不只看 HTTP 码。
+- 每条用例判定：所有断言通过记 PASS；任一断言失败记 FAIL；环境无法启动、测试库连不上记 ERROR（不计入通过率，需复测）。
+- 错误响应体统一断言符合 `Error`：`{request_no, code, message, retryable}`。
+
+## 2. 用例总表
+
+| 编号 | 类别（README §8） | 建议测试类名（B 可改） | 主要接口 / 机制 | 优先级 |
+|---|---|---|---|---|
+| J-01 | 注册及停用 | `AccountLifecycleTest` | `POST /v1/register`、`POST /v1/login`、`PATCH /v1/users/{id}`、`GET /v1/users` | P0 |
+| J-02 | 会话失效 | `SessionInvalidationTest` | `POST /v1/logout`、`POST /v1/login`、`GET /v1/me`、`GET /v1/csrf` | P0 |
+| J-03 | 跨账户下载 | `CrossAccountDownloadTest` | `GET /v1/files/{id}/original`、`GET /v1/runs/{r}/revisions/{v}`、`.../assets/{b}`、`.../export` | P0 |
+| J-04 | 并发幂等 | `ConcurrentIdempotencyTest` | `POST /v1/tasks`、`POST /v1/tasks/{id}/runs`、`Idempotency-Key` | P0 |
+| J-05 | 跨任务换件 | `CrossTaskFileSwapTest` | `POST /v1/tasks/{id}/runs`、`parse_job(task_id,file_id)` 复合外键 | P1 |
+| J-06 | 租约过期写回 | `LeaseExpiryWritebackTest` | 后台领取逻辑、`claim_token`、`lease_until` | P1 |
+| J-07 | 事务失败回滚 | `TransactionRollbackTest` | 候选包发布事务（版本/块/锚点/资产/疑点/步骤/终态） | P1 |
+| J-08 | 跨版本引用 | `CrossVersionReferenceTest` | IR 校验、`GET .../revisions/{v}/assets/{b}`、`.../export` | P1 |
+| J-09 | 并发恢复 | `ConcurrentRestoreTest` | `POST /v1/runs/{r}/restore`、`GET /v1/runs/{r}/revisions` | P1 |
+| J-10 | 评测基线隔离 | `EvalBaselineIsolationTest` | `/v1/eval/plans`、`/v1/eval/plans/{id}/runs`、`/v1/eval/runs/{id}` | P1 |
+
+优先级：P0 = 涉及账号安全与越权，必须在 H1/H2 前通过；P1 = 数据一致性与并发正确性，H3 前通过。
+
+---
+
+## J-01 注册及停用
+
+**目标**：注册只能产生普通用户；停用立即生效并撤销会话；系统始终保留至少一个有效管理员。
+
+**前置**：部署已初始化 1 个 ADMIN 账号（README §5：ADMIN 由部署初始化）。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | `POST /v1/register` 传新 `username`、`password` | `201`，返回 `User{role:"USER"}`；库中 `password_hash` 不是明文、不等于原密码 |
+| 2 | 用同一 `username` 再注册 | `409`；用户表仍只有一行 |
+| 3 | 请求体额外夹带 `role:"ADMIN"` | 被拒绝（`400`/`422`）或忽略；无论如何不能创建出 ADMIN |
+| 4 | `POST /v1/login` 正确口令 | `200`，返回 User；会话建立 |
+| 5 | `POST /v1/login` 错口令 | `401`，不建立会话 |
+| 6 | ADMIN 调 `PATCH /v1/users/{新用户id}`，`{"enabled": false}` | `200`，`Account.enabled=false`；`GET /v1/users` 中该账号状态为停用，响应不含 `password_hash` |
+| 7 | 被停用用户用正确口令 `POST /v1/login` | `401`（或 403），不建立会话 |
+| 8 | 普通 USER 调 `PATCH /v1/users/{id}` | `403`；未登录调则 `401` |
+| 9 | 当前只有 1 个 enabled ADMIN 时，ADMIN 停用自己 | `409`；事务回滚，该管理员仍 enabled 且仍能登录 |
+| 10 | 再初始化/启用第 2 个 ADMIN 后停用其中 1 个 | `200`，剩余 1 个 ADMIN 有效 |
+
+---
+
+## J-02 会话失效
+
+**目标**：注销、重新登录、账号停用、CSRF 失效后，旧会话/旧令牌不能再访问受保护接口。
+
+**前置**：一个已注册且启用的 USER。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | 登录后保存 Cookie；`POST /v1/logout` | `204`；`Set-Cookie` 清除会话 |
+| 2 | 用注销前的旧 Cookie 调 `GET /v1/me` | `401` |
+| 3 | 重新登录拿到会话 S1；再次用同一账号登录拿到会话 S2 | 登录成功后更新会话 ID（防会话固定）；用 S1 的旧会话 ID 调 `GET /v1/me` → `401`；用 S2 → `200` |
+| 4 | 登录成功后不刷新 CSRF token 直接用旧 token 发写请求 | `403`；重新 `GET /v1/csrf` 后同请求成功 |
+| 5 | 写请求不带 `X-CSRF-TOKEN` | `403` |
+| 6 | 伪造或过期（不存在）的 `JSESSIONID` 调 `GET /v1/me` | `401` |
+| 7 | 被 ADMIN 停用该用户后，用其有效 Cookie 调 `GET /v1/me` | `401`（停用即撤销会话；与 J-01 步骤 6 互验） |
+
+---
+
+## J-03 跨账户下载
+
+**目标**：用户（包括 ADMIN）不能通过任何下载/读取接口拿到他人文件与结果；越权响应不得泄露内容。
+
+**前置**：用户 A、用户 B 均已注册；A 上传一个文件 F（`POST /v1/files` → `201`），并可有一条已发布结果（若 B 的解析流程尚未就绪，至少覆盖原件下载；结果类接口待 H2 补充执行）。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | B 调 `GET /v1/files/{F.id}/original` | `403` 或 `404`；响应体不含文件字节；错误体符合 `Error` |
+| 2 | B 调 `GET /v1/files` 列表 | 只返回 B 自己的文件，不含 F |
+| 3 | ADMIN 调 `GET /v1/files/{F.id}/original` | 同样被拒绝（文档：管理角色无权直接取得他人的原件、正文、资产和 ZIP） |
+| 4 | A 调 `GET /v1/files/{F.id}/original` | `200`，字节与上传一致（摘要比对） |
+| 5 | 若存在 A 的已发布请求 r、版本 v：B 分别调 `GET /v1/runs/{r}`、`GET /v1/runs/{r}/revisions/{v}`、`.../assets/{b}`、`.../export?part=zip` | 全部 `403` 或 `404`，不返回 IR、资产或 ZIP 字节 |
+| 6 | ADMIN 调 `GET /v1/runs/{r}/location` | `200` 但只含脱敏规则码与允许展示的位置，不含正文 |
+
+> 说明：结果类接口（步骤 5、6）依赖 B 的受理与发布流程可用；H1 阶段 B 若尚未实现，可先实现步骤 1–4，其余标 NOT RUN 并在 H2 复测。
+
+---
+
+## J-04 并发幂等
+
+**目标**：同一主体、同一操作、同一原件、同一目标任务及配置、同一 `Idempotency-Key` 重送只产生一个请求；键冲突与非法键被拒。
+
+**前置**：用户 A 已上传文件 F（`file_id`）；`Idempotency-Key` 规则：长 1–64，仅字母、数字、下划线、连字符。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | 8 个线程同时 `POST /v1/tasks`，同一 `Idempotency-Key: REQ-T-0001`、同一 `file_id`/`schema_ver:"1.0"`/`config:{"route":"AUTO"}` | 恰好 1 个 `202`，其余 `200`；所有响应 `request_no` 相同；`parse_job` 中该 `request_no` 只有 1 行；只为该任务创建 1 条首次运行 |
+| 2 | 顺序重送同键同内容 | `200`，返回已有请求，不新建任务/运行 |
+| 3 | 同键但换配置（如 `route` 改为 `"TEXT"`）或换 `file_id` | `409`；不新建，不改已有请求 |
+| 4 | 非法键：空、65 位、含 `/` 或空格 | `400`；不落库 |
+| 5 | 缺少 `Idempotency-Key` 请求头 | `400` |
+| 6 | 人工重解析：`POST /v1/tasks/{id}/runs` 用新键 N1 | `202`，生成新的 `request_no`；任务下历史运行 +1 |
+| 7 | 用同一新键 N1 重送 `POST /v1/tasks/{id}/runs` | `200`，返回已有请求，不新增 |
+| 8 | 自动重试（租约/失败重试路径） | 沿用原 `request_no`，不生成新请求号（与 J-06 互验） |
+
+---
+
+## J-05 跨任务换件
+
+**目标**：一个任务的历次运行只能针对该任务绑定的原件；任何「让任务 T 跑另一个文件 F2」的尝试都被拒绝。
+
+**前置**：用户 A 上传两份文件 F1、F2；用 F1 创建任务 T（`POST /v1/tasks` → `request_no` 为 r1）。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | `POST /v1/tasks/{T}/runs`，请求体按契约只含 `schema_ver`、`config`，额外夹带 `"file_id":"<F2.id>"` | `400` 或 `422`（schema `additionalProperties:false`）；不新建运行 |
+| 2 | 服务层：以 `(task_id=T, file_id=F2)` 调用运行/受理方法 | 抛出业务异常或被拒绝；`parse_job` 无该组合记录；F2 不产生挂在 T 下的运行 |
+| 3 | 数据库层：直接尝试插入 `parse_job(task_id=T, file_id=F2)` | 复合外键 `(task_id, file_id)` 约束拒绝（`source_file`/`parse_task` 唯一组合约束生效） |
+| 4 | 正常 `POST /v1/tasks/{T}/runs` 新键 | 新运行 `file_id` 仍等于 F1，原件摘要与 F1 一致 |
+| 5 | `GET /v1/tasks/{T}/runs` | 返回的所有运行 `file_id` 均为 F1，不存在 F2 |
+| 6 | 上传 F2 后用 F2 自己建任务 T2 | 正常 `202`；T2 只关联 F2，两任务互不串数据 |
+
+---
+
+## J-06 租约过期写回
+
+**目标**：租约过期后，旧 `claim_token` 的迟到写回不能发布结果、不能改终态；重新领取后由新令牌发布；不盲目重复解析。
+
+**前置**：可配置的租约时长/可注入时钟（属性名 B 回填）；任务 T 已入队（`parse_job.status=QUEUED`），并有对应的 Python 候选包可查（GET `/internal/v1/runs/{r}`，Mock 或模拟接收端即可）。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | 后台执行器领取任务 | 短事务把 `status` 置 `RUNNING`，写入 `claim_token=T1` 与 `lease_until`；耗时调用在事务外（领取事务已提交） |
+| 2 | 让 `lease_until` 过期，旧令牌 T1 带候选包请求发布 | 拒绝：不新增 `result_rev`/`content_block` 等任何版本数据，不改终态，或记失败但不发布 |
+| 3 | 过期后由另一执行器重新领取 | 写入新 `claim_token=T2`、新 `lease_until`；领取前先向 Python 查回同号请求（`GET /internal/v1/runs/{r}`） |
+| 4 | 旧令牌 T1 再次尝试发布 | 仍被拒绝；当前库中 `claim_token=T2` 未被覆盖 |
+| 5 | 用 T2 正常发布 | 成功：新增一个 `result_rev`，`parse_job` 终态 `DONE`/`WARNED` |
+| 6 | 检查 Python 受理记录 | 没有对同一 `request_no` 盲目再次 `POST /internal/v1/runs` 新建任务（按 `request_no` 去重/查回） |
+
+---
+
+## J-07 事务失败回滚
+
+**目标**：发布事务要么一次提交全部结果，要么全部回滚；失败单独记错；无引用的暂存对象被清理；硬校验失败不得发布。
+
+**前置**：任务 T 处于 `RUNNING`、已有合法 `claim_token`；候选包为合法样例（可用 `contracts/examples.json` 的 IR 去除 `rev_no` 构造）。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | 在发布事务中途注入故障（如某 Mapper 抛异常，或构造违反唯一约束的候选：重复 `block_no`） | 事务回滚：`result_rev`、`content_block`、`source_anchor`、`asset`、`quality_issue`、`process_step` 均无该请求新版本的数据；`GET /v1/runs/{r}/revisions` 不出现半成品版本 |
+| 2 | 查看 `parse_job` | 终态 `FAILED`，带 `error_code`（失败单独记错，不在同一事务里丢） |
+| 3 | 查看对象存储暂存区 | 本次暂存且无引用的附件/预览对象被清理，无残留孤儿对象 |
+| 4 | 候选包硬校验失败：占位符 `[[asset:N]]` 无对应资产（断链）、孤儿资产、路径越界、`parts` 不连续 | 发布被拒（`422` 或内部校验失败），不新增版本；任务 `FAILED`；错误码可查 |
+| 5 | 故障修复后重新受理/重新领取 | 可正常发布成功，先前回滚数据不残留 |
+
+---
+
+## J-08 跨版本引用
+
+**目标**：版本、块、锚点、资产、疑点严格按 `(job_id, rev_no, block_no)` 隔离；不同版本之间不得互相引用。
+
+**前置**：请求 r 已发布 rev 1；再产生 rev 2（人工重解析或恢复，视 B 流程可用性；若 rev 2 尚未可产出，先构造候选包验证校验层）。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | 构造候选：rev 2 的 block 使用 rev 1 才有的 `asset` 编号（或 `asset.rev_no=1` 被 rev 2 占位符引用） | 发布校验拒绝（`422` / 校验失败），不发布 rev 2 |
+| 2 | 构造候选：quality 疑点 `block_no` / `part_no` 指向不存在于同版本的块或片段 | 拒绝发布 |
+| 3 | 用 E 的 `evaluation/scripts/validate_ir.py` 校验篡改后的 IR | 退出码 1，报跨版/引用错误（与发布校验结论一致） |
+| 4 | 正常发布 rev 2 后，核对两版数据 | 各表 `rev_no` 隔离：rev 1 与 rev 2 的块、锚点、资产、疑点集合互不混用；rev 1 内容与发布时一致 |
+| 5 | `GET /v1/runs/{r}/revisions/2/assets/{b}`，其中 b 是 rev 1 才有的资产块号 | `404`（或 `422`），不得返回 rev 1 的资产 |
+| 6 | `GET /v1/runs/{r}/revisions/1/export?part=ir` 与 `part=assets` | 只含 rev 1 的数据；ZIP 内 `manifest.json` 摘要自洽 |
+| 7 | 改 rev 2 的块数据后回读 rev 1 | rev 1 不受影响（版本只追加） |
+
+---
+
+## J-09 并发恢复
+
+**目标**：恢复以快照新增版本、不修改旧版本；并发恢复只有一个成功，另一个 `409`。
+
+**前置**：请求 r 当前最大版本 `rev_no=1`，`restore` 请求体为 `{expected_rev, source_rev}` 或 `{expected_rev, step_no}`（OpenAPI `Restore` oneOf），要求存在可恢复的步骤/快照。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | 两个线程同时 `POST /v1/runs/{r}/restore`，均带 `expected_rev:1, source_rev:1`（或同一 `step_no`） | 恰好 1 个 `201` 返回新 `Run`，新版本 `rev_no=2`；另一个 `409`，错误码 `REV_CONFLICT`，`message` 含「版本已更新，请重新核对」类提示，`retryable:false` |
+| 2 | 查看 `result_rev` | 请求内 `rev_no` 递增、无重复；只多出 1 行；RESTORE 记录 `restored_from` 非空，`GET /v1/runs/{r}/revisions` 按版本降序可见 |
+| 3 | 回读旧版本 `GET /v1/runs/{r}/revisions/1` | 内容与恢复前一致（旧版本不变） |
+| 4 | 检查评测引用 | 若 rev 1 已被某次 `eval_case` 引用，引用仍指向版本 1，未被改写 |
+| 5 | `expected_rev` 不是当前最大版本（如传 0 或 99；`0` 应 `400`/`422`，过期版本号应 `409`） | 按上述拒绝，不新增版本 |
+| 6 | `source_rev`/`step_no` 不存在 | `404` 或 `422`，不新增版本 |
+| 7 | 非本人或非授权用户调 `restore` | `403` 或 `404` |
+
+---
+
+## J-10 评测基线隔离
+
+**目标**：方案只读不可改；基线必须来自同方案的已完成运行；一次评测的基线引用与结果不被后续运行改写。
+
+**前置**：管理员账号；`/v1/eval/options` 返回可用的 dataset_ver、metric_ver、script_ver、policy_id（可先用 Mock 或已登记版本）。
+
+**步骤与预期**
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | `POST /v1/eval/plans` 传 `{dataset_ver, metric_ver, script_ver, policy_id}` | `201`，返回 `Plan{plan_id, environment}`；再 `GET /v1/eval/plans` 能查到 |
+| 2 | 试图修改已建方案（无修改接口；重复以同 `plan_id` 提交或改条件） | 不改变原方案；修改条件必须另建新方案（新 `plan_id`，旧方案条目不变） |
+| 3 | 方案 A 首跑：`POST /v1/eval/plans/{A}/runs`，`{parser_ver, baseline_id:null}` | `202`，生成 `EvalRun`；轮询到终态 `DONE` |
+| 4 | 方案 A 第二跑把 `baseline_id` 指向第 3 步的 `run_id` | `202`，生成新 `EvalRun`，其 `baseline_id` == 第 3 步 `run_id`；`GET /v1/eval/runs/{id}` 的 Evaluation 含 `baseline_id` 与各指标 `delta` |
+| 5 | 新建方案 B 并完成一跑；再在方案 A 的新运行里传 `baseline_id` = 方案 B 的 run | 拒绝（`409` 或 `422`）；不生成 EvalRun（基线限同方案） |
+| 6 | 传 `baseline_id` 指向未完成（`QUEUED`/`RUNNING`/`FAILED`）的 A 方案 run | 拒绝（`409` 或 `422`） |
+| 7 | 方案 A 再次复跑后，回读第 4 步的 Evaluation | 其 `metrics`、`cases`、`baseline_id`、固定 `parser_ver`/`request_no`/`rev_no` 均保持不变（历史结果不被改写） |
+| 8 | 普通 USER 调 `/v1/eval/options`、`/v1/eval/plans`、`/v1/eval/plans/{id}/runs`、`/v1/eval/runs/{id}` | `403`；未登录 `401` |
+
+---
+
+## 3. 待 B 回填 / 待确认项
+
+| 项 | 说明 | 状态 |
+|---|---|---|
+| 测试类与文件路径 | 10 类对应 `server/src/test/java/org/parsedock/...` 下的类名与路径 | 待 B 实现时定名 |
+| 测试库与执行入口 | 测试库连接方式、配置文件、执行命令（如 `.\server\mvnw.cmd -f server/pom.xml test`） | 待 B 提供 |
+| 租约时长/时钟配置项 | 供 J-06 缩短租约、J-09 稳定复现 | 待 B 提供属性名 |
+| 解析流程就绪度 | J-03 步骤 5–6、J-07、J-08 依赖受理/发布可用；H1 未就绪项标 NOT RUN，H2 复测 | 按 H1/H2 节点 |
+| 智能体单测归属 | README §3 写 D 维护 `agent/skills` 对应单元测试，§8 E 清单也列「智能体单测」 | 待向组长确认，本文不含 |
+
+> 相关文档：指标与数据格式见 `evaluation/metrics.md`；样本清单见 `evaluation/cases/cases.json`；IR 校验脚本 `evaluation/scripts/validate_ir.py`；桌面验收矩阵见 `docs/frontend-uiux-spec.md`（UI-V01~UI-V08）。

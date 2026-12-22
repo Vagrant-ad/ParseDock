@@ -12,4 +12,6 @@ public interface ObjectStorage {
     boolean exists(String objectKey);
 
     void delete(String objectKey) throws IOException;
+
+    boolean isReady();
 }

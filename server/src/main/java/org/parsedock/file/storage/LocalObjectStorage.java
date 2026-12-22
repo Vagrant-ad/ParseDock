@@ -46,6 +46,17 @@ public class LocalObjectStorage implements ObjectStorage {
         Files.deleteIfExists(resolveSafe(objectKey));
     }
 
+    @Override
+    public boolean isReady() {
+        try {
+            return Files.isDirectory(root)
+                && Files.isReadable(root)
+                && Files.isWritable(root);
+        } catch (SecurityException ex) {
+            return false;
+        }
+    }
+
     private Path resolveSafe(String objectKey) {
         if (objectKey == null || objectKey.isBlank()) {
             throw new IllegalArgumentException("Object key must not be blank");

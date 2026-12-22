@@ -2,7 +2,23 @@
 name = "parsedock-agent"
 version = "0.1.0"
 requires-python = ">=3.11,<3.14"
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "langchain>=1,<2", "langgraph>=1,<2"]
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.34,<1",
+  "langchain>=1,<2",
+  "langgraph>=1,<2",
+  "python-multipart>=0.0.20,<1",
+  "pydantic>=2,<3",
+  "jsonschema>=4.18,<5",
+  "langchain-openai>=1,<2",
+  "openai>=3.74,<4",
+  "httpx2>=2.18.1,<3",
+  "langchain-core>=1,<2",
+  "langsmith>=0.18,<1",
+]
 
 [dependency-groups]
 dev = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

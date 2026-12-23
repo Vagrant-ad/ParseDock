@@ -1,0 +1,208 @@
+import type { EvalStatus, MetricUnit, Role, RouteCode, RunStatus } from "../types/api";
+
+export const ROUTE_LABELS: Record<RouteCode, string> = {
+  AUTO: "自动选择",
+  TEXT: "文本层解析",
+  OCR: "本地 OCR",
+  MIXED: "混合解析",
+  NATIVE: "原生结构解析",
+};
+
+export const MODEL_MODE_LABELS: Record<string, string> = {
+  OFF: "关闭大模型",
+  LOCAL: "仅本地大模型",
+  EXTERNAL: "外部 API",
+};
+
+export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
+  QUEUED: "排队中",
+  RUNNING: "处理中",
+  DONE: "已完成",
+  WARNED: "完成有预警",
+  FAILED: "失败",
+};
+
+export const EVAL_STATUS_LABELS: Record<EvalStatus, string> = {
+  QUEUED: "排队中",
+  RUNNING: "评测中",
+  DONE: "已完成",
+  FAILED: "失败",
+};
+
+export const ROLE_LABELS: Record<Role, string> = {
+  USER: "普通用户",
+  ADMIN: "管理员",
+};
+
+const ERROR_CODE_LABELS: Record<string, string> = {
+  PAGE_DAMAGED: "文件内容损坏，未发布结果。请更换可读的原件。",
+  LOW_OCR: "识别置信度偏低，结果已发布并附带质量预警。",
+  REV_CONFLICT: "版本已更新，请重新核对后再操作。",
+  FILE_ARCHIVED: "记录已归档，请先恢复归档记录。",
+  FORMAT_UNSUPPORTED: "不支持该文件格式，请重新选择原件。",
+};
+
+export function errorCodeDescription(code: string | null): string {
+  if (!code) return "未提供错误码。";
+  return ERROR_CODE_LABELS[code] || "解析未正常完成，请查看加工记录或联系管理员。";
+}
+
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1024;
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index += 1;
+  }
+  return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} ${units[index]}`;
+}
+
+export function formatFileSize(bytes: number): string {
+  return formatBytes(bytes);
+}
+
+export function formatValue(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
+export function valuesEqual(a: unknown, b: unknown): boolean {
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
+
+export function formatMetricValue(value: number | null, unit: MetricUnit): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "—";
+  if (unit === "RATIO") {
+    if (Math.abs(value) <= 1) return `${(value * 100).toFixed(2)}%`;
+    return `${value.toFixed(2)}%`;
+  }
+  return `${value.toFixed(3)} 秒`;
+}
+
+export function formatMetricDelta(delta: number | null, unit: MetricUnit): string {
+  if (delta === null || delta === undefined || Number.isNaN(delta)) return "—";
+  const normalized = unit === "RATIO" && Math.abs(delta) <= 1 ? delta * 100 : delta;
+  const digits = unit === "RATIO" ? 2 : 3;
+  const sign = normalized > 0 ? "+" : "";
+  const suffix = unit === "RATIO" ? " 个百分点" : " 秒";
+  return `${sign}${normalized.toFixed(digits)}${suffix}`;
+}
+
+export function formatEvidence(evidence: Record<string, unknown> | null | undefined): string {
+  if (!evidence) return "—";
+  const entries = Object.entries(evidence);
+  if (entries.length === 0) return "—";
+  return entries
+    .map(([key, value]) => `${key}: ${typeof value === "object" && value !== null ? JSON.stringify(value) : String(value)}`)
+    .join("；");
+}
+
+export function formatAnchor(anchor: { kind: string; [key: string]: unknown }): string {
+  if (anchor.kind === "PAGE") {
+    const page = anchor.page_no;
+    const bbox = Array.isArray(anchor.bbox) ? (anchor.bbox as number[]).map((v) => v.toFixed(2)).join(", ") : "";
+    return `第 ${page} 页 · [${bbox}]`;
+  }
+  if (anchor.kind === "GRID") {
+    const sheet = anchor.sheet_name ? `${anchor.sheet_name} · ` : "";
+    return `${sheet}${anchor.cell_range}`;
+  }
+  if (anchor.kind === "NODE") {
+    return `原生节点 /${String(anchor.node_path).replace(/^\//, "")}`;
+  }
+  return String(anchor.kind);
+}
+
+export function formatJson(value: unknown): string {
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function saveText(filename: string, content: string, type = "application/json"): void {
+  saveBlob(new Blob([content], { type }), filename);
+}
+
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fall through to selection fallback
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export function createIdempotencyKey(): string {
+  const timestamp = Date.now().toString(36).toUpperCase();
+  const randomPart = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const randomPart2 = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `REQ-${timestamp}-${randomPart}${randomPart2}`.slice(0, 64);
+}
+
+export function fileExtension(name: string): string {
+  const index = name.lastIndexOf(".");
+  if (index <= 0 || index === name.length - 1) return "FILE";
+  return name.slice(index + 1).toUpperCase();
+}
+
+export function formatCategory(formatCode: string): string {
+  const code = formatCode.toUpperCase();
+  if (["XLS", "XLSX", "CSV", "ET", "ODS"].some((item) => code.includes(item))) return "工作表 / 行列";
+  if (["DOC", "DOCX", "PPT", "PPTX", "TXT", "MD", "HTML", "HTM", "XML", "JSON"].some((item) => code.includes(item))) {
+    return "原生节点";
+  }
+  return "页码 / 区域";
+}
+
+export function startCase(text: string): string {
+  return text.replace(/_/g, " ");
+}

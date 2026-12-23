@@ -1,6 +1,19 @@
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { AuthProvider } from "./auth/AuthContext";
+import { ToastProvider } from "./components/Toast";
+import { RouterProvider } from "./router";
 import "./style.css";
 
 createRoot(document.getElementById("root")!).render(
-  <main className="p-6 text-slate-800">ParseDock · 前端脚手架已就绪</main>
+  <StrictMode>
+    <RouterProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </ToastProvider>
+    </RouterProvider>
+  </StrictMode>,
 );

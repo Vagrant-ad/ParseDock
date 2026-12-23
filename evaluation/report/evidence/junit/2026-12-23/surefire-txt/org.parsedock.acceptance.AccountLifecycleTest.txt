@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: org.parsedock.acceptance.AccountLifecycleTest
 -------------------------------------------------------------------------------
-Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.724 s -- in org.parsedock.acceptance.AccountLifecycleTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.932 s -- in org.parsedock.acceptance.AccountLifecycleTest

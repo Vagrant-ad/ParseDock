@@ -254,7 +254,7 @@
 
 ## 4. E 侧 JUnit 实现与执行结果（2026-12-23）
 
-> 执行结论：在 JDK 21 + MySQL 8.4.10 独立测试库 `parsedock_test` 下运行 `org.parsedock.acceptance.*Test`，**44 项全部通过（0 失败、0 错误、0 跳过）**（首轮 26 项 → 补齐 J-04 步骤 8 与 J-10 边界 30 项 → 补齐 J-07/J-08/J-09 边界 44 项）。  
+> 执行结论：在 JDK 21 + MySQL 8.4.10 独立测试库 `parsedock_test` 下运行 `org.parsedock.acceptance.*Test`，**44 项全部通过（0 失败、0 错误、0 跳过）**（首轮 26 项 → 补齐 J-04 步骤 8 与 J-10 边界 30 项 → 补齐 J-07/J-08/J-09 边界 44 项；D-J08-01 契约经 PR #13 修正并合并后，2026-12-23 23:27 以原始导出 IR 直接校验复跑 44/44 通过）。  
 > 说明：本轮 `AgentClient` 使用 `@MockitoBean` 模拟，候选包由 `CandidateBundleFixture` 构造；J-08 步骤 3 额外调用 Python `validate_ir.py`；真实 D 侧 Python Agent 尚未合入 `main`，不代表端到端全链路已验收。正式记录与证据见 `evaluation/report/junit-acceptance-run-2026-12-23.md`、`evaluation/report/evidence/junit/2026-12-23/`，运行说明见 `server/src/test/README.md`。
 
 | 用例 | 测试类（`org.parsedock.acceptance`） | 方法数 | 结果 | 覆盖摘要 / 未覆盖说明 |
@@ -266,7 +266,7 @@
 | J-05 跨任务换件 | `CrossTaskFileSwapTest` | 3 | 3/3 PASS | 额外 `file_id` 拒绝（B PR #12 修复后通过）、复合外键拒绝跨任务换件、T1/T2 运行隔离 |
 | J-06 租约过期写回 | `LeaseExpiryWritebackTest` | 3 | 3/3 PASS | 领取写 token/lease 与过期重领、READY 候选包不重复 `startRun`、旧 token 迟到不能发布、新 token 正常发布 `DONE` 并写结果表；重试查回不重复 `startRun` |
 | J-07 事务失败回滚 | `TransactionRollbackTest` | 6 | 6/6 PASS | 步骤 1~3：MySQL 临时 trigger 强制 `content_block` 失败回滚。步骤 4：4 个硬校验失败候选（`[[asset:3]]` 断链、孤儿资产、资产路径 `assets/../img1.png`、锚点 `part_no` 1→3 不连续）均 `FAILED`/`CANDIDATE_INVALID`，`GET /v1/runs/{r}` 错误码可查，结果五表/发布输出步骤 0、`published/<requestNo>` 无残留。步骤 5：清除 trigger 后在同一任务重新受理（reparse）并发布成功 rev1，原失败任务仍 0 行无残留 |
-| J-08 跨版本引用 | `CrossVersionReferenceTest` | 6 | 6/6 PASS | 步骤 4/7：restore 生成 rev2（`restored_from=1`）、修改 rev2 不影响 rev1、版本列表顺序、两版本资产/定位、不存在版本 404、跨账户 404。步骤 1：重解析候选引用 rev1 才有的 `[[asset:3]]` 但自己无该资产（以及资产夹带 `rev_no=1`）均被拒 `CANDIDATE_INVALID`，不产生版本。步骤 2：quality 疑点指向不存在块号/越界 `part_no` 被拒。步骤 3：`validate_ir.py` 对合规 IR 退出 0、删资产后退出 1 且报“缺少对应资产”，与后端拒绝一致（见下方 `page_count` 发现项）。步骤 5：删除 rev2 的资产行后 `GET /revisions/2/assets/3` 返回 404 `ASSET_NOT_FOUND`，不回退读 rev1。步骤 6：`part=ir` 只含 rev1 正文/资产；`part=assets` 只含 rev1 的 `assets/img1.png`（不含 rev2 的 `rev2_only.png`）；`part=zip` 的 `manifest.json` 摘要逐项与 ZIP 内文件 SHA-256 自洽 |
+| J-08 跨版本引用 | `CrossVersionReferenceTest` | 6 | 6/6 PASS | 步骤 4/7：restore 生成 rev2（`restored_from=1`）、修改 rev2 不影响 rev1、版本列表顺序、两版本资产/定位、不存在版本 404、跨账户 404。步骤 1：重解析候选引用 rev1 才有的 `[[asset:3]]` 但自己无该资产（以及资产夹带 `rev_no=1`）均被拒 `CANDIDATE_INVALID`，不产生版本。步骤 2：quality 疑点指向不存在块号/越界 `part_no` 被拒。步骤 3：`validate_ir.py` 对合规 IR 退出 0、删资产后退出 1 且报“缺少对应资产”，与后端拒绝一致（原始导出 IR 含 `page_count`，直接校验，不再移除字段）。步骤 5：删除 rev2 的资产行后 `GET /revisions/2/assets/3` 返回 404 `ASSET_NOT_FOUND`，不回退读 rev1。步骤 6：`part=ir` 只含 rev1 正文/资产；`part=assets` 只含 rev1 的 `assets/img1.png`（不含 rev2 的 `rev2_only.png`）；`part=zip` 的 `manifest.json` 摘要逐项与 ZIP 内文件 SHA-256 自洽 |
 | J-09 并发恢复 | `ConcurrentRestoreTest` | 5 | 5/5 PASS | 步骤 1~3：双会话并发 restore 恰好 1 个 201 + 1 个 409 `REV_CONFLICT`；仅 1 条 `RESTORE` 审计步骤，块数一致。步骤 4：插入 `eval_case(run_id, case_code, job_id, rev_no=1)` 后恢复出 rev2，引用仍为 `(job_id, rev_no=1)`。步骤 5：`expected_rev=0` 返回 400/422，`expected_rev=99` 返回 409 `REV_CONFLICT`，不新增版本。步骤 6：不存在的 `source_rev=99` 返回 404 `REVISION_NOT_FOUND`、`step_no=99` 返回 404 `STEP_NOT_FOUND`，不新增版本。步骤 7：其他 USER、ADMIN（非 owner）恢复均被拒 403/404，未登录 401/403，不新增版本 |
 | J-10 评测基线隔离 | `EvalBaselineIsolationTest` | 4 | 4/4 PASS | ADMIN `/v1/eval/options`、创建方案（真实 `evaluation/` 资料）、方案列表可查；无基线 delta=null、基线 delta（RATIO `-15.0000` 百分点 / SECOND `2.500` 秒）；跨方案/未完成/不存在基线 409；非法 parser 422；缺字段/未知字段 400；方案只读（PATCH 404/405 且原方案不变、夹带 `plan_id` 400 拒绝、新建另得 `plan_id`）；后续复跑后历史 Evaluation 完整不变（含固定 `eval_case` 的 `request_no`/`rev_no`）；普通 USER 全端点 403、未登录全端点 401 |
 | **合计** | 10 个测试类 | **44** | **44/44 PASS** | 全部用例启用，无 `@Disabled` 跳过 |
@@ -274,7 +274,7 @@
 ### 缺陷与测试夹具修正
 
 - **D-J05-01**：重解析请求体夹带 `file_id` 曾返回 202 未拒绝；B 在 PR #12（`origin/main` `2a8c494`）为 `ReparseRequest` 增加 `@JsonAnySetter` + `@AssertTrue` 拒绝未知字段，本轮 J-05 复测通过。
-- **D-J08-01（待 B/A 确认）**：B 的 V6 给结果响应/导出 IR 增加 `page_count` 字段，但 `contracts/ir.schema.json` 的 `IR` 定义是 `additionalProperties:false` 且未列 `page_count`。因此 `GET /v1/runs/{r}/revisions/1/export?part=ir` 的原始导出直接交给 `evaluation/scripts/validate_ir.py` 会因 `Additional properties are not allowed ('page_count' was unexpected)` 退出 1。J-08 步骤 3 测试先移除 `page_count` 再验证合规 IR 退出 0、篡改后退出 1 的脚本行为；需 B/A 决定更新 schema 还是导出时省略 `page_count`。
+- **D-J08-01（已关闭）**：B 的 V6 给结果响应/导出 IR 增加 `page_count` 字段，原 `contracts/ir.schema.json` 的 `IR` 定义是 `additionalProperties:false` 且未列 `page_count`，导致原始导出交给 `evaluation/scripts/validate_ir.py` 会因 `Additional properties are not allowed ('page_count' was unexpected)` 退出 1。A 确认后由 E 在 PR #13（已并入 `main` `72e7d96`）为 `contracts/ir.schema.json`、`contracts/openapi.json`、`contracts/examples.json`、`contracts/index.html` 的 `IR` / `Candidate` 补充可选 `page_count`（正整数或 `null`）；J-08 步骤 3 已改为直接校验原始导出 IR（不再移除 `page_count`），2026-12-23 23:27 复跑 44/44 通过。
 - **T-JUNIT-01**：首轮自建 `CandidateBundleFixture` 的 NODE 锚点曾多带 `page_no`/`bbox` 等 null 字段，被严格结构校验判为 `CANDIDATE_INVALID`；修正夹具后 26/26 通过（非产品缺陷）；随后补齐 J-04 步骤 8 与 J-10 边界共 4 项、补齐 J-07/J-08/J-09 边界共 14 项，全量复跑 44/44 通过。
 - **T-JUNIT-02**：新增 J-07 硬校验测试最初误断言 `process_step` 为 0（实际上 Agent 阶段已落库 `txt_parse` 步骤），已改为断言“无发布输出步骤（`output_rev`/`snapshot_key` 均空）”；`CandidateBundleFixture` 的锚点列表不可变导致 `discontinuousAnchorParts` 报 `UnsupportedOperationException`，已改为先复制再追加。均为测试代码问题，非产品缺陷。
 

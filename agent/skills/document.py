@@ -140,20 +140,55 @@ def _dom_path(element) -> str:
     return "/".join(reversed(parts))
 
 
-def _shape_bbox(shape, width: float, height: float) -> list[float] | None:
+def _shape_bbox(
+    shape,
+    width: float,
+    height: float,
+    scale_x: float = 1.0,
+    scale_y: float = 1.0,
+    offset_x: float = 0.0,
+    offset_y: float = 0.0,
+) -> list[float] | None:
     left = shape.left
     top = shape.top
     shape_width = shape.width
     shape_height = shape.height
     if None in (left, top, shape_width, shape_height):
         return None
-    x1 = max(0.0, min(1.0, float(left) / width))
-    x2 = max(0.0, min(1.0, float(left + shape_width) / width))
-    y1 = max(0.0, min(1.0, float(top) / height))
-    y2 = max(0.0, min(1.0, float(top + shape_height) / height))
+    left = float(left) * scale_x + offset_x
+    top = float(top) * scale_y + offset_y
+    shape_width = float(shape_width) * scale_x
+    shape_height = float(shape_height) * scale_y
+    x1 = max(0.0, min(1.0, left / width))
+    x2 = max(0.0, min(1.0, (left + shape_width) / width))
+    y1 = max(0.0, min(1.0, top / height))
+    y2 = max(0.0, min(1.0, (top + shape_height) / height))
     if x1 >= x2 or y1 >= y2:
         return None
     return [round(x1, 6), round(y1, 6), round(x2, 6), round(y2, 6)]
+
+
+def _iter_pptx_shapes(shapes, scale_x=1.0, scale_y=1.0, offset_x=0.0, offset_y=0.0):
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+    for shape in shapes:
+        if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+            xfrm = shape._element.xfrm
+            if xfrm.chExt.cx == 0 or xfrm.chExt.cy == 0:
+                continue
+            group_scale_x = xfrm.ext.cx / xfrm.chExt.cx
+            group_scale_y = xfrm.ext.cy / xfrm.chExt.cy
+            group_offset_x = xfrm.off.x - xfrm.chOff.x * group_scale_x
+            group_offset_y = xfrm.off.y - xfrm.chOff.y * group_scale_y
+            yield from _iter_pptx_shapes(
+                shape.shapes,
+                scale_x * group_scale_x,
+                scale_y * group_scale_y,
+                scale_x * group_offset_x + offset_x,
+                scale_y * group_offset_y + offset_y,
+            )
+        else:
+            yield shape, scale_x, scale_y, offset_x, offset_y
 
 
 def _column_label(index: int) -> str:
@@ -322,6 +357,8 @@ class DocumentParsingSkills:
         if self._rapidocr is None:
             self._rapidocr = RapidOCR()
         return self._rapidocr
+
+
 
     def _page_confidences(self, source: Path, pages: list[int]) -> dict[int, float]:
         try:
@@ -771,8 +808,18 @@ class DocumentParsingSkills:
         for page_no in target_pages:
             slide = slides[page_no - 1]
             items: list[dict] = []
-            for shape in slide.shapes:
-                bbox = _shape_bbox(shape, width, height)
+            for shape, scale_x, scale_y, offset_x, offset_y in _iter_pptx_shapes(
+                slide.shapes
+            ):
+                bbox = _shape_bbox(
+                    shape,
+                    width,
+                    height,
+                    scale_x,
+                    scale_y,
+                    offset_x,
+                    offset_y,
+                )
                 if bbox is None:
                     continue
                 anchor = {
@@ -982,7 +1029,7 @@ class DocumentParsingSkills:
                     format_code="PDF",
                     route_code=route,
                     page_routes=routes,
-                    actions=set(),
+                    actions={"SWITCH_OCR"} if route in {"TEXT", "MIXED"} else set(),
                 )
             finally:
                 pdf.close()
@@ -1058,6 +1105,11 @@ class DocumentParsingSkills:
         )
         document = result.document
         page_confidences = self._page_confidences(source, pages) if ocr else {}
+        page_texts = {page_no: "" for page_no in pages}
+        for text_item in document.texts:
+            for provenance in getattr(text_item, "prov", None) or []:
+                if provenance.page_no in page_texts:
+                    page_texts[provenance.page_no] += " " + str(text_item.text)
 
         parts_by_page: dict[int, dict] = {}
         for page_no in pages:
@@ -1071,7 +1123,7 @@ class DocumentParsingSkills:
                 "items": [],
             }
 
-        for item, _level in document.iterate_items():
+        for item, _level in document.iterate_items(traverse_pictures=True):
             label = str(getattr(item, "label", "")).lower()
             if label in _SKIP_LABELS:
                 continue
@@ -1170,6 +1222,118 @@ class DocumentParsingSkills:
             if asset_payload is not None:
                 record["asset"] = asset_payload
             page_part["items"].append(record)
+
+        if not ocr:
+            picture_pages = {
+                int(provenance.page_no)
+                for picture in document.pictures
+                for provenance in (getattr(picture, "prov", None) or [])
+            }
+            if picture_pages:
+                pdf = pdfium.PdfDocument(str(source))
+                try:
+                    engine = self._get_rapidocr()
+                    for page_no in pages:
+                        if page_no not in picture_pages:
+                            continue
+                        page = pdf[page_no - 1]
+                        page_image = page.render(scale=2).to_pil()
+                        result = engine(page_image)
+                        texts = getattr(result, "txts", None) or ()
+                        scores = getattr(result, "scores", None) or ()
+                        boxes = getattr(result, "boxes", None)
+                        if boxes is None:
+                            boxes = ()
+                        page_normalized = re.sub(
+                            r"[\s\W_]+", "", page_texts.get(page_no, "")
+                        )
+                        missing_boxes = []
+                        for text, score, box in zip(texts, scores, boxes):
+                            normalized = re.sub(r"[\s\W_]+", "", str(text))
+                            if (
+                                len(normalized) >= 2
+                                and float(score) >= 0.5
+                                and normalized not in page_normalized
+                            ):
+                                missing_boxes.append(box)
+
+                        if not missing_boxes:
+                            continue
+                        width, height = page_image.size
+                        x1 = max(
+                            0,
+                            int(
+                                min(
+                                    min(point[0] for point in box)
+                                    for box in missing_boxes
+                                )
+                            ),
+                        )
+                        y1 = max(
+                            0,
+                            int(
+                                min(
+                                    min(point[1] for point in box)
+                                    for box in missing_boxes
+                                )
+                            ),
+                        )
+                        x2 = min(
+                            width,
+                            int(
+                                max(
+                                    max(point[0] for point in box)
+                                    for box in missing_boxes
+                                )
+                            )
+                            + 1,
+                        )
+                        y2 = min(
+                            height,
+                            int(
+                                max(
+                                    max(point[1] for point in box)
+                                    for box in missing_boxes
+                                )
+                            )
+                            + 1,
+                        )
+                        if x1 >= x2 or y1 >= y2:
+                            continue
+
+                        crop = page_image.crop((x1, y1, x2, y2))
+                        buffer = io.BytesIO()
+                        crop.save(buffer, format="PNG")
+                        parts_by_page[page_no]["items"].append(
+                            {
+                                "kind": "image",
+                                "text": "",
+                                "level": None,
+                                "confidence": 0.2,
+                                "anchors": [
+                                    {
+                                        "part_no": 1,
+                                        "kind": "PAGE",
+                                        "page_no": page_no,
+                                        "bbox": [
+                                            round(x1 / width, 6),
+                                            round(y1 / height, 6),
+                                            round(x2 / width, 6),
+                                            round(y2 / height, 6),
+                                        ],
+                                    }
+                                ],
+                                "asset": {
+                                    "data": buffer.getvalue(),
+                                    "mime_type": "image/png",
+                                    "extension": "png",
+                                    "caption": f"第 {page_no} 页图片（检测到未提取文字）",
+                                    "confidence": 0.9,
+                                },
+                            }
+                        )
+                finally:
+                    pdf.close()
 
         parts = [
             {
@@ -1523,16 +1687,28 @@ class DocumentParsingSkills:
                     value = None
                 if value is not None and value < 0.80 and block.get("anchors"):
                     warned_blocks.add(block_no)
-                    issues.append(
-                        {
-                            "issue_no": len(issues) + 1,
-                            "block_no": block_no,
-                            "part_no": 1,
-                            "rule_code": "LOW_OCR",
-                            "severity": "WARN",
-                            "reason": f"块置信度 {value:.2f}，低于 0.80",
-                        }
-                    )
+                    if block.get("type") == "image" and value < 0.5:
+                        issues.append(
+                            {
+                                "issue_no": len(issues) + 1,
+                                "block_no": block_no,
+                                "part_no": 1,
+                                "rule_code": "MISSING_TEXT",
+                                "severity": "WARN",
+                                "reason": "图片区域检测到文字，但文本层缺失",
+                            }
+                        )
+                    else:
+                        issues.append(
+                            {
+                                "issue_no": len(issues) + 1,
+                                "block_no": block_no,
+                                "part_no": 1,
+                                "rule_code": "LOW_OCR",
+                                "severity": "WARN",
+                                "reason": f"块置信度 {value:.2f}，低于 0.80",
+                            }
+                        )
 
             ratio = _garbled_ratio(str(block.get("text", "")))
             if ratio > 0.02:

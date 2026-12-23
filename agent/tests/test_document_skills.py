@@ -21,7 +21,7 @@ def test_probe_digital_pdf():
     assert detection.format_code == "PDF"
     assert detection.route_code == "TEXT"
     assert detection.page_routes == ["TEXT", "TEXT"]
-    assert detection.actions == set()
+    assert detection.actions == {"SWITCH_OCR"}
 
 
 def test_probe_image():
@@ -207,6 +207,30 @@ def test_parse_xlsx_formula_and_merged(tmp_path):
     document = skills.assemble([result], tmp_path)
     assert "合并区域: D1:E1" in document.assets[0]["caption"]
     validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+
+
+def test_parse_pptx_group_shapes(tmp_path):
+    skills = DocumentParsingSkills()
+    with (FIXTURES / "sample_group.pptx").open("rb") as stream:
+        detection = skills.probe(stream)
+    assert detection.page_routes == ["NATIVE"]
+
+    result = skills.parse_once(
+        FIXTURES / "sample_group.pptx",
+        Batch(route="NATIVE", pages=(1,)),
+    )
+    assert [item["kind"] for item in result.parts[0]["items"]] == [
+        "paragraph",
+        "paragraph",
+    ]
+    assert [item["text"] for item in result.parts[0]["items"]] == [
+        "组内文本一",
+        "组内文本二",
+    ]
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=1)
     assert skills.validate(document) is True
 
 
@@ -404,6 +428,28 @@ def test_parse_csv_native(tmp_path):
     assert (tmp_path / "assets/1.csv").read_bytes() == (
         FIXTURES / "sample.csv"
     ).read_bytes()
+
+
+def test_parse_digital_pdf_missing_text(tmp_path):
+    skills = DocumentParsingSkills()
+    with (FIXTURES / "sample_pdf_image_text.pdf").open("rb") as stream:
+        detection = skills.probe(stream)
+    assert detection.route_code == "TEXT"
+    assert detection.actions == {"SWITCH_OCR"}
+
+    result = skills.parse_once(
+        FIXTURES / "sample_pdf_image_text.pdf",
+        Batch(route="TEXT", pages=(1,)),
+    )
+    images = [item for item in result.parts[0]["items"] if item["kind"] == "image"]
+    assert images
+    assert any(item["confidence"] < 0.5 for item in images)
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=1)
+    assert skills.validate(document) is True
+    quality = skills.assess(document)
+    assert any(issue["rule_code"] == "MISSING_TEXT" for issue in quality["issues"])
 
 
 def test_parse_cross_page_table(tmp_path):

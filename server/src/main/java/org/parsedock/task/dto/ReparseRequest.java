@@ -24,6 +24,7 @@ public class ReparseRequest {
         return schemaVer;
     }
 
+
     @JsonProperty("schema_ver")
     public void setSchemaVer(String schemaVer) {
         this.schemaVer = schemaVer;

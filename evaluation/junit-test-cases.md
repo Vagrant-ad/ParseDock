@@ -249,3 +249,30 @@
 | 智能体单测归属 | README §3 写 D 维护 `agent/skills` 对应单元测试，§8 E 清单也列「智能体单测」 | 待向组长确认，本文不含 |
 
 > 相关文档：指标与数据格式见 `evaluation/metrics.md`；样本清单见 `evaluation/cases/cases.json`；IR 校验脚本 `evaluation/scripts/validate_ir.py`；桌面验收矩阵见 `docs/frontend-uiux-spec.md`（UI-V01~UI-V08）。
+
+---
+
+## 4. E 侧 JUnit 草稿实现进度（半成品，2026-12-23）
+
+> **重要：以下均为本地草稿，尚未编译、尚未连接测试库、尚未运行，也未 commit / push。**  
+> 详细说明见 `server/src/test/README.md`。
+
+| 用例 | 测试类（本地草稿） | 当前进度 |
+|---|---|---|
+| J-01 注册及停用 | `org.parsedock.acceptance.AccountLifecycleTest` | 已写全部断言（注册/重复/夹带 role/错密码/管理员停用/越权/LAST_ADMIN） |
+| J-02 会话失效 | `org.parsedock.acceptance.SessionInvalidationTest` | 已写全部步骤（logout/重登换 sessionId/CSRF/伪造 session/停用撤销） |
+| J-03 跨账户下载 | `org.parsedock.acceptance.CrossAccountDownloadTest` | 原件/文件列表/运行与任务历史归属已写；`revisions/assets/export/location` 因 B 未实现标 `@Disabled` 占位 |
+| J-04 并发幂等 | `org.parsedock.acceptance.ConcurrentIdempotencyTest` | 8 线程并发、顺序重放、冲突、非法/缺失键、人工重解析已写；自动重试步骤 8 待与 J-06 一并补 |
+| J-05 跨任务换件 | `org.parsedock.acceptance.CrossTaskFileSwapTest` | 额外 `file_id` 拒绝、数据库复合外键、正常重解析、T1/T2 隔离已写（见风险说明） |
+| J-06 租约过期写回 | `org.parsedock.acceptance.LeaseExpiryWritebackTest` | 领取写 token/lease、过期重领、已有快照不重复 startRun、READY 候选包落库已写；旧令牌迟到发布因 B 未实现发布层标 `@Disabled` 占位 |
+| J-07 事务失败回滚 | `org.parsedock.acceptance.TransactionRollbackTest` | `@Disabled` 占位（B 未实现发布事务/结果落库接口） |
+| J-08 跨版本引用 | `org.parsedock.acceptance.CrossVersionReferenceTest` | `@Disabled` 占位（B 未实现版本接口与结果落库） |
+| J-09 并发恢复 | `org.parsedock.acceptance.ConcurrentRestoreTest` | `@Disabled` 占位（B 未实现恢复接口） |
+| J-10 评测基线隔离 | 未创建 | B 未实现 `/v1/eval/*` |
+
+### E 临时补充（待 B 确认后回填上表）
+
+- **测试库/配置**：已创建 `server/src/test/resources/application-test.yml`，默认连接 `parsedock_test`，支持环境变量 `TEST_MYSQL_URL`、`TEST_MYSQL_USER`、`TEST_MYSQL_PASSWORD`、`TEST_OBJECT_ROOT`；`parsedock.bootstrap.enabled=false`、`parsedock.worker.enabled=false`。
+- **执行前提**：本机当前仅 JDK 1.8、无 MySQL，`server/pom.xml` 要求 Java 21，因此草稿尚未编译/运行；需 JDK 21 + 测试库（或 B 提供测试执行入口）。
+- **租约配置属性名（E 草稿暂用）**：`parsedock.worker.lease-duration-ms`、`poll-delay-ms`、`max-jobs-per-tick`、`max-bundle-bytes`、`template-ver`、`enabled`。
+- **已知契约差异风险**：J-05 步骤 1 额外 `file_id` 可能被当前 Jackson 忽略并返回 `202`（B 的 `ReparseRequest` 未配置 `additionalProperties:false`），需 B 确认/收紧；J-06 旧 `claim_token` 发布拒绝与终态 `DONE/WARNED` 依赖 B 的发布事务实现。

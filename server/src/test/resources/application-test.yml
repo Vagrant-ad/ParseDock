@@ -1,0 +1,31 @@
+# E 验收 JUnit 草稿配置（半成品，未在测试库实际运行）
+#
+# 默认连到独立测试库 parsedock_test，避免误连开发库 parsedock。
+# 运行前请为测试库设置环境变量：
+#   TEST_MYSQL_URL / TEST_MYSQL_USER / TEST_MYSQL_PASSWORD
+# 测试库要求：MySQL 8.0.16+，空库即可，Flyway 会自动执行 V1~V4 迁移。
+spring:
+  datasource:
+    url: ${TEST_MYSQL_URL:jdbc:mysql://127.0.0.1:3306/parsedock_test?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${TEST_MYSQL_USER:root}
+    password: ${TEST_MYSQL_PASSWORD:}
+    hikari:
+      connection-init-sql: SET time_zone = '+00:00'
+  flyway:
+    enabled: true
+    clean-disabled: true
+
+parsedock:
+  storage:
+    root: ${TEST_OBJECT_ROOT:${java.io.tmpdir}/parsedock-test-objects}
+  bootstrap:
+    enabled: false
+  worker:
+    # 单测里不让定时调度自动跑；J-06 由测试手动调用 WorkerService.tick()
+    enabled: false
+    fixed-delay-ms: 600000
+    lease-duration-ms: 2000
+    poll-delay-ms: 1000
+    max-jobs-per-tick: 1
+    max-bundle-bytes: 10485760
+    template-ver: "1"

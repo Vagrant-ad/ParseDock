@@ -9,6 +9,7 @@ import org.parsedock.common.api.PageResponse;
 import org.parsedock.common.error.ApiException;
 import org.parsedock.file.entity.SourceFileEntity;
 import org.parsedock.file.mapper.SourceFileMapper;
+import org.parsedock.file.service.FileService;
 import org.parsedock.governance.ReadinessGuard;
 import org.parsedock.task.dto.CreateTaskRequest;
 import org.parsedock.task.dto.ReparseRequest;
@@ -30,8 +31,11 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.sql.DataSource;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -53,11 +57,15 @@ public class TaskService {
     private static final Set<String> RUN_STATUSES = Set.of(
         "QUEUED", "RUNNING", "DONE", "WARNED", "FAILED"
     );
+    private static final Set<String> RUN_ROUTES = Set.of(
+        "AUTO", "TEXT", "OCR", "MIXED", "NATIVE"
+    );
 
     private final ParseTaskMapper parseTaskMapper;
     private final ParseJobMapper parseJobMapper;
     private final RunPolicyMapper runPolicyMapper;
     private final SourceFileMapper sourceFileMapper;
+    private final FileService fileService;
     private final ReadinessGuard readinessGuard;
     private final ObjectMapper objectMapper;
     private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -69,6 +77,7 @@ public class TaskService {
         ParseJobMapper parseJobMapper,
         RunPolicyMapper runPolicyMapper,
         SourceFileMapper sourceFileMapper,
+        FileService fileService,
         ReadinessGuard readinessGuard,
         ObjectMapper objectMapper,
         DataSource dataSource,
@@ -79,6 +88,7 @@ public class TaskService {
         this.parseJobMapper = parseJobMapper;
         this.runPolicyMapper = runPolicyMapper;
         this.sourceFileMapper = sourceFileMapper;
+        this.fileService = fileService;
         this.readinessGuard = readinessGuard;
         this.objectMapper = objectMapper;
         this.jdbcTemplate = new NamedParameterJdbcTemplate(dataSource);
@@ -165,6 +175,98 @@ public class TaskService {
                 false,
                 requestNo
             );
+        }
+    }
+
+    public CreateResult parseOneStep(
+        String ownerId,
+        String requestNo,
+        MultipartFile multipartFile,
+        String schemaVer,
+        String route
+    ) {
+        validateRoute(route);
+
+        String fileSha256 = multipartSha256(multipartFile);
+        byte[] inputHash = inputHash(
+            "ONE_STEP_PARSE",
+            ownerId,
+            "-",
+            "-",
+            schemaVer,
+            route,
+            fileSha256
+        );
+
+        ParseJobEntity existing = findJobByRequestNo(requestNo);
+        if (existing != null) {
+            return replayOrConflict(existing, inputHash, requestNo);
+        }
+
+        SourceFileEntity uploaded =
+            fileService.uploadEntity(ownerId, multipartFile);
+
+        try {
+            CreateResult result = transactionTemplate.execute(status -> {
+                ParseJobEntity raced = findJobByRequestNo(requestNo);
+                if (raced != null) {
+                    return replayOrConflict(raced, inputHash, requestNo);
+                }
+
+                SourceFileEntity currentFile =
+                    requireOwnedFile(ownerId, uploaded.getFileId());
+                requireFileActive(currentFile);
+
+                RunPolicyEntity policy = requireLatestPolicy();
+                ParseTaskEntity task = new ParseTaskEntity();
+                task.setFileId(currentFile.getFileId());
+                parseTaskMapper.insert(task);
+
+                ParseJobEntity job = buildJob(
+                    task.getTaskId(),
+                    currentFile.getFileId(),
+                    requestNo,
+                    policy.getPolicyId(),
+                    schemaVer,
+                    route,
+                    inputHash
+                );
+                parseJobMapper.insert(job);
+
+                return new CreateResult(
+                    toRunResponse(job, false, null),
+                    true
+                );
+            });
+
+            if (result == null) {
+                throw new IllegalStateException(
+                    "One-step parse transaction returned null"
+                );
+            }
+
+            if (!result.created()) {
+                safeDiscardUploadedFile(ownerId, uploaded.getFileId());
+            }
+            return result;
+        } catch (DuplicateKeyException ex) {
+            safeDiscardUploadedFile(ownerId, uploaded.getFileId());
+
+            ParseJobEntity raced = findJobByRequestNo(requestNo);
+            if (raced != null) {
+                return replayOrConflict(raced, inputHash, requestNo);
+            }
+
+            throw new ApiException(
+                HttpStatus.CONFLICT,
+                "IDEMPOTENCY_CONFLICT",
+                "相同幂等键对应的请求参数不一致",
+                false,
+                requestNo
+            );
+        } catch (RuntimeException ex) {
+            safeDiscardUploadedFile(ownerId, uploaded.getFileId());
+            throw ex;
         }
     }
 
@@ -627,6 +729,60 @@ public class TaskService {
                 .digest(canonical.getBytes(StandardCharsets.UTF_8));
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
+    }
+
+    private String multipartSha256(MultipartFile multipartFile) {
+        if (multipartFile == null
+            || multipartFile.isEmpty()
+            || multipartFile.getSize() <= 0) {
+            throw new ApiException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "EMPTY_FILE",
+                "上传文件内容为空",
+                false
+            );
+        }
+
+        try (InputStream input = multipartFile.getInputStream()) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                digest.update(buffer, 0, read);
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        } catch (IOException ex) {
+            throw new ApiException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "FILE_UNREADABLE",
+                "文件内容不可读取",
+                false
+            );
+        }
+    }
+
+    private void validateRoute(String rawRoute) {
+        String route = rawRoute == null
+            ? ""
+            : rawRoute.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!RUN_ROUTES.contains(route)) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_FAILED",
+                "config.route 必须是 AUTO、TEXT、OCR、MIXED 或 NATIVE",
+                false
+            );
+        }
+    }
+
+    private void safeDiscardUploadedFile(String ownerId, long fileId) {
+        try {
+            fileService.discardUploadedFile(ownerId, fileId);
+        } catch (RuntimeException ignored) {
+            // 保留原始业务异常，避免清理失败覆盖真正原因。
         }
     }
 

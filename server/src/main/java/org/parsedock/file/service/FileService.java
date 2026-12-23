@@ -68,6 +68,13 @@ public class FileService {
         String ownerId,
         MultipartFile multipartFile
     ) {
+        return toResponse(uploadEntity(ownerId, multipartFile));
+    }
+
+    public SourceFileEntity uploadEntity(
+        String ownerId,
+        MultipartFile multipartFile
+    ) {
         readinessGuard.requireReady();
 
         if (multipartFile.isEmpty() || multipartFile.getSize() <= 0) {
@@ -133,7 +140,7 @@ public class FileService {
                 );
             }
 
-            return toResponse(entity);
+            return entity;
         } catch (ApiException ex) {
             cleanupObject(objectStored, objectKey);
             throw ex;
@@ -233,6 +240,14 @@ public class FileService {
 
         entity.setArchivedAt(archivedAt);
         return new ArchiveResponse(archived);
+    }
+
+    public void discardUploadedFile(String ownerId, long fileId) {
+        SourceFileEntity entity = requireOwned(ownerId, fileId);
+
+        if (sourceFileMapper.deleteById(fileId) > 0) {
+            cleanupObject(true, entity.getObjectKey());
+        }
     }
 
     private SourceFileEntity requireOwned(String ownerId, long fileId) {

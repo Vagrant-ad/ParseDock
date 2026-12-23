@@ -1,6 +1,7 @@
 package org.parsedock.task.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.parsedock.security.AccessLevel;
 
 public record RunResponse(
     String requestNo,
@@ -10,6 +11,7 @@ public record RunResponse(
     String status,
     Integer progress,
     @JsonProperty("error_code") String errorCode,
-    boolean archived
+    boolean archived,
+    @JsonProperty("access_level") AccessLevel accessLevel
 ) {
 }

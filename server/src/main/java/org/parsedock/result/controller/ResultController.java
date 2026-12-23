@@ -57,7 +57,7 @@ public class ResultController {
         @AuthenticationPrincipal AppUserPrincipal principal
     ) {
         return queryService.revisions(
-            principal.userId(),
+            principal,
             requestNo,
             page,
             size

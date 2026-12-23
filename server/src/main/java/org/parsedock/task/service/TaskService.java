@@ -11,6 +11,8 @@ import org.parsedock.file.entity.SourceFileEntity;
 import org.parsedock.file.mapper.SourceFileMapper;
 import org.parsedock.file.service.FileService;
 import org.parsedock.governance.ReadinessGuard;
+import org.parsedock.security.AccessLevel;
+import org.parsedock.security.AppUserPrincipal;
 import org.parsedock.task.dto.CreateTaskRequest;
 import org.parsedock.task.dto.ReparseRequest;
 import org.parsedock.task.dto.RunResponse;
@@ -626,7 +628,10 @@ public class TaskService {
         return new PageResponse<>(items, jobs.size());
     }
 
-    public RunResponse getRun(String ownerId, String requestNo) {
+    public RunResponse getRun(
+        AppUserPrincipal principal,
+        String requestNo
+    ) {
         ParseJobEntity job = findJobByRequestNo(requestNo);
         if (job == null) {
             throw new ApiException(
@@ -639,7 +644,21 @@ public class TaskService {
         }
 
         SourceFileEntity file = sourceFileMapper.selectById(job.getFileId());
-        if (file == null || !ownerId.equals(file.getOwnerId())) {
+        if (file == null) {
+            throw new ApiException(
+                HttpStatus.NOT_FOUND,
+                "RUN_NOT_FOUND",
+                "解析运行不存在",
+                false,
+                requestNo
+            );
+        }
+        AccessLevel accessLevel;
+        if (principal.userId().equals(file.getOwnerId())) {
+            accessLevel = AccessLevel.FULL;
+        } else if ("ADMIN".equals(principal.role())) {
+            accessLevel = AccessLevel.LOCATION;
+        } else {
             throw new ApiException(
                 HttpStatus.NOT_FOUND,
                 "RUN_NOT_FOUND",
@@ -655,7 +674,8 @@ public class TaskService {
         return toRunResponse(
             job,
             archived,
-            latestRevisionNo(job.getJobId())
+            latestRevisionNo(job.getJobId()),
+            accessLevel
         );
     }
 
@@ -980,6 +1000,20 @@ public class TaskService {
         boolean archived,
         Integer revNo
     ) {
+        return toRunResponse(
+            job,
+            archived,
+            revNo,
+            AccessLevel.FULL
+        );
+    }
+
+    private RunResponse toRunResponse(
+        ParseJobEntity job,
+        boolean archived,
+        Integer revNo,
+        AccessLevel accessLevel
+    ) {
         return new RunResponse(
             job.getRequestNo(),
             String.valueOf(job.getTaskId()),
@@ -988,7 +1022,8 @@ public class TaskService {
             job.getStatus(),
             job.getProgress(),
             job.getErrorCode(),
-            archived
+            archived,
+            accessLevel
         );
     }
 

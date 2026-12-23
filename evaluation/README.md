@@ -42,7 +42,7 @@ evaluation/
 |---|---|---|---|
 | `metrics.md` | 全组（主 B/D/A） | 统一指标口径与输入输出格式 | 已定稿 |
 | `cases/cases.json` | D、A | 19 个样本的 case_code、格式、路线、优先级、来源路径与 sha256 | 清单定稿；19 个合成样本文件已生成（`evaluation/datasets/`），`source`/`sha256`/`status=ready` 已回填 |
-| `junit-test-cases.md` | B | 服务端 JUnit 10 类用例（步骤 + 预期状态码/库表断言）及执行结果 | 已定稿；E 已在 `server/src/test` 实现 10 类 44 项并执行 44/44 通过（2026-12-23），J-01~J-10 清单步骤均有自动化覆盖；J-10 真实评测执行与真实 D Agent 端到端仍未验证，另发现 `page_count` 与 IR schema 不一致（`D-J08-01`，待 B/A 确认） |
+| `junit-test-cases.md` | B | 服务端 JUnit 10 类用例（步骤 + 预期状态码/库表断言）及执行结果 | 已定稿；E 已在 `server/src/test` 实现 10 类 44 项并执行 44/44 通过（2026-12-23），J-01~J-10 清单步骤均有自动化覆盖；J-10 真实评测执行与真实 D Agent 端到端仍未验证；曾发现 `page_count` 与 IR schema 不一致（`D-J08-01`），已通过 PR #13 更新契约并关闭 |
 | `annotations/_template.json` | D（配合 E 填写） | 人工标注格式：`expected_blocks`、`low_quality_pages` | 已定稿 |
 | `annotations/<case_code>.json`（19 份） | D、A | 每个样本的参考标注：阅读顺序、标题层级、资产占位、低质量页 | 已生成（合成样本基线标注，由 `make_annotations.py` 导出；替换真实样本时需重写） |
 | `results/_template.json` | B | 每例结果格式：request_no、rev_no、状态、耗时、IR | 已定稿 |
@@ -89,5 +89,5 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 - 真实结果 `results/<case_code>.json` 尚未生成：依赖 B/D 交付。
 - 真实 `report/evaluation.json`、回归报告：待 B/D 代码交付后填写。UI 验收已记 `report/ui-h1-acceptance.md`（仅 UI-V08 PASS，其余 NOT RUN，待 B 后端就绪后补测）。
 - JUnit 已执行并通过 44/44（记录见 `report/junit-acceptance-run-2026-12-23.md`）：J-01~J-10 清单所列步骤均已具备自动化覆盖，包括 J-04 步骤 8、J-10 方案只读/历史结果不变/全端点 403/401、J-07 步骤 4~5、J-08 步骤 1~3/5/6、J-09 步骤 4~7；仍未验证的是 J-10 真实评测 worker/`evaluate.py` 执行（测试用 SQL 置 DONE + 写指标/样例）、真实 D 侧 Python Agent 端到端（`AgentClient` mock + 夹具候选包；D 的 `agent/skills/document.py` 尚未合入 `main`）、真实结果指标与回归报告、前端 UI 复验。
-- **待 B/A 确认的发现（`D-J08-01`）**：B 的 V6 给结果响应/导出 IR 加了 `page_count`，但 `contracts/ir.schema.json` 的 `IR` 定义不允许该字段；`GET /v1/runs/{r}/revisions/1/export?part=ir` 原始导出直接交给 `validate_ir.py` 会报 `Additional properties are not allowed ('page_count' was unexpected)`。J-08 步骤 3 测试先移除 `page_count` 再验证合规/篡改 IR 的脚本行为；需 B/A 决定更新 schema 或导出省略该字段。
+- **已关闭发现（`D-J08-01`）**：B 的 V6 给结果响应/导出 IR 加了 `page_count`，原 `contracts/ir.schema.json` 的 `IR` 定义不允许该字段；`GET /v1/runs/{r}/revisions/1/export?part=ir` 原始导出直接交给 `validate_ir.py` 曾报 `Additional properties are not allowed ('page_count' was unexpected)`。A 确认后由 E 在 PR #13 为 `contracts/ir.schema.json`、`contracts/openapi.json`、`contracts/examples.json`、`contracts/index.html` 的 `IR` / `Candidate` 契约补充可选 `page_count`（正整数或 `null`），PR #13 已并入 `main`（`72e7d96`）。J-08 步骤 3 已改为直接校验原始导出 IR（不再移除 `page_count`），2026-12-23 23:27 复跑 44/44 通过。
 - 「智能体单测」归属（README §3 写 D，§8 E 清单亦列出）待向组长确认，本目录不含该部分。

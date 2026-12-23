@@ -240,10 +240,7 @@ class CrossVersionReferenceTest extends ApiTestSupport {
 
         ObjectNode ir = (ObjectNode) objectMapper.readTree(export.body());
         assertEquals(1, ir.path("rev_no").asInt());
-        // 现状提示：B 的 V6 给结果响应加了 page_count，但 contracts/ir.schema.json
-        // 的 IR 定义还不允许该字段；这里先移除它，才能按契约验证篡改前后的脚本行为。
-        // 该字段/契约不一致作为发现项记录在 JUnit 执行记录中，不写成“通过”断言。
-        ir.remove("page_count");
+        assertTrue(ir.has("page_count"), "原始导出应包含 page_count 字段");
 
         Path validFile = Files.createTempFile("parsedock-ir-valid-", ".json");
         Path tamperedFile = Files.createTempFile("parsedock-ir-tampered-", ".json");

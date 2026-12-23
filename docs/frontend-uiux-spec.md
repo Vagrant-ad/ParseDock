@@ -229,8 +229,11 @@ P0 失败必须修复并复测；NOT RUN 不算 PASS。P1 未通过时记录具�
 完成公共组件或页面迁移后，至少在 `web/` 下运行：
 
 ```powershell
+npm test
 npm exec -- tsc --noEmit
 npm run build
 ```
+
+前端单元测试使用 Vitest（`web/src/**/*.test.ts`）；格式化和导航安全等纯函数优先补充直接单测。
 
 并检查：主要页面无横向溢出；Dialog/AlertDialog 的 Esc、焦点返回正常；DropdownMenu 的键盘操作与焦点返回正常；Select 的空值筛选、Tabs 的 URL 同步、Table 的筛选/分页和现有 API 请求参数均未回归。浏览器验证优先覆盖 1360×850，并补充 1280×800、1920×1080 与 `prefers-reduced-motion` 场景。

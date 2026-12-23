@@ -102,11 +102,10 @@ export function formatMetricValue(value: number | null, unit: MetricUnit): strin
 
 export function formatMetricDelta(delta: number | null, unit: MetricUnit): string {
   if (delta === null || delta === undefined || Number.isNaN(delta)) return "—";
-  const normalized = unit === "RATIO" && Math.abs(delta) <= 1 ? delta * 100 : delta;
   const digits = unit === "RATIO" ? 2 : 3;
-  const sign = normalized > 0 ? "+" : "";
+  const sign = delta > 0 ? "+" : "";
   const suffix = unit === "RATIO" ? " 个百分点" : " 秒";
-  return `${sign}${normalized.toFixed(digits)}${suffix}`;
+  return `${sign}${delta.toFixed(digits)}${suffix}`;
 }
 
 export function formatEvidence(evidence: Record<string, unknown> | null | undefined): string {

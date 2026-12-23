@@ -7,14 +7,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useRouter, useSearchParams } from "../router";
+import { safeNext, useRouter, useSearchParams } from "../router";
 
-function safeNext(raw: string | null): string {
-  if (!raw) return "/tasks";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/tasks";
-  if (raw.startsWith("/login") || raw.startsWith("/register")) return "/tasks";
-  return raw;
-}
+export { safeNext };
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const { login, register } = useAuth();

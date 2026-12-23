@@ -7,6 +7,8 @@ from typing import BinaryIO
 
 import pypdfium2 as pdfium
 import rapidocr
+from PIL import Image
+from rapidocr import RapidOCR
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
     LayoutObjectDetectionOptions,
@@ -54,14 +56,15 @@ def _normalized_bbox(bbox, width: float, height: float) -> list[float]:
 
 
 class DocumentParsingSkills:
-    """D 侧解析能力的第一个可用版本。
+    """D 侧解析能力的当前版本。
 
-    当前实现 probe、数字 PDF/扫描 PDF/图片的 parse_once、assemble、
-    validate 和 assess；表格、图片资产在后续步骤补齐。
+    支持数字 PDF、扫描 PDF、图片、表格/图片/公式资产、OCR 置信度，
+    以及 block 组装、硬校验和基础质量自评。
     """
 
     def __init__(self) -> None:
         self._converters: dict[bool, DocumentConverter] = {}
+        self._rapidocr: RapidOCR | None = None
 
     def _get_converter(self, ocr: bool) -> DocumentConverter:
         if ocr not in self._converters:
@@ -98,6 +101,47 @@ class DocumentParsingSkills:
                 format_options=format_options
             )
         return self._converters[ocr]
+
+    def _get_rapidocr(self) -> RapidOCR:
+        if self._rapidocr is None:
+            self._rapidocr = RapidOCR()
+        return self._rapidocr
+
+    def _page_confidences(self, source: Path, pages: list[int]) -> dict[int, float]:
+        try:
+            with source.open("rb") as stream:
+                head = stream.read(8)
+
+            engine = self._get_rapidocr()
+            scores_by_page: dict[int, float] = {}
+
+            if head.startswith(PNG_MAGIC) or head.startswith(JPEG_MAGIC):
+                with Image.open(source) as image:
+                    result = engine(image.convert("RGB"))
+                scores = getattr(result, "scores", None) or ()
+                if scores:
+                    scores_by_page[1] = sum(float(score) for score in scores) / len(scores)
+                return scores_by_page
+
+            pdf = pdfium.PdfDocument(str(source))
+            try:
+                for page_no in pages:
+                    if page_no < 1 or page_no > len(pdf):
+                        continue
+                    page = pdf[page_no - 1]
+                    image = page.render(scale=2).to_pil()
+                    result = engine(image)
+                    scores = getattr(result, "scores", None) or ()
+                    if scores:
+                        scores_by_page[page_no] = sum(
+                            float(score) for score in scores
+                        ) / len(scores)
+            finally:
+                pdf.close()
+
+            return scores_by_page
+        except Exception:
+            return {}
 
     def probe(self, stream: BinaryIO) -> Detection:
         data = stream.read()
@@ -158,6 +202,7 @@ class DocumentParsingSkills:
             page_range=(min(pages), max(pages)),
         )
         document = result.document
+        page_confidences = self._page_confidences(source, pages) if ocr else {}
 
         parts_by_page: dict[int, dict] = {}
         for page_no in pages:
@@ -228,7 +273,9 @@ class DocumentParsingSkills:
                 heading_level = None
                 if kind == "heading":
                     heading_level = int(getattr(item, "level", 1) or 1)
-                confidence = None if ocr else 1.0
+                confidence = (
+                    page_confidences.get(anchors[0]["page_no"]) if ocr else 1.0
+                )
 
             page_part = parts_by_page[anchors[0]["page_no"]]
             record = {
@@ -506,7 +553,7 @@ class DocumentParsingSkills:
                         "issue_no": len(issues) + 1,
                         "block_no": block_no,
                         "part_no": 1,
-                        "rule_code": "LOW_CONFIDENCE",
+                        "rule_code": "LOW_OCR",
                         "severity": "WARN",
                         "reason": f"块置信度 {value:.2f}，低于 0.80",
                     }

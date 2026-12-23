@@ -183,7 +183,7 @@ def test_assemble_builds_heading_tree(tmp_path):
     quality = skills.assess(document)
     assert quality["warned"] == 1
     assert quality["quality_score"] == 0.8
-    assert quality["issues"][0]["rule_code"] == "LOW_CONFIDENCE"
+    assert quality["issues"][0]["rule_code"] == "LOW_OCR"
 
 
 def test_parse_once_scanned_pdf(tmp_path):
@@ -203,6 +203,7 @@ def test_parse_once_scanned_pdf(tmp_path):
     assert result.parts[0]["items"]
     text = " ".join(item["text"] for item in result.parts[0]["items"])
     assert "ParseDock" in text
+    assert 0 <= result.parts[0]["items"][0]["confidence"] <= 1
 
     document = skills.assemble([result], tmp_path)
     validate_document(document, tmp_path, page_count=1)
@@ -227,6 +228,7 @@ def test_parse_once_ocr_image(tmp_path):
     assert result.parts[0]["items"]
     text = " ".join(item["text"] for item in result.parts[0]["items"])
     assert "ParseDock" in text
+    assert 0 <= result.parts[0]["items"][0]["confidence"] <= 1
 
     document = skills.assemble([result], tmp_path)
     validate_document(document, tmp_path, page_count=1)

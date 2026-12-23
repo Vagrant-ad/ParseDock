@@ -5,12 +5,17 @@ import {
   Content,
   ErrorBlock,
   LoadingBlock,
+  Notice,
   PageIntro,
   RunStatusTag,
   Tag,
 } from "../components/Common";
 import { Dialog } from "../components/Dialog";
 import { useToast } from "../components/Toast";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter } from "../router";
 import type { Diff, FileInfo, Page, Revision, Run, Step } from "../types/api";
 import {
@@ -275,69 +280,70 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
     <Content>
       <PageIntro title="运行追溯" subtitle="按请求查看处理步骤、变更依据和历史快照。" />
 
-      <div className="tools card">
-        <form className="flex" onSubmit={handleLookup}>
-          <input
+      <Card className="flex-row flex-wrap items-center gap-2.5">
+        <form className="flex flex-wrap items-center gap-2.5" onSubmit={handleLookup}>
+          <Input
             aria-label="请求编号"
             placeholder="输入请求编号"
+            className="w-64"
             value={lookupValue}
             onChange={(event) => setLookupValue(event.target.value)}
           />
-          <button type="submit" className="primary">
-            查询
-          </button>
+          <Button type="submit">查询</Button>
         </form>
-        <select
-          aria-label="切换请求"
-          value={requestNo || ""}
-          onChange={(event) => {
-            if (event.target.value) navigate(`/trace/${encodeURIComponent(event.target.value)}`);
+        <Select
+          value={requestNo || "NONE"}
+          onValueChange={(value) => {
+            if (value !== "NONE") navigate(`/trace/${encodeURIComponent(value)}`);
           }}
         >
-          <option value="" disabled>
-            选择可访问的请求
-          </option>
-          {optionRuns.map((item) => (
-            <option key={item.request_no} value={item.request_no}>
-              {item.request_no} · {fileNameFor(item.file_id)}
-            </option>
-          ))}
-        </select>
-      </div>
+          <SelectTrigger aria-label="切换请求" className="w-[310px] max-w-full">
+            <SelectValue placeholder="选择可访问的请求" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="NONE" disabled>
+              选择可访问的请求
+            </SelectItem>
+            {optionRuns.map((item) => (
+              <SelectItem key={item.request_no} value={item.request_no}>
+                {item.request_no} · {fileNameFor(item.file_id)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Card>
 
       {!requestNo && (
-        <div className="card" style={{ marginTop: 18 }}>
+        <Card className="mt-[18px]">
           <p className="empty muted">输入请求编号，或从上方选择可访问的请求，开始查看加工记录。</p>
-        </div>
+        </Card>
       )}
 
       {requestNo && loading && !run && (
-        <div className="card" style={{ marginTop: 18 }}>
+        <Card className="mt-[18px]">
           <LoadingBlock text="正在加载运行追溯…" />
-        </div>
+        </Card>
       )}
 
       {requestNo && error !== null && !loading && (
-        <div className="card" style={{ marginTop: 18 }}>
+        <Card className="mt-[18px]">
           <ErrorBlock error={error} onRetry={reload} />
-          <p className="muted" style={{ marginTop: 12 }}>
-            请核对请求编号，或确认当前账户是否有权访问该请求。
-          </p>
-        </div>
+          <p className="muted mt-3">请核对请求编号，或确认当前账户是否有权访问该请求。</p>
+        </Card>
       )}
 
       {requestNo && run && (
-        <div className="grid" style={{ marginTop: 18 }}>
-          <div className="card">
-            <div className="flex between">
+        <div className="mt-[18px] grid grid-cols-[minmax(0,1.45fr)_minmax(260px,1fr)] items-start gap-5 max-[1140px]:grid-cols-1">
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <h2>加工记录</h2>
               <RunStatusTag status={run.status} />
             </div>
             {run.status === "FAILED" && (
-              <div className="note fail">
+              <Notice tone="fail">
                 <b>终止原因　{run.error_code || "FAILED"}</b>
                 <p>{errorCodeDescription(run.error_code)}</p>
-              </div>
+              </Notice>
             )}
             <hr />
             {steps && steps.items.length > 0 ? (
@@ -347,11 +353,11 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
                   const restoreInfo = stepRestoreDisabled(step);
                   return (
                     <div className="trail" key={`${step.step_no}-${step.attempt}`}>
-                      <div className="flex between">
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
                         <b>
                           {step.step_no}　{step.step_code}
                         </b>
-                        <div className="flex">
+                        <div className="flex flex-wrap items-center gap-2.5">
                           {step.call_kind && <Tag>{CALL_KIND_LABELS[step.call_kind] || step.call_kind}</Tag>}
                           <Tag tone={outcome.tone}>{outcome.label}</Tag>
                         </div>
@@ -372,24 +378,24 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
                           <pre>{formatValue(step.after_value)}</pre>
                         </div>
                       </div>
-                      <div className="flex" style={{ marginTop: 10 }}>
-                        <button
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                        <Button
                           type="button"
-                          className="line"
-                          disabled={replayLoadingStep === step.step_no}
+                          variant="outline"
+                          loading={replayLoadingStep === step.step_no}
                           onClick={() => void openReplay(step)}
                         >
-                          {replayLoadingStep === step.step_no ? "回放中…" : "回放步骤"}
-                        </button>
-                        <button
+                          回放步骤
+                        </Button>
+                        <Button
                           type="button"
-                          className="line"
+                          variant="outline"
                           disabled={restoreInfo.disabled}
                           title={restoreInfo.title}
                           onClick={() => openRestoreStep(step)}
                         >
                           恢复至步骤前
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   );
@@ -403,39 +409,41 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
                 {run.status === "QUEUED" ? "等待调度，暂无加工记录。" : "暂无加工记录。"}
               </p>
             )}
-          </div>
+          </Card>
 
-          <div className="card">
+          <Card>
             <h2>运行信息</h2>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>文档</b>
                 <br />
                 <small>{fileNameFor(run.file_id)}</small>
               </div>
             </div>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>请求号</b>
                 <br />
                 <small>{run.request_no}</small>
               </div>
             </div>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>任务号</b>
                 <br />
                 <small>#{run.task_id}</small>
               </div>
-              <button
+              <Button
                 type="button"
-                className="link"
+                variant="link"
+                size="sm"
+                className="h-auto px-1.5 py-0.5"
                 onClick={() => navigate(`/tasks/${run.task_id}/runs/${encodeURIComponent(run.request_no)}`)}
               >
                 查看任务
-              </button>
+              </Button>
             </div>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>状态</b>
                 <br />
@@ -447,7 +455,7 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
             <h3>历史版本</h3>
             {revisions && revisions.items.length > 0 ? (
               revisions.items.map((revision) => (
-                <div className="entry flex between" key={revision.rev_no}>
+                <div className="entry flex flex-wrap items-center justify-between gap-2.5" key={revision.rev_no}>
                   <div>
                     <b>
                       v{revision.rev_no}
@@ -460,9 +468,11 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
                     </small>
                   </div>
                   <div className="rowActions">
-                    <button
+                    <Button
                       type="button"
-                      className="link"
+                      variant="link"
+                      size="sm"
+                      className="h-auto px-1.5 py-0.5"
                       onClick={() =>
                         navigate(
                           `/tasks/${run.task_id}/runs/${encodeURIComponent(run.request_no)}/revisions/${revision.rev_no}`,
@@ -470,33 +480,35 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
                       }
                     >
                       查看
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="link"
+                      variant="link"
+                      size="sm"
+                      className="h-auto px-1.5 py-0.5"
                       disabled={run.rev_no === null || revision.rev_no === run.rev_no}
                       title={revision.rev_no === run.rev_no ? "与当前版本相同" : undefined}
                       onClick={() => openRestoreRevision(revision)}
                     >
                       恢复
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ))
             ) : (
               <>
                 <p className="muted">无可用快照</p>
-                <button
+                <Button
                   type="button"
-                  className="line"
+                  variant="outline"
                   onClick={() => navigate(`/tasks/${run.task_id}/runs/${encodeURIComponent(run.request_no)}`)}
                 >
                   查看任务
-                </button>
+                </Button>
               </>
             )}
             <small className="muted">无变更或无快照时不可恢复。恢复会重新校验并发布新版本，原件与旧版均保留。</small>
-          </div>
+          </Card>
         </div>
       )}
 
@@ -510,33 +522,33 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
         wide
         footer={
           replayStep ? (
-            <div className="flex">
-              <button
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
                 type="button"
-                className="line"
+                variant="outline"
                 onClick={() => {
                   setReplayDiff(null);
                   setReplayStep(null);
                 }}
               >
                 关闭
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="primary end"
+                className="ml-auto"
                 disabled={stepRestoreDisabled(replayStep).disabled}
                 title={stepRestoreDisabled(replayStep).title}
                 onClick={() => openRestoreStep(replayStep)}
               >
                 恢复至步骤前
-              </button>
+              </Button>
             </div>
           ) : undefined
         }
       >
         {replayDiff && (
           <>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>
                   步骤 {replayDiff.step_no}
@@ -557,7 +569,7 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
                 <pre>{formatValue(replayDiff.replayed)}</pre>
               </div>
             </div>
-            <div className="note info">回放未修改当前结果。</div>
+            <Notice tone="info">回放未修改当前结果。</Notice>
           </>
         )}
       </Dialog>

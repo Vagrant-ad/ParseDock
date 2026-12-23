@@ -1,0 +1,3 @@
+COMMAND: npm exec -- tsc --noEmit
+
+TSC_EXIT=0

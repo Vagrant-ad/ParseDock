@@ -155,50 +155,59 @@ async function refreshCsrf(): Promise<string> {
 async function requestJson<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
   const upperMethod = method.toUpperCase();
   const mutating = upperMethod !== "GET" && upperMethod !== "HEAD";
-  const headers: Record<string, string> = { Accept: "application/json" };
+  let csrfRetried = false;
 
-  if (mutating) {
-    headers["X-CSRF-TOKEN"] = await ensureCsrf();
-  }
-  if (options.idempotencyKey) {
-    headers["Idempotency-Key"] = options.idempotencyKey;
-  }
+  for (;;) {
+    const headers: Record<string, string> = { Accept: "application/json" };
 
-  let body: BodyInit | undefined;
-  if (options.formData) {
-    body = options.formData;
-  } else if (options.body !== undefined) {
-    headers["Content-Type"] = "application/json";
-    body = JSON.stringify(options.body);
-  }
+    if (mutating) {
+      headers["X-CSRF-TOKEN"] = csrfRetried ? await refreshCsrf() : await ensureCsrf();
+    }
+    if (options.idempotencyKey) {
+      headers["Idempotency-Key"] = options.idempotencyKey;
+    }
 
-  let response: Response;
-  try {
-    response = await fetch(buildUrl(path, options.query), {
-      method: upperMethod,
-      credentials: "include",
-      headers,
-      body,
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    throw new ApiError(0, "NETWORK", "无法连接服务，请检查网络或确认后端已启动。", null, true);
-  }
+    let body: BodyInit | undefined;
+    if (options.formData) {
+      body = options.formData;
+    } else if (options.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(options.body);
+    }
 
-  if (response.status === 204) return undefined as T;
+    let response: Response;
+    try {
+      response = await fetch(buildUrl(path, options.query), {
+        method: upperMethod,
+        credentials: "include",
+        headers,
+        body,
+        signal: options.signal,
+      });
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      throw new ApiError(0, "NETWORK", "无法连接服务，请检查网络或确认后端已启动。", null, true);
+    }
 
-  if (!response.ok) {
-    const apiError = await readError(response);
-    notifyAuthEvents(response.status, apiError, options.skipAuthEvent === true);
-    throw apiError;
-  }
+    if (response.status === 204) return undefined as T;
 
-  const contentType = response.headers.get("content-type") || "";
-  if (contentType.includes("application/json")) {
-    return (await response.json()) as T;
+    if (!response.ok) {
+      const apiError = await readError(response);
+      // CSRF 令牌可能随会话轮换失效，刷新后仅重试一次
+      if (mutating && response.status === 403 && apiError.code === "CSRF_INVALID" && !csrfRetried) {
+        csrfRetried = true;
+        continue;
+      }
+      notifyAuthEvents(response.status, apiError, options.skipAuthEvent === true);
+      throw apiError;
+    }
+
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      return (await response.json()) as T;
+    }
+    return (await response.text()) as unknown as T;
   }
-  return (await response.text()) as unknown as T;
 }
 
 async function downloadBlob(

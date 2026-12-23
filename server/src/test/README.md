@@ -81,4 +81,4 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
   1. J-10 真实评测 worker/`evaluate.py` 执行未跑（测试配置关闭 `parsedock.evaluation.enabled`，通过 SQL 将 `eval_run` 置 DONE 并写入 `eval_metric`/`eval_case`）；
   2. 真实 D 侧 Python Agent 端到端未覆盖（`AgentClient` 模拟，候选包由 `CandidateBundleFixture` 构造；D 的 `agent/skills/document.py` 尚未合入 `main`），真实指标与回归报告仍待 D 产物；
   3. 前端 UI 复验未在 JUnit 范围（需前端运行环境）。
-  4. **发现项（待 B/A 确认）**：`GET /v1/runs/{r}/revisions/1/export?part=ir` 返回的 IR 含 `page_count`，而 `contracts/ir.schema.json` 的 `IR` 定义未允许该字段，原始导出直接交给 `validate_ir.py` 会失败；J-08 步骤 3 测试先移除 `page_count` 再验证合规/篡改 IR 的脚本行为，问题已记入执行记录 `D-J08-01`。
+  4. **已关闭发现项（D-J08-01）**：`GET /v1/runs/{r}/revisions/1/export?part=ir` 返回的 IR 含 `page_count`，原 `contracts/ir.schema.json` 的 `IR` 定义未允许该字段；A 确认后由 E 在 PR #13（已并入 `main`）为 `contracts/ir.schema.json`、`contracts/openapi.json`、`contracts/examples.json`、`contracts/index.html` 的 `IR` / `Candidate` 契约补充可选 `page_count`（正整数或 `null`）。J-08 步骤 3 已改为直接校验原始导出 IR（不再移除 `page_count`），2026-12-23 23:27 复跑 44/44 通过。

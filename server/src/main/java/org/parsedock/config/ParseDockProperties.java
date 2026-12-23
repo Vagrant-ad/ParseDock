@@ -26,12 +26,14 @@ public record ParseDockProperties(
         @NotBlank String baseUrl,
         String token,
         @NotNull Duration connectTimeout,
-        @NotNull Duration responseTimeout
+        @NotNull Duration responseTimeout,
+        @NotNull Duration replayTimeout
     ) {
     }
 
     public record Policy(
         @Pattern(regexp = "OFF|LOCAL|EXTERNAL") String modelMode,
+        String modelVer,
         boolean allowExternal
     ) {
     }

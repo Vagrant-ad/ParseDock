@@ -1,3 +1,4 @@
+import { DownloadIcon, PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, describeError, isAbortError } from "../api/client";
 import {
@@ -10,8 +11,13 @@ import {
   Tag,
 } from "../components/Common";
 import { Dialog } from "../components/Dialog";
-import { Icon } from "../components/Icon";
 import { useToast } from "../components/Toast";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter } from "../router";
 import type { FileInfo, Page } from "../types/api";
 import {
@@ -136,10 +142,10 @@ export function DocsPage() {
         <div className="empty muted">
           <p>{archived ? "归档区暂无文档。" : "文档库还没有文档。"}</p>
           {!archived && (
-            <button type="button" className="primary" onClick={() => navigate("/new")}>
-              <Icon name="plus" />
+            <Button type="button" onClick={() => navigate("/new")}>
+              <PlusIcon />
               新建解析
-            </button>
+            </Button>
           )}
         </div>
       );
@@ -149,81 +155,91 @@ export function DocsPage() {
       return (
         <div className="empty muted">
           <p>没有符合筛选条件的文档。</p>
-          <button
+          <Button
             type="button"
-            className="line"
+            variant="outline"
             onClick={() => {
               setQuery("");
               setFormatFilter("");
             }}
           >
             重置筛选
-          </button>
+          </Button>
         </div>
       );
     }
 
     return (
-      <div className="wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>文档名称</th>
-              <th>格式</th>
-              <th>大小</th>
-              <th>定位方式</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>文档名称</TableHead>
+              <TableHead>格式</TableHead>
+              <TableHead>大小</TableHead>
+              <TableHead>定位方式</TableHead>
+              <TableHead>操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filtered.map((file) => {
               const ext = fileExtension(file.file_name);
               return (
-                <tr key={file.file_id}>
-                  <td>
+                <TableRow key={file.file_id}>
+                  <TableCell>
                     <span className="file">
                       <span className={extClass(ext)}>{ext.slice(0, 4)}</span>
                       <b title={file.file_name}>{file.file_name}</b>
                     </span>
-                  </td>
-                  <td>{file.format_code}</td>
-                  <td>{formatBytes(file.size_bytes)}</td>
-                  <td>{formatCategory(file.format_code)}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{file.format_code}</TableCell>
+                  <TableCell>{formatBytes(file.size_bytes)}</TableCell>
+                  <TableCell>{formatCategory(file.format_code)}</TableCell>
+                  <TableCell>
                     <div className="rowActions">
-                      <button type="button" className="link" onClick={() => setDetail(file)}>
+                      <Button type="button" variant="link" size="sm" className="h-auto px-1.5 py-0.5" onClick={() => setDetail(file)}>
                         详情
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
-                        className="link"
-                        disabled={downloadingId === file.file_id}
+                        variant="link"
+                        size="sm"
+                        className="h-auto px-1.5 py-0.5"
+                        loading={downloadingId === file.file_id}
                         onClick={() => void handleDownload(file)}
                       >
-                        {downloadingId === file.file_id ? "下载中…" : "下载原件"}
-                      </button>
+                        下载原件
+                      </Button>
                       {!archived && (
-                        <button type="button" className="link" onClick={() => navigate(`/new?file=${file.file_id}`)}>
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          className="h-auto px-1.5 py-0.5"
+                          onClick={() => navigate(`/new?file=${file.file_id}`)}
+                        >
                           发起解析
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button
                         type="button"
-                        className="link"
+                        variant="link"
+                        size="sm"
+                        className="h-auto px-1.5 py-0.5"
                         onClick={() => {
                           setArchiveError(null);
                           setArchiveTarget(file);
                         }}
                       >
                         {archived ? "恢复" : "归档"}
-                      </button>
+                      </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
         <div className="listFoot">
           <small className="muted">
             当前显示 {filtered.length} 条{hasFilters ? `（已筛选，共 ${data.total} 条）` : `，共 ${data.total} 条`}
@@ -241,44 +257,48 @@ export function DocsPage() {
         subtitle="管理已上传原件，查看预检信息，发起解析或归档。"
         actions={
           !archived ? (
-            <button type="button" className="primary" onClick={() => navigate("/new")}>
-              <Icon name="plus" />
+            <Button type="button" onClick={() => navigate("/new")}>
+              <PlusIcon />
               新建解析
-            </button>
+            </Button>
           ) : undefined
         }
       />
-      <div className="card flat">
-        <nav>
-          <button type="button" className={!archived ? "on" : ""} onClick={() => switchTab(false)}>
-            使用中
-          </button>
-          <button type="button" className={archived ? "on" : ""} onClick={() => switchTab(true)}>
-            已归档
-          </button>
-        </nav>
-        <div className="tools">
-          <input
+      <Card className="gap-0 overflow-hidden p-0">
+        <Tabs value={archived ? "archived" : "active"} onValueChange={(value) => switchTab(value === "archived")} className="gap-0">
+          <TabsList variant="line" className="h-auto w-full justify-start gap-4 border-b border-border bg-transparent px-[18px] pt-1">
+            <TabsTrigger value="active" className="h-auto flex-none px-1 py-3.5">
+              使用中
+            </TabsTrigger>
+            <TabsTrigger value="archived" className="h-auto flex-none px-1 py-3.5">
+              已归档
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="tools border-b-0">
+          <Input
             aria-label="按文件名筛选"
             placeholder="按文件名筛选"
+            className="w-64"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <select
-            aria-label="按格式过滤"
-            value={formatFilter}
-            onChange={(event) => setFormatFilter(event.target.value)}
-          >
-            <option value="">全部格式</option>
-            {formatOptions.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
-          <button
+          <Select value={formatFilter || "ALL"} onValueChange={(value) => setFormatFilter(value === "ALL" ? "" : value)}>
+            <SelectTrigger aria-label="按格式过滤" className="w-[140px]">
+              <SelectValue placeholder="全部格式" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">全部格式</SelectItem>
+              {formatOptions.map((code) => (
+                <SelectItem key={code} value={code}>
+                  {code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
             type="button"
-            className="line"
+            variant="outline"
             disabled={!hasFilters}
             onClick={() => {
               setQuery("");
@@ -286,11 +306,11 @@ export function DocsPage() {
             }}
           >
             重置
-          </button>
+          </Button>
           <small className="end muted">共 {data ? data.total : "—"} 条</small>
         </div>
         {renderTable()}
-      </div>
+      </Card>
 
       <Dialog
         open={detail !== null}
@@ -298,15 +318,15 @@ export function DocsPage() {
         onClose={() => setDetail(null)}
         footer={
           detail ? (
-            <div className="flex">
-              <button type="button" className="line" onClick={() => void handleDownload(detail)}>
-                <Icon name="download" />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button type="button" variant="outline" onClick={() => void handleDownload(detail)}>
+                <DownloadIcon />
                 下载原件
-              </button>
+              </Button>
               {!archived && (
-                <button
+                <Button
                   type="button"
-                  className="primary end"
+                  className="ml-auto"
                   onClick={() => {
                     const targetId = detail.file_id;
                     setDetail(null);
@@ -314,7 +334,7 @@ export function DocsPage() {
                   }}
                 >
                   发起解析
-                </button>
+                </Button>
               )}
             </div>
           ) : undefined
@@ -322,28 +342,28 @@ export function DocsPage() {
       >
         {detail && (
           <>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>文件名</b>
                 <br />
                 <small>{detail.file_name}</small>
               </div>
             </div>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>格式</b>
                 <br />
                 <small>{detail.format_code}</small>
               </div>
             </div>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>大小</b>
                 <br />
                 <small>{formatBytes(detail.size_bytes)}</small>
               </div>
             </div>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>推荐解析路线</b>
                 <br />
@@ -351,7 +371,7 @@ export function DocsPage() {
               </div>
               <Tag tone="info">{detail.route_code}</Tag>
             </div>
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>定位方式</b>
                 <br />

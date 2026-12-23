@@ -36,6 +36,7 @@ public class HttpAgentClient implements AgentClient {
     private static final int ERROR_BODY_LIMIT = 64 * 1024;
 
     private final RestClient restClient;
+    private final RestClient replayRestClient;
     private final ObjectMapper objectMapper;
 
     public HttpAgentClient(
@@ -51,8 +52,14 @@ public class HttpAgentClient implements AgentClient {
             new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(properties.responseTimeout());
 
+        HttpClient replayHttpClient = HttpClient.newBuilder()
+            .connectTimeout(properties.connectTimeout())
+            .build();
+        JdkClientHttpRequestFactory replayRequestFactory =
+            new JdkClientHttpRequestFactory(replayHttpClient);
+        replayRequestFactory.setReadTimeout(properties.replayTimeout());
+
         RestClient.Builder builder = restClientBuilder
-            .requestFactory(requestFactory)
             .baseUrl(properties.baseUrl())
             .messageConverters(converters -> converters.add(
                 0,
@@ -66,7 +73,12 @@ public class HttpAgentClient implements AgentClient {
             );
         }
 
-        this.restClient = builder.build();
+        this.restClient = builder
+            .requestFactory(requestFactory)
+            .build();
+        this.replayRestClient = builder
+            .requestFactory(replayRequestFactory)
+            .build();
         this.objectMapper = objectMapper;
     }
 
@@ -79,7 +91,8 @@ public class HttpAgentClient implements AgentClient {
                 .toBodilessEntity();
             return true;
         } catch (RestClientResponseException ex) {
-            return true;
+            int status = ex.getStatusCode().value();
+            return status != 401 && status != 403;
         } catch (ResourceAccessException ex) {
             return false;
         } catch (RuntimeException ex) {
@@ -268,7 +281,7 @@ public class HttpAgentClient implements AgentClient {
         body.add("rule_ver", ruleVer);
 
         try {
-            ReplayDiff result = restClient.post()
+            ReplayDiff result = replayRestClient.post()
                 .uri("/internal/v1/replay")
                 .contentType(MediaType.MULTIPART_FORM_DATA)
                 .body(body)

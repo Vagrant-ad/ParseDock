@@ -2,6 +2,11 @@ server:
   port: ${SERVER_PORT:8080}
 
 spring:
+  task:
+    scheduling:
+      pool:
+        size: 2
+
   datasource:
     url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/parsedock}
     username: ${MYSQL_USER}
@@ -37,8 +42,10 @@ parsedock:
     token: ${AGENT_TOKEN:}
     connect-timeout: ${AGENT_CONNECT_TIMEOUT:3s}
     response-timeout: ${AGENT_RESPONSE_TIMEOUT:30s}
+    replay-timeout: ${AGENT_REPLAY_TIMEOUT:180s}
   policy:
     model-mode: ${MODEL_MODE:OFF}
+    model-ver: ${MODEL_VER:}
     allow-external: ${ALLOW_EXTERNAL:false}
   bootstrap:
     enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
@@ -52,3 +59,27 @@ parsedock:
     max-jobs-per-tick: ${WORKER_MAX_JOBS_PER_TICK:2}
     max-bundle-bytes: ${MAX_BUNDLE_BYTES:536870912}
     template-ver: ${TEMPLATE_VER:1}
+  publish:
+    enabled: ${PUBLISH_ENABLED:true}
+    fixed-delay-ms: ${PUBLISH_FIXED_DELAY_MS:2000}
+    lease-duration-ms: ${PUBLISH_LEASE_DURATION_MS:120000}
+    max-jobs-per-tick: ${PUBLISH_MAX_JOBS_PER_TICK:1}
+    max-zip-entries: ${PUBLISH_MAX_ZIP_ENTRIES:10000}
+    max-entry-bytes: ${PUBLISH_MAX_ENTRY_BYTES:268435456}
+    max-expanded-bytes: ${PUBLISH_MAX_EXPANDED_BYTES:1073741824}
+    max-json-bytes: ${PUBLISH_MAX_JSON_BYTES:33554432}
+    max-total-json-bytes: ${PUBLISH_MAX_TOTAL_JSON_BYTES:134217728}
+    max-compression-ratio: ${PUBLISH_MAX_COMPRESSION_RATIO:200}
+  evaluation:
+    enabled: ${EVALUATION_ENABLED:true}
+    root: ${EVALUATION_ROOT:./evaluation}
+    python: ${EVALUATION_PYTHON:python}
+    metric-versions: ${EVALUATION_METRIC_VERSIONS:1}
+    script-versions: ${EVALUATION_SCRIPT_VERSIONS:1}
+    parser-versions: ${EVALUATION_PARSER_VERSIONS:${PARSER_VER:1}}
+    fixed-delay-ms: ${EVALUATION_FIXED_DELAY_MS:2000}
+    poll-delay-ms: ${EVALUATION_POLL_DELAY_MS:1000}
+    lease-duration-ms: ${EVALUATION_LEASE_DURATION_MS:1800000}
+    job-timeout-ms: ${EVALUATION_JOB_TIMEOUT_MS:600000}
+    script-timeout-ms: ${EVALUATION_SCRIPT_TIMEOUT_MS:120000}
+    max-runs-per-tick: ${EVALUATION_MAX_RUNS_PER_TICK:1}

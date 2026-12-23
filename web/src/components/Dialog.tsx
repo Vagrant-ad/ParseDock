@@ -1,5 +1,16 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { Icon } from "./Icon";
+import { XIcon } from "lucide-react";
+import type { ReactNode, RefObject } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog as DialogRoot,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface DialogProps {
   open: boolean;
@@ -8,46 +19,42 @@ interface DialogProps {
   children: ReactNode;
   wide?: boolean;
   footer?: ReactNode;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
-export function Dialog({ open, title, onClose, children, wide = false, footer }: DialogProps) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
+export function Dialog({ open, title, onClose, children, wide = false, footer, returnFocusRef }: DialogProps) {
   return (
-    <dialog
-      ref={ref}
-      className={wide ? "wide" : undefined}
-      aria-label={title}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClose={() => {
-        if (open) onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+    <DialogRoot
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
     >
-      {open && (
-        <div className="dialogInner">
-          <div className="flex between dialogHead">
-            <h2>{title}</h2>
-            <button type="button" onClick={onClose} aria-label="关闭">
-              <Icon name="close" />
-            </button>
-          </div>
-          <div className="dialogBody">{children}</div>
-          {footer && <div className="dialogFoot">{footer}</div>}
-        </div>
-      )}
-    </dialog>
+      <DialogContent
+        showCloseButton={false}
+        className={cn(
+          "max-w-[min(500px,94vw)] gap-4 rounded-lg p-[22px] sm:max-w-[min(500px,94vw)]",
+          wide && "max-w-[min(820px,94vw)] sm:max-w-[min(820px,94vw)]",
+        )}
+        onCloseAutoFocus={(event) => {
+          if (returnFocusRef?.current) {
+            event.preventDefault();
+            returnFocusRef.current.focus();
+          }
+        }}
+      >
+        <DialogHeader className="flex-row items-center justify-between gap-3 text-left">
+          <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="关闭">
+              <XIcon />
+            </Button>
+          </DialogClose>
+        </DialogHeader>
+        <DialogDescription className="sr-only">{title}</DialogDescription>
+        <div className="min-w-0">{children}</div>
+        {footer && <DialogFooter>{footer}</DialogFooter>}
+      </DialogContent>
+    </DialogRoot>
   );
 }

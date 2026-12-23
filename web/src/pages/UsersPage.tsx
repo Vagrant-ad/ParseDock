@@ -11,6 +11,11 @@ import {
 } from "../components/Common";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../auth/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Account } from "../types/api";
 import { ROLE_LABELS } from "../utils/format";
 
@@ -141,9 +146,9 @@ export function UsersPage() {
         return (
           <div className="empty muted">
             <p>没有符合筛选条件的账户。</p>
-            <button type="button" className="line" onClick={resetFilters}>
+            <Button type="button" variant="outline" onClick={resetFilters}>
               重置筛选
-            </button>
+            </Button>
           </div>
         );
       }
@@ -151,56 +156,58 @@ export function UsersPage() {
     }
 
     return (
-      <div className="wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>账户</th>
-              <th>角色</th>
-              <th>状态</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>账户</TableHead>
+              <TableHead>角色</TableHead>
+              <TableHead>状态</TableHead>
+              <TableHead>操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {view.items.map((account) => {
               const isSelf = currentUser?.user_id === account.user_id;
               return (
-                <tr key={account.user_id}>
-                  <td>
+                <TableRow key={account.user_id}>
+                  <TableCell>
                     <span className="file">
                       <span className="userBadge" aria-hidden="true">
                         {account.username.slice(0, 1).toUpperCase()}
                       </span>
                       <b>{account.username}</b>
                     </span>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <Tag tone={account.role === "ADMIN" ? "info" : ""}>{ROLE_LABELS[account.role]}</Tag>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <Tag tone={account.enabled ? "ok" : "warn"}>{account.enabled ? "启用" : "停用"}</Tag>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {isSelf ? (
                       <small className="muted">当前账户</small>
                     ) : (
-                      <button
+                      <Button
                         type="button"
-                        className="link"
+                        variant="link"
+                        size="sm"
+                        className="h-auto px-1.5 py-0.5"
                         onClick={() => {
                           setActionError(null);
                           setTarget(account);
                         }}
                       >
                         {account.enabled ? "停用" : "启用"}
-                      </button>
+                      </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
         <div className="listFoot">
           <small className="muted">
             {view.filtered
@@ -218,33 +225,38 @@ export function UsersPage() {
   return (
     <Content>
       <PageIntro title="用户管理" subtitle="按账户、角色与启用状态管理账户；停用后会话立即失效。" />
-      <div className="card flat">
+      <Card className="gap-0 overflow-hidden p-0">
         <div className="tools">
-          <input
+          <Input
             aria-label="按账户或角色筛选"
             placeholder="按账户或角色筛选"
+            className="w-64"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <select
-            aria-label="按启用状态筛选"
-            value={statusFilter}
-            onChange={(event) => {
-              setStatusFilter(event.target.value);
+          <Select
+            value={statusFilter || "ALL"}
+            onValueChange={(value) => {
+              setStatusFilter(value === "ALL" ? "" : value);
               setPage(1);
             }}
           >
-            <option value="">全部状态</option>
-            <option value="enabled">启用</option>
-            <option value="disabled">停用</option>
-          </select>
-          <button type="button" className="line" disabled={!hasFilters} onClick={resetFilters}>
+            <SelectTrigger aria-label="按启用状态筛选" className="w-[140px]">
+              <SelectValue placeholder="全部状态" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">全部状态</SelectItem>
+              <SelectItem value="enabled">启用</SelectItem>
+              <SelectItem value="disabled">停用</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button type="button" variant="outline" disabled={!hasFilters} onClick={resetFilters}>
             重置
-          </button>
+          </Button>
           <small className="end muted">共 {view ? view.total : "—"} 个账户</small>
         </div>
         {renderTable()}
-      </div>
+      </Card>
 
       <ConfirmDialog
         open={target !== null}

@@ -15,3 +15,4 @@ models/
 *.local
 .DS_Store
 Thumbs.db
+*.iml

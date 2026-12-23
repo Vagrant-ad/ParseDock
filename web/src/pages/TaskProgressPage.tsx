@@ -4,9 +4,13 @@ import {
   Content,
   ErrorBlock,
   LoadingBlock,
+  Notice,
   PageIntro,
   RunStatusTag,
 } from "../components/Common";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { useRouter } from "../router";
 import type { FileInfo, Run, RunStatus } from "../types/api";
 import { errorCodeDescription, formatBytes } from "../utils/format";
@@ -101,9 +105,9 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
     return (
       <Content>
         <PageIntro title={requestNo} subtitle={`任务 #${taskId}`} />
-        <div className="card">
+        <Card>
           <LoadingBlock text="正在加载运行信息…" />
-        </div>
+        </Card>
       </Content>
     );
   }
@@ -112,14 +116,14 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
     return (
       <Content>
         <PageIntro title={requestNo} subtitle={`任务 #${taskId}`} />
-        <div className="card">
+        <Card>
           <ErrorBlock error={error} onRetry={reload} />
-          <div className="flex" style={{ marginTop: 16 }}>
-            <button type="button" className="line" onClick={() => navigate("/tasks")}>
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+            <Button type="button" variant="outline" onClick={() => navigate("/tasks")}>
               返回任务列表
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       </Content>
     );
   }
@@ -140,56 +144,61 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
         }
         actions={<RunStatusTag status={run.status} />}
       />
-      <div className="card">
+      <Card>
         <h2>{stageText(run)}</h2>
         {failed ? (
-          <div className="note fail">
+          <Notice tone="fail">
             <b>{run.error_code || "FAILED"}</b>
             <p>{errorCodeDescription(run.error_code)}</p>
-          </div>
+          </Notice>
         ) : (
           <>
-            <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={run.progress}>
-              <div style={{ width: `${Math.max(0, Math.min(100, run.progress))}%` }} />
-            </div>
+            <Progress
+              value={Math.max(0, Math.min(100, run.progress))}
+              className="my-3.5 h-[7px]"
+              aria-label="解析进度"
+            />
             <p>
               {run.progress}%　<span className="muted">任务 #{run.task_id}</span>
             </p>
           </>
         )}
         {run.status === "WARNED" && (
-          <div className="note warn">结果已发布并带有质量预警，请前往原文对照查看质量报告与预警内容。</div>
+          <Notice tone="warn">结果已发布并带有质量预警，请前往原文对照查看质量报告与预警内容。</Notice>
         )}
         {active && (
           <p className="muted" role="status">
             运行状态每 2 秒自动刷新，结束后停止轮询。
           </p>
         )}
-        <div className="flex" style={{ marginTop: 16 }}>
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
           {success && (
-            <button
+            <Button
               type="button"
-              className="primary"
               onClick={() =>
                 navigate(`/tasks/${run.task_id}/runs/${encodeURIComponent(run.request_no)}/revisions/${run.rev_no}`)
               }
             >
               查看结果
-            </button>
+            </Button>
           )}
           {failed && (
-            <button type="button" className="primary" onClick={() => navigate("/new")}>
+            <Button type="button" onClick={() => navigate("/new")}>
               重新选择文件
-            </button>
+            </Button>
           )}
-          <button type="button" className="line" onClick={() => navigate(`/trace/${encodeURIComponent(run.request_no)}`)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate(`/trace/${encodeURIComponent(run.request_no)}`)}
+          >
             加工记录
-          </button>
-          <button type="button" className="line" onClick={() => navigate("/tasks")}>
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate("/tasks")}>
             返回任务列表
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
     </Content>
   );
 }

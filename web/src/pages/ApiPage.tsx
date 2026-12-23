@@ -6,9 +6,14 @@ import {
   MANIFEST_EXAMPLE,
   TABLE_HANDOFF_EXAMPLE,
 } from "../api/examples";
-import { Content, InlineError, PageIntro, Tag } from "../components/Common";
+import { Content, InlineError, Notice, PageIntro, Tag } from "../components/Common";
 import { Dialog } from "../components/Dialog";
 import { useToast } from "../components/Toast";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter, useSearchParams } from "../router";
 import type { Handoff } from "../types/api";
 import { copyText, formatJson } from "../utils/format";
@@ -179,23 +184,28 @@ export function ApiPage() {
         title="接口集成"
         subtitle="parser.document　/　HTTP v1　/　IR 1.0"
         actions={
-          <button type="button" className="line" onClick={() => void openManifest()}>
+          <Button type="button" variant="outline" onClick={() => void openManifest()}>
             服务清单
-          </button>
+          </Button>
         }
       />
-      <div className="card flat">
-        <nav>
-          {TABS.map((item, index) => (
-            <button key={item.key} type="button" className={index === tabIndex ? "on" : ""} onClick={() => setTab(index)}>
-              {item.label}
-            </button>
-          ))}
-        </nav>
-        <div className="pad">
-          <div className="flex between">
+      <Card className="gap-0 overflow-hidden p-0">
+        <Tabs value={tab.key} onValueChange={(value) => {
+          const nextIndex = TABS.findIndex((item) => item.key === value);
+          if (nextIndex >= 0) setTab(nextIndex);
+        }} className="gap-0">
+          <TabsList variant="line" className="h-auto w-full justify-start gap-4 border-b border-border bg-transparent px-[18px] pt-1">
+            {TABS.map((item) => (
+              <TabsTrigger key={item.key} value={item.key} className="h-auto flex-none px-1 py-3.5">
+                {item.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <div className="p-[18px]">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <h2>
-              <span className="blue">POST</span>　{tab.path}
+              <span className="font-semibold text-primary">POST</span>　{tab.path}
             </h2>
             {isParse && <Tag tone="info">异步解析</Tag>}
           </div>
@@ -208,114 +218,130 @@ export function ApiPage() {
           {!isParse && (
             <>
               <div className="handoffForm">
-                <label>
+                <Label className="m-0 min-w-[130px] flex-1 flex-col items-stretch gap-1.5 text-xs font-normal text-muted-foreground">
                   请求编号
-                  <input
+                  <Input
                     placeholder="REQ-0001"
                     value={requestNoInput}
                     onChange={(event) => setRequestNoInput(event.target.value)}
                     disabled={callPending}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label className="m-0 min-w-[130px] flex-1 flex-col items-stretch gap-1.5 text-xs font-normal text-muted-foreground">
                   版本号
-                  <input
+                  <Input
                     inputMode="numeric"
                     placeholder="1"
                     value={revInput}
                     onChange={(event) => setRevInput(event.target.value)}
                     disabled={callPending}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label className="m-0 min-w-[130px] flex-1 flex-col items-stretch gap-1.5 text-xs font-normal text-muted-foreground">
                   块号
-                  <input
+                  <Input
                     inputMode="numeric"
                     placeholder={tabIndex === 1 ? "3" : "2"}
                     value={blockInput}
                     onChange={(event) => setBlockInput(event.target.value)}
                     disabled={callPending}
                   />
-                </label>
-                <button type="button" className="primary" disabled={callPending} onClick={() => void handleCall()}>
-                  {callPending ? "调用中…" : "调用接口"}
-                </button>
+                </Label>
+                <Button type="button" loading={callPending} onClick={() => void handleCall()}>
+                  调用接口
+                </Button>
               </div>
               {formError && (
-                <div className="note fail" role="alert">
+                <Notice tone="fail" role="alert" className="my-3">
                   {formError}
-                </div>
+                </Notice>
               )}
               {callError !== null && <InlineError error={callError} />}
               {callResult && (
-                <div className="note ok flex between">
-                  <span>
-                    已返回 {callResult.asset_type} 资产 · {callResult.path} · 置信度{" "}
-                    {Math.round(callResult.confidence * 100)}%
-                  </span>
-                  <button
-                    type="button"
-                    className="link"
-                    disabled={lookupPending}
-                    onClick={() =>
-                      void handleViewResult(callResult.request_no, {
-                        assets: true,
-                        blockNo: callResult.block_no,
-                      })
-                    }
-                  >
-                    查看对应资产
-                  </button>
-                </div>
+                <Notice tone="ok" className="my-3">
+                  <div className="flex w-full items-center justify-between gap-3">
+                    <span>
+                      已返回 {callResult.asset_type} 资产 · {callResult.path} · 置信度{" "}
+                      {Math.round(callResult.confidence * 100)}%
+                    </span>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto shrink-0 px-1.5 py-0.5"
+                      disabled={lookupPending}
+                      onClick={() =>
+                        void handleViewResult(callResult.request_no, {
+                          assets: true,
+                          blockNo: callResult.block_no,
+                        })
+                      }
+                    >
+                      查看对应资产
+                    </Button>
+                  </div>
+                </Notice>
               )}
             </>
           )}
 
-          <div className="grid">
+          <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(260px,1fr)] items-start gap-5 max-[1140px]:grid-cols-1">
             <div>
-              <div className="flex between">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <b>请求</b>
-                <button type="button" className="link" onClick={() => void copy(requestText, "请求")}>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto px-1.5 py-0.5"
+                  onClick={() => void copy(requestText, "请求")}
+                >
                   复制请求
-                </button>
+                </Button>
               </div>
               <pre>{requestText}</pre>
               {isParse && (
                 <>
                   <p className="muted">GET /v1/runs/&lt;request_no&gt;</p>
-                  <div className="flex">
-                    <input
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Input
                       aria-label="按请求号查看结果"
                       placeholder="输入请求号查看结果"
+                      className="min-w-[200px] flex-1"
                       value={lookupRequestNo}
                       onChange={(event) => setLookupRequestNo(event.target.value)}
                     />
-                    <button
+                    <Button
                       type="button"
-                      className="primary"
-                      disabled={lookupPending}
+                      loading={lookupPending}
                       onClick={() => void handleViewResult(lookupRequestNo)}
                     >
-                      {lookupPending ? "查询中…" : "查看对应结果"}
-                    </button>
+                      查看对应结果
+                    </Button>
                   </div>
                 </>
               )}
             </div>
             <div>
-              <div className="flex between">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <b>
                   响应 · {callResult && !isParse ? "实时" : isParse ? "契约示例 202" : "契约示例 200"}
                 </b>
-                <button type="button" className="link" onClick={() => void copy(responseText, "响应")}>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto px-1.5 py-0.5"
+                  onClick={() => void copy(responseText, "响应")}
+                >
                   复制响应
-                </button>
+                </Button>
               </div>
               <pre>{responseText}</pre>
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       <Dialog
         open={manifestOpen}
@@ -323,36 +349,38 @@ export function ApiPage() {
         onClose={() => setManifestOpen(false)}
         wide
         footer={
-          <div className="flex">
-            <button type="button" className="line" onClick={() => setManifestOpen(false)}>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button type="button" variant="outline" onClick={() => setManifestOpen(false)}>
               关闭
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="primary end"
+              className="ml-auto"
               disabled={!manifest}
               onClick={() => manifest && void copy(formatJson(manifest), "清单")}
             >
               复制清单
-            </button>
+            </Button>
           </div>
         }
       >
         {manifestLoading && <p className="muted">正在加载服务清单…</p>}
         {manifestError !== null && !manifestLoading && (
-          <div className="note fail">
+          <Notice tone="fail" className="my-3">
             <p>{describeError(manifestError)}</p>
-            <button
+            <Button
               type="button"
-              className="line"
+              variant="outline"
+              size="sm"
+              className="mt-2 bg-background"
               onClick={() => {
                 setManifest(null);
                 void openManifest();
               }}
             >
               重新加载
-            </button>
-          </div>
+            </Button>
+          </Notice>
         )}
         {manifest && <pre>{formatJson(manifest)}</pre>}
       </Dialog>

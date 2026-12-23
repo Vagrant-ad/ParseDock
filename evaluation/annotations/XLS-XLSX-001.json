@@ -1,0 +1,21 @@
+{
+  "case_code": "XLS-XLSX-001",
+  "format": "xlsx",
+  "route": "NATIVE",
+  "pages": null,
+  "expected_blocks": [
+    {
+      "type": "table",
+      "heading_level": null,
+      "text": "[[asset:1]]",
+      "parent": null
+    },
+    {
+      "type": "table",
+      "heading_level": null,
+      "text": "[[asset:2]]",
+      "parent": null
+    }
+  ],
+  "low_quality_pages": []
+}

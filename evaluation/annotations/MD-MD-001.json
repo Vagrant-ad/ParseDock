@@ -1,0 +1,81 @@
+{
+  "case_code": "MD-MD-001",
+  "format": "md",
+  "route": "NATIVE",
+  "pages": null,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "ParseDock 评测说明",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "本文件用于说明评测脚本的基本用法。评测前需要准备样本清单与人工标注。",
+      "parent": 1
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "一、准备数据",
+      "parent": 1
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "样本清单：evaluation/cases/cases.json",
+      "parent": 3
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "人工标注：evaluation/annotations/<case_code>.json",
+      "parent": 3
+    },
+    {
+      "type": "list",
+      "heading_level": null,
+      "text": "运行结果：evaluation/results/<case_code>.json",
+      "parent": 3
+    },
+    {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "1.1 字段约定",
+      "parent": 3
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "人工标注中 expected_blocks 按阅读顺序排列。",
+      "parent": 7
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "二、运行命令",
+      "parent": 1
+    },
+    {
+      "type": "code",
+      "heading_level": null,
+      "text": "from evaluation.scripts import evaluate\n\ndef run():\n    return \"demo\"",
+      "parent": 9
+    },
+    {
+      "type": "heading",
+      "heading_level": 2,
+      "text": "三、注意事项",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "评测结果以 PASS、FAIL、ERROR 三种判定统计。",
+      "parent": 11
+    }
+  ],
+  "low_quality_pages": []
+}

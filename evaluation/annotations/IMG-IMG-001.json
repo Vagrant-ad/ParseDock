@@ -1,0 +1,45 @@
+{
+  "case_code": "IMG-IMG-001",
+  "format": "image",
+  "route": "OCR",
+  "pages": 1,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "图书馆开放时间通知",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "各位同学：根据学校安排，本周起主馆开放时间调整为每日七点三十分至二十二点。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "阅览室中午不闭馆，周末开放时间与工作日一致。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "请自觉保持安静，离开时带走个人物品。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "图书馆",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "2026年12月",
+      "parent": 1
+    }
+  ],
+  "low_quality_pages": []
+}

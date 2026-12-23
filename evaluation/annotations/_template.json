@@ -1,0 +1,40 @@
+{
+  "_说明": "人工标注模板（E 向 D 提供）。复制为 evaluation/annotations/<case_code>.json 后填写，文件名与 case_code 一致。填写规则见 evaluation/metrics.md 第 1.1 节：expected_blocks 按阅读顺序排列；parent 为父标题在 expected_blocks 中的 1 起下标（根为 null）；图片/表格/公式块文本写 [[asset:N]]，N 为该参考块在 expected_blocks 中的 1 起下标；low_quality_pages 为人工判定低质量页码，可空。本文件以 _ 开头，不参与评测。",
+  "case_code": "PDF-DIG-001",
+  "format": "pdf_digital",
+  "route": "TEXT",
+  "pages": 4,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "（替换为一级标题原文）",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "（替换为正文段落原文）",
+      "parent": 1
+    },
+    {
+      "type": "table",
+      "heading_level": null,
+      "text": "[[asset:3]]",
+      "parent": 1
+    },
+    {
+      "type": "image",
+      "heading_level": null,
+      "text": "[[asset:4]]",
+      "parent": 1
+    },
+    {
+      "type": "formula",
+      "heading_level": null,
+      "text": "[[asset:5]]",
+      "parent": 1
+    }
+  ],
+  "low_quality_pages": []
+}

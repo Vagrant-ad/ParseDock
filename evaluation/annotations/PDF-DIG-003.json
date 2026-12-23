@@ -1,0 +1,27 @@
+{
+  "case_code": "PDF-DIG-003",
+  "format": "pdf_digital",
+  "route": "TEXT",
+  "pages": 2,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "设备巡检明细表（跨页）",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "下表列出本次巡检的全部设备记录，表格较长并跨越到下一页，第二页表头为续表。",
+      "parent": 1
+    },
+    {
+      "type": "table",
+      "heading_level": null,
+      "text": "[[asset:3]]",
+      "parent": 1
+    }
+  ],
+  "low_quality_pages": []
+}

@@ -1,0 +1,81 @@
+{
+  "case_code": "PDF-SCAN-001",
+  "format": "pdf_scan",
+  "route": "OCR",
+  "pages": 3,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "实训室设备巡检记录",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "第一页：本页记录第一实训楼三层机房的设备总体情况。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "共检查终端设备一百二十台，网络交换机十二台，投影设备六台。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "所有设备均已编号登记，现场环境整洁，供电与照明正常。",
+      "parent": 1
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "设备巡检明细表（第二页）",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "下表为本次巡检的部分设备明细。",
+      "parent": 5
+    },
+    {
+      "type": "table",
+      "heading_level": null,
+      "text": "[[asset:7]]",
+      "parent": 5
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "第三页：处理建议与结论",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "三号机房有五台终端无法开机，初步判断为电源模块故障，已登记报修。",
+      "parent": 8
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "四号机房投影仪亮度偏低，建议联系维修人员更换灯泡。",
+      "parent": 8
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "其余设备运行正常，网络连通性测试全部通过。",
+      "parent": 8
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "每次巡检后及时更新设备台账，保留记录备查。",
+      "parent": 8
+    }
+  ],
+  "low_quality_pages": []
+}

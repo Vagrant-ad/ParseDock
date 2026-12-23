@@ -1,0 +1,553 @@
+{
+  "dataset_ver": "0.1.0",
+  "status": "ready",
+  "updated_at": "2026-12-22",
+  "note": "19 个样本均为自造合成样本（无版权/隐私问题），由 evaluation/cases/generate_dataset.py 可复现生成，落盘于 evaluation/datasets/；DOC-DOC-001.doc 由 Word 另存为 Word 97-2003 格式。expected_blocks 等人工标注写入 evaluation/annotations/<case_code>.json",
+  "cases": [
+    {
+      "case_code": "PDF-DIG-001",
+      "title": "数字版 PDF 单栏报告（标题/列表/正文）",
+      "format": "pdf_digital",
+      "extension": ".pdf",
+      "route": "TEXT",
+      "priority": "P0",
+      "pages": 4,
+      "features": [
+        "数字文本层",
+        "多级标题",
+        "列表",
+        "页眉页脚"
+      ],
+      "expected": "文本层直抽，标题树与阅读顺序正确，页眉页脚剔除",
+      "metrics": [
+        "DIGIT_ACC",
+        "READING_ORDER",
+        "HEADING_TREE",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "heading_tree"
+      ],
+      "source": "evaluation/datasets/PDF-DIG-001.pdf",
+      "sha256": "2f1322e5dbac31d4c8ef6eb8c1a61a6fae50d6fb7165ad9f26ccd8c7d132ce0d",
+      "status": "ready"
+    },
+    {
+      "case_code": "PDF-DIG-002",
+      "title": "数字版 PDF 双栏图文混排",
+      "format": "pdf_digital",
+      "extension": ".pdf",
+      "route": "TEXT",
+      "priority": "P0",
+      "pages": 5,
+      "features": [
+        "双栏",
+        "图文混排",
+        "图片资产",
+        "多栏阅读顺序"
+      ],
+      "expected": "按栏正确排序，图片外置并在正文占位回链",
+      "metrics": [
+        "DIGIT_ACC",
+        "READING_ORDER",
+        "HEADING_TREE",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE",
+        "ASSET_IMAGE",
+        "ASSET_LINK"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "heading_tree",
+        "assets"
+      ],
+      "source": "evaluation/datasets/PDF-DIG-002.pdf",
+      "sha256": "5236a9d4c67e961d1b82b060051ab44c2c56c7acb91899a6f03bc873a42eb65e",
+      "status": "ready"
+    },
+    {
+      "case_code": "PDF-DIG-003",
+      "title": "数字版 PDF 跨页表格",
+      "format": "pdf_digital",
+      "extension": ".pdf",
+      "route": "TEXT",
+      "priority": "P0",
+      "pages": 2,
+      "features": [
+        "跨页表格",
+        "多锚点片段",
+        "单份资产"
+      ],
+      "expected": "跨页表保留多段锚点 part_no 连续，仅一份资产，占位回链正确",
+      "metrics": [
+        "DIGIT_ACC",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE",
+        "ASSET_TABLE",
+        "ASSET_LINK"
+      ],
+      "annotation": [
+        "text",
+        "assets",
+        "anchors"
+      ],
+      "source": "evaluation/datasets/PDF-DIG-003.pdf",
+      "sha256": "d9887a6ae65b808f0c9430b13fd6e551fa36c584a4027ab426aa55ecb550c525",
+      "status": "ready"
+    },
+    {
+      "case_code": "PDF-DIG-100",
+      "title": "百页数字版 PDF 性能件",
+      "format": "pdf_digital",
+      "extension": ".pdf",
+      "route": "TEXT",
+      "priority": "P0",
+      "pages": 100,
+      "features": [
+        "100 页",
+        "性能基准",
+        "冷/热启动分别记录"
+      ],
+      "expected": "受理到可读结果 ≤180 秒（含排队、重试、发布），记录峰值内存",
+      "metrics": [
+        "TIME_100P",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE"
+      ],
+      "annotation": [
+        "text",
+        "pages"
+      ],
+      "source": "evaluation/datasets/PDF-DIG-100.pdf",
+      "sha256": "8062e22396fc241e97b30b707bd5bf9860a3f79b04d6a77af70d7f16cc96cb29",
+      "status": "ready"
+    },
+    {
+      "case_code": "PDF-SCAN-001",
+      "title": "清晰扫描版 PDF（含表格）",
+      "format": "pdf_scan",
+      "extension": ".pdf",
+      "route": "OCR",
+      "priority": "P0",
+      "pages": 3,
+      "features": [
+        "纯图像页",
+        "本地 OCR",
+        "表格"
+      ],
+      "expected": "走 OCR 路线，CER ≤5%，表格资产回链",
+      "metrics": [
+        "CER_OCR",
+        "READING_ORDER",
+        "ANCHOR_COMPLETE",
+        "ASSET_TABLE",
+        "ASSET_LINK"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "assets"
+      ],
+      "source": "evaluation/datasets/PDF-SCAN-001.pdf",
+      "sha256": "5c2f86556ec1a10491739c01e88aa935df8e371924ce84da0b554799353dbbd0",
+      "status": "ready"
+    },
+    {
+      "case_code": "PDF-SCAN-002",
+      "title": "低清倾斜扫描页（低质量预警）",
+      "format": "pdf_scan",
+      "extension": ".pdf",
+      "route": "OCR",
+      "priority": "P0",
+      "pages": 2,
+      "features": [
+        "低清",
+        "倾斜",
+        "噪点",
+        "低质量页标注"
+      ],
+      "expected": "OCR 预处理后尽力识别，quality.issues 命中标注低质量页，召回 ≥90%",
+      "metrics": [
+        "CER_OCR",
+        "ANCHOR_COMPLETE",
+        "LOWQ_RECALL"
+      ],
+      "annotation": [
+        "text",
+        "low_quality_pages"
+      ],
+      "source": "evaluation/datasets/PDF-SCAN-002.pdf",
+      "sha256": "bb45eee913a522438f1cef5d892eebab3b8380b42cdd7a738055fe0a1ea48ed7",
+      "status": "ready"
+    },
+    {
+      "case_code": "PDF-MIX-001",
+      "title": "混合 PDF（数字页 + 扫描页）",
+      "format": "pdf_mixed",
+      "extension": ".pdf",
+      "route": "MIXED",
+      "priority": "P0",
+      "pages": 4,
+      "features": [
+        "数字页与扫描页混排",
+        "页级分流",
+        "原页码保留"
+      ],
+      "expected": "按页选择文本直抽或 OCR，原页码连续不丢页",
+      "metrics": [
+        "READING_ORDER",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE",
+        "LOWQ_RECALL"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "low_quality_pages"
+      ],
+      "source": "evaluation/datasets/PDF-MIX-001.pdf",
+      "sha256": "b66ab9c9fda80327181a0695118f62978bca915cf98bab8fb74f92a857e4fa42",
+      "status": "ready"
+    },
+    {
+      "case_code": "IMG-IMG-001",
+      "title": "独立图片（JPG/PNG）",
+      "format": "image",
+      "extension": ".jpg",
+      "route": "OCR",
+      "priority": "P0",
+      "pages": 1,
+      "features": [
+        "单图输入",
+        "独立图片页号为 1"
+      ],
+      "expected": "走 OCR，锚点 PAGE 页号=1，坐标归一化合法",
+      "metrics": [
+        "CER_OCR",
+        "ANCHOR_COMPLETE",
+        "STRUCT_COMPLETE"
+      ],
+      "annotation": [
+        "text",
+        "reading_order"
+      ],
+      "source": "evaluation/datasets/IMG-IMG-001.jpg",
+      "sha256": "f1e5fff252fbc1885c1c6d3597542d5471fcf7c2908b96d793ce33d3eea6e0fe",
+      "status": "ready"
+    },
+    {
+      "case_code": "DOC-DOCX-001",
+      "title": "Word 文档（标题样式/编号/图片/表格）",
+      "format": "docx",
+      "extension": ".docx",
+      "route": "NATIVE",
+      "priority": "P0",
+      "pages": null,
+      "features": [
+        "段落样式",
+        "编号",
+        "图片关系",
+        "标题树",
+        "NODE 锚点"
+      ],
+      "expected": "NODE 锚点指向真实段落节点，不伪造页框；标题树正确；图表外置回链",
+      "metrics": [
+        "READING_ORDER",
+        "HEADING_TREE",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE",
+        "ASSET_IMAGE",
+        "ASSET_TABLE",
+        "ASSET_LINK"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "heading_tree",
+        "assets"
+      ],
+      "source": "evaluation/datasets/DOC-DOCX-001.docx",
+      "sha256": "3d257d7c43188e5ddcf124ca80053e045ae742c3773f1cb52f14dfb4ceaac6bc",
+      "status": "ready"
+    },
+    {
+      "case_code": "DOC-DOC-001",
+      "title": "旧二进制 Word（.doc，风险验证项）",
+      "format": "docx",
+      "extension": ".doc",
+      "route": "NATIVE",
+      "priority": "P1",
+      "pages": null,
+      "features": [
+        "旧二进制 Office",
+        "隔离转换",
+        "映射校验"
+      ],
+      "expected": "经隔离转换后按 DOCX 规则输出；转换失败须明确报错而非静默错结果",
+      "metrics": [
+        "READING_ORDER",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE"
+      ],
+      "annotation": [
+        "text",
+        "reading_order"
+      ],
+      "source": "evaluation/datasets/DOC-DOC-001.doc",
+      "sha256": "3e90c2007ca3b7ffe7de7032fa698f46b0f927ac7e871f81a38d15948eea1783",
+      "status": "ready"
+    },
+    {
+      "case_code": "PPT-PPTX-001",
+      "title": "PPT 演示文稿（多幻灯片/形状）",
+      "format": "pptx",
+      "extension": ".pptx",
+      "route": "NATIVE",
+      "priority": "P0",
+      "pages": 6,
+      "features": [
+        "幻灯片",
+        "形状框",
+        "图片",
+        "阅读顺序"
+      ],
+      "expected": "幻灯片按 PAGE 与形状框定位，文本块与图片资产回链",
+      "metrics": [
+        "READING_ORDER",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE",
+        "ASSET_IMAGE",
+        "ASSET_LINK"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "assets"
+      ],
+      "source": "evaluation/datasets/PPT-PPTX-001.pptx",
+      "sha256": "39e479eaf1a40b2a872bbbd4408ca449ac7ea445d54780f2b0de5b505f6e2126",
+      "status": "ready"
+    },
+    {
+      "case_code": "XLS-XLSX-001",
+      "title": "Excel 工作簿（多工作表/合并单元格）",
+      "format": "xlsx",
+      "extension": ".xlsx",
+      "route": "NATIVE",
+      "priority": "P0",
+      "pages": null,
+      "features": [
+        "多工作表",
+        "合并区域",
+        "GRID 锚点",
+        "sheet_name"
+      ],
+      "expected": "GRID 锚点带 sheet_name 与 A1 闭区间 cell_range，不伪造页框",
+      "metrics": [
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE",
+        "ASSET_TABLE",
+        "ASSET_LINK"
+      ],
+      "annotation": [
+        "text",
+        "assets",
+        "anchors"
+      ],
+      "source": "evaluation/datasets/XLS-XLSX-001.xlsx",
+      "sha256": "4ae35c3e4b105b7783851a2f539b1834241dc4001c0546ff2f34ca016becfa4a",
+      "status": "ready"
+    },
+    {
+      "case_code": "CSV-CSV-001",
+      "title": "CSV（表头/分隔符/编码）",
+      "format": "csv",
+      "extension": ".csv",
+      "route": "NATIVE",
+      "priority": "P0",
+      "pages": null,
+      "features": [
+        "编码探测",
+        "分隔符",
+        "行号含表头",
+        "GRID 锚点"
+      ],
+      "expected": "按原始行列输出，cell_range 行号含表头，UTF-8/GBK 均能识别",
+      "metrics": [
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE",
+        "ASSET_TABLE"
+      ],
+      "annotation": [
+        "text",
+        "anchors"
+      ],
+      "source": "evaluation/datasets/CSV-CSV-001.csv",
+      "sha256": "8e43245ad01650c9cd94eaaceca666b5a7ee0fcd9db6cf0f148e3d5d836227cf",
+      "status": "ready"
+    },
+    {
+      "case_code": "HTM-HTML-001",
+      "title": "HTML 页面（列表/代码/表格）",
+      "format": "html",
+      "extension": ".html",
+      "route": "NATIVE",
+      "priority": "P0",
+      "pages": null,
+      "features": [
+        "DOM",
+        "列表",
+        "代码块",
+        "表格",
+        "NODE 锚点"
+      ],
+      "expected": "安全读取 DOM，NODE 锚点记录原始 DOM 路径或行列区间",
+      "metrics": [
+        "READING_ORDER",
+        "HEADING_TREE",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE",
+        "ASSET_TABLE"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "heading_tree",
+        "assets"
+      ],
+      "source": "evaluation/datasets/HTM-HTML-001.html",
+      "sha256": "c9e9dd4d699df71c533393f75f5500fb8c0426475b64ca5cc39bc142a6bca071",
+      "status": "ready"
+    },
+    {
+      "case_code": "TXT-TXT-001",
+      "title": "纯文本多段落",
+      "format": "txt",
+      "extension": ".txt",
+      "route": "NATIVE",
+      "priority": "P0",
+      "pages": null,
+      "features": [
+        "多段",
+        "行列闭区间锚点",
+        "NODE 锚点"
+      ],
+      "expected": "段落还原，NODE 锚点为 1 起行列闭区间",
+      "metrics": [
+        "READING_ORDER",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE"
+      ],
+      "annotation": [
+        "text",
+        "reading_order"
+      ],
+      "source": "evaluation/datasets/TXT-TXT-001.txt",
+      "sha256": "cd5b4dd70b7540cfa8f740ce6c0304615c0ed5403a430d156727746059807d6e",
+      "status": "ready"
+    },
+    {
+      "case_code": "MD-MD-001",
+      "title": "Markdown（标题层级/代码块/列表）",
+      "format": "md",
+      "extension": ".md",
+      "route": "NATIVE",
+      "priority": "P0",
+      "pages": null,
+      "features": [
+        "标题树",
+        "代码块",
+        "列表",
+        "NODE 锚点"
+      ],
+      "expected": "标题层级与代码块类型正确，NODE 锚点可定位",
+      "metrics": [
+        "READING_ORDER",
+        "HEADING_TREE",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "heading_tree"
+      ],
+      "source": "evaluation/datasets/MD-MD-001.md",
+      "sha256": "280e5da5d83fce39ffe88660ed18c1092328b854c1aae3f30400a4a943e2483c",
+      "status": "ready"
+    },
+    {
+      "case_code": "ERR-CORRUPT-001",
+      "title": "损坏/截断 PDF",
+      "format": "corrupt",
+      "extension": ".pdf",
+      "route": "AUTO",
+      "priority": "P0",
+      "pages": null,
+      "features": [
+        "损坏文件",
+        "拒收或受理后失败"
+      ],
+      "expected": "预检拒收（415/422）或受理后终态 FAILED 带 error_code，不产出脏版本",
+      "metrics": [
+        "STRUCT_COMPLETE"
+      ],
+      "annotation": [
+        "error"
+      ],
+      "source": "evaluation/datasets/ERR-CORRUPT-001.pdf",
+      "sha256": "036a50c81d2febd73706dee0bb0f50202125a96903f828d2907c6ac26befedf9",
+      "status": "ready"
+    },
+    {
+      "case_code": "ERR-FAKE-001",
+      "title": "伪装扩展名（TXT 改名为 .pdf）",
+      "format": "corrupt",
+      "extension": ".pdf",
+      "route": "AUTO",
+      "priority": "P0",
+      "pages": null,
+      "features": [
+        "签名校验",
+        "拒绝不建解析请求"
+      ],
+      "expected": "按签名识别并拒收 415，不创建解析任务",
+      "metrics": [
+        "STRUCT_COMPLETE"
+      ],
+      "annotation": [
+        "error"
+      ],
+      "source": "evaluation/datasets/ERR-FAKE-001.pdf",
+      "sha256": "15aa4e39c5a250a72c3909e46b81565d84fa8bba905d41d02a3c6db8f3b98af8",
+      "status": "ready"
+    },
+    {
+      "case_code": "EDGE-EMPTY-001",
+      "title": "空文件（0 字节）",
+      "format": "corrupt",
+      "extension": "",
+      "route": "AUTO",
+      "priority": "P1",
+      "pages": null,
+      "features": [
+        "边界",
+        "0 字节"
+      ],
+      "expected": "拒收并返回 400/415，不建任务",
+      "metrics": [
+        "STRUCT_COMPLETE"
+      ],
+      "annotation": [
+        "error"
+      ],
+      "source": "evaluation/datasets/EDGE-EMPTY-001",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "ready"
+    }
+  ]
+}

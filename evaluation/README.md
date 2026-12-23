@@ -1,0 +1,93 @@
+# E · 测试与质量评估 —— 交付说明
+
+角色：E · 宿家铭（验收）。维护范围：`server/src/test`、`evaluation`、`tests`。
+本文说明 `evaluation/` 下每份交付物的用途、给谁用、怎么复现。指标口径与字段约束以 `metrics.md` 和 `contracts/openapi.json`、`contracts/ir.schema.json` 为准。
+
+## 1. 目录与文件
+
+```text
+evaluation/
+├── README.md                        本文：交付说明
+├── metrics.md                       评测规范：12 项指标口径、PASS/FAIL/ERROR 判定、数据格式
+├── junit-test-cases.md              服务端 JUnit 用例清单（10 类，交给 B）
+├── cases/cases.json                 样本清单：19 个 case，status=ready，已含 source/sha256
+├── cases/collection-guide.md        样本采集指南（替换真实文件或手工补造时参考）
+├── cases/generate_dataset.py        样本生成脚本（19 个合成样本可复现）
+├── cases/make_annotations.py        标注导出脚本（按生成脚本原文导出 19 份基线标注）
+├── datasets/                        19 个样本文件（自造合成，无版权/隐私问题）
+├── annotations/
+│   ├── _template.json               人工标注模板（复制为 <case_code>.json 填写，交给 D）
+│   └── <case_code>.json             19 份标注（合成样本基线标注，由 make_annotations.py 导出）
+├── results/
+│   └── _template.json               运行结果模板（复制为 <case_code>.json 填写，B 提供实际结果）
+├── scripts/
+│   ├── validate_ir.py               IR / Candidate 结构、锚点、回链校验
+│   └── evaluate.py                  指标计算，输出 Evaluation 结构 JSON
+├── report/
+│   ├── regression-report-template.md   回归报告模板（填完交 A）
+│   ├── ui-acceptance-template.md       UI 验收记录表（UI-V01~UI-V08，按 frontend-uiux-spec 填）
+│   ├── ui-h1-acceptance.md             UI-H1 首轮记录：UI-V08 PASS，其余 NOT RUN（2026-12-22）
+│   ├── junit-acceptance-run-2026-12-23.md  服务端 JUnit 执行记录：44/44 通过（2026-12-23）
+│   └── evidence/
+│       ├── ui/ui-h1/                   UI-V08 构建/类型检查日志证据
+│       └── junit/2026-12-23/           JUnit 运行日志 env.txt / junit-run.txt / surefire-txt/
+└── probes/docling/                  D 的选型实测（只读参考，不修改）
+```
+
+以下文件按需生成，不在仓库预置：`results/<case_code>.json`、`report/evaluation.json`、`report/evidence/...`（截图/录像等证据）。
+
+## 2. 交付物与对象
+
+| 文件 | 给谁 | 用途 | 状态 |
+|---|---|---|---|
+| `metrics.md` | 全组（主 B/D/A） | 统一指标口径与输入输出格式 | 已定稿 |
+| `cases/cases.json` | D、A | 19 个样本的 case_code、格式、路线、优先级、来源路径与 sha256 | 清单定稿；19 个合成样本文件已生成（`evaluation/datasets/`），`source`/`sha256`/`status=ready` 已回填 |
+| `junit-test-cases.md` | B | 服务端 JUnit 10 类用例（步骤 + 预期状态码/库表断言）及执行结果 | 已定稿；E 已在 `server/src/test` 实现 10 类 44 项并执行 44/44 通过（2026-12-23），J-01~J-10 清单步骤均有自动化覆盖；J-10 真实评测执行与真实 D Agent 端到端仍未验证，另发现 `page_count` 与 IR schema 不一致（`D-J08-01`，待 B/A 确认） |
+| `annotations/_template.json` | D（配合 E 填写） | 人工标注格式：`expected_blocks`、`low_quality_pages` | 已定稿 |
+| `annotations/<case_code>.json`（19 份） | D、A | 每个样本的参考标注：阅读顺序、标题层级、资产占位、低质量页 | 已生成（合成样本基线标注，由 `make_annotations.py` 导出；替换真实样本时需重写） |
+| `results/_template.json` | B | 每例结果格式：request_no、rev_no、状态、耗时、IR | 已定稿 |
+| `report/regression-report-template.md` | A | H4 回归报告 | 模板已定稿，待实测后填 |
+| `report/ui-acceptance-template.md` | A、C | UI-H1 / UI-H3 验收记录 | 模板已定稿，待前端可跑后填 |
+| `report/junit-acceptance-run-2026-12-23.md` | B、A | 服务端 JUnit 执行记录（环境、44 项结果、缺陷/发现、未验证边界） | 执行记录已出（2026-12-23，44/44 通过，Agent 模拟 + 夹具候选包，J-08 步骤 3 调用 `validate_ir.py`）；待 B 确认、A 复核；证据在 `report/evidence/junit/2026-12-23/` |
+
+## 3. 交接流程
+
+1. **E → D（人工标注）**：对 `cases.json` 每个 case，复制 `annotations/_template.json` 为 `annotations/<case_code>.json`，按真实样本填写（`format`、`route`、`pages`、`expected_blocks`、`low_quality_pages`）。`expected_blocks` 的 `type` 取 `heading` / `paragraph` / `list` / `code` / `image` / `table` / `formula`；`parent` 为父标题在 `expected_blocks` 中的 1 起下标；图片/表格/公式块文本写 `[[asset:N]]`（N 为该块在 `expected_blocks` 中的 1 起下标）。
+2. **B → E（运行结果）**：每跑完一个 case，按 `results/_template.json` 填 `results/<case_code>.json`：`request_no`、`rev_no`、`status`、`accepted_at`、`finished_at`、`elapsed_seconds`、`error_code`、`ir`（Java 已发布版本的 IR）。失败例也要交（`status:"FAILED"`、`error_code` 非空），评测脚本按 `ERROR` 记入 `excluded`。
+3. **E 评测**：按第 4 节命令生成 `report/evaluation.json`（结构符合 OpenAPI `Evaluation`），失败样例用 `cases[].detail` 定位。
+4. **E → A**：把 `report/evaluation.json`、失败样例复现记录、回归报告（填完的模板）与 UI 验收记录交 A。
+
+## 4. 复现命令（仓库根目录）
+
+```powershell
+# 依赖：Python 3.11+、jsonschema（pip install jsonschema）
+python contracts/check.py
+python evaluation/scripts/validate_ir.py
+python evaluation/scripts/evaluate.py --self-test
+
+# 真实评测（标注与结果按 case_code 放置后）
+python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
+    --annotations evaluation/annotations --results evaluation/results `
+    --out evaluation/report/evaluation.json --parser-ver local --run-id 1 --plan-id 1
+
+# 带基线对比（可选，传上一轮生成的 Evaluation JSON）
+python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
+    --annotations evaluation/annotations --results evaluation/results `
+    --out evaluation/report/evaluation.json --baseline evaluation/report/baseline.json
+```
+
+最近一次自测结果（2026-12-22，Python 3.14，jsonschema 4.26.0）：
+
+- `python contracts/check.py` → `OK: OpenAPI examples, IR, anchors, handoffs and warning location`
+- `python evaluation/scripts/validate_ir.py` → `OK: contracts/examples.json ir（IR，结构/锚点/回链校验通过）`
+- `python evaluation/scripts/evaluate.py --self-test` → `OK: evaluate.py 自测通过（样例 IR 9 项指标达标，破坏样例判 FAIL，输出符合 Evaluation 契约）`
+
+## 5. 当前遗留（不属已完成项）
+
+- 19 个样本为自造合成文件（由 `evaluation/cases/generate_dataset.py` 生成，可复现）；如需替换为真实扫描件/旧作业文件，按 `cases/collection-guide.md` 更新 `source`、`sha256`。
+- 19 份标注 `annotations/<case_code>.json` 已按合成样本原文导出（`evaluation/cases/make_annotations.py`），属基线标注；若把样本替换为真实文件，需同步重写对应标注。三个错误/边界样本（`ERR-*`、`EDGE-EMPTY-001`）只记录 `expected_outcome`，评测脚本按 `FAILED → ERROR → excluded` 处理。
+- 真实结果 `results/<case_code>.json` 尚未生成：依赖 B/D 交付。
+- 真实 `report/evaluation.json`、回归报告：待 B/D 代码交付后填写。UI 验收已记 `report/ui-h1-acceptance.md`（仅 UI-V08 PASS，其余 NOT RUN，待 B 后端就绪后补测）。
+- JUnit 已执行并通过 44/44（记录见 `report/junit-acceptance-run-2026-12-23.md`）：J-01~J-10 清单所列步骤均已具备自动化覆盖，包括 J-04 步骤 8、J-10 方案只读/历史结果不变/全端点 403/401、J-07 步骤 4~5、J-08 步骤 1~3/5/6、J-09 步骤 4~7；仍未验证的是 J-10 真实评测 worker/`evaluate.py` 执行（测试用 SQL 置 DONE + 写指标/样例）、真实 D 侧 Python Agent 端到端（`AgentClient` mock + 夹具候选包；D 的 `agent/skills/document.py` 尚未合入 `main`）、真实结果指标与回归报告、前端 UI 复验。
+- **待 B/A 确认的发现（`D-J08-01`）**：B 的 V6 给结果响应/导出 IR 加了 `page_count`，但 `contracts/ir.schema.json` 的 `IR` 定义不允许该字段；`GET /v1/runs/{r}/revisions/1/export?part=ir` 原始导出直接交给 `validate_ir.py` 会报 `Additional properties are not allowed ('page_count' was unexpected)`。J-08 步骤 3 测试先移除 `page_count` 再验证合规/篡改 IR 的脚本行为；需 B/A 决定更新 schema 或导出省略该字段。
+- 「智能体单测」归属（README §3 写 D，§8 E 清单亦列出）待向组长确认，本目录不含该部分。

@@ -1,8 +1,12 @@
+import { UploadIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { ApiError, api, describeError, isAbortError } from "../api/client";
-import { Content, InlineError, PageIntro } from "../components/Common";
-import { Icon } from "../components/Icon";
+import { Content, InlineError, Notice, PageIntro } from "../components/Common";
 import { useToast } from "../components/Toast";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter, useSearchParams } from "../router";
 import type { FileInfo, RouteCode } from "../types/api";
 import {
@@ -214,7 +218,7 @@ export function NewParsePage() {
       const ext = fileExtension(selected.file_name);
       return (
         <div>
-          <div className="entry flex between">
+          <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <span className="file">
               <span className={`ext ${ext === "PDF" ? "pdf" : ext === "CSV" ? "csv" : ""}`}>{ext.slice(0, 4)}</span>
               <span>
@@ -224,23 +228,25 @@ export function NewParsePage() {
               </span>
             </span>
             {!isReparse && (
-              <button
+              <Button
                 type="button"
-                className="link"
+                variant="link"
+                size="sm"
+                className="h-auto px-1.5 py-0.5"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={submitting}
               >
                 更换文件
-              </button>
+              </Button>
             )}
           </div>
-          <div className="note info">
+          <Notice tone="info" className="my-3">
             格式　{selected.format_code}
             <br />
             推荐路线　{ROUTE_LABELS[selected.route_code] || selected.route_code}
             <br />
             定位方式　{formatCategory(selected.format_code)}
-          </div>
+          </Notice>
           <p className="muted">
             {isReparse
               ? `沿用任务 #${reparseTaskId} 的原件，不修改文档库；本次提交会新建一次运行并保留历史版本。`
@@ -266,12 +272,12 @@ export function NewParsePage() {
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
       >
-        <Icon name="upload" size={35} />
+        <UploadIcon className="mx-auto mb-2.5 size-9 text-primary" aria-hidden="true" />
         <h3>拖放文件到这里</h3>
         <p>
-          <button type="button" className="line" onClick={() => fileInputRef.current?.click()}>
+          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
             选择本地文件
-          </button>
+          </Button>
         </p>
         <p className="muted">支持 PDF、Office、CSV、HTML、文本、Markdown 和图片，一次选择一个文件。</p>
       </div>
@@ -288,8 +294,8 @@ export function NewParsePage() {
             : "选择一个文件，确认解析方式后提交。"
         }
       />
-      <div className="grid">
-        <div className="card">
+      <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(260px,1fr)] items-start gap-5 max-[1140px]:grid-cols-1">
+        <Card>
           <h2>选择原件</h2>
           <p className="muted">
             {isReparse
@@ -310,19 +316,19 @@ export function NewParsePage() {
             />
           )}
           {refusal && (
-            <div className="note fail" role="alert">
+            <Notice tone="fail" role="alert" className="my-3">
               <b>{isReparse ? "无法重新解析" : "已拒收"}</b>
               <p>{refusal}</p>
               <small>{isReparse ? "未创建解析请求，请返回任务列表。" : "未创建解析请求，请重新选择文件。"}</small>
-            </div>
+            </Notice>
           )}
           {isReparse && existingError !== null && !existingLoading && (
-            <div className="note fail">
+            <Notice tone="fail" className="my-3">
               <p>{describeError(existingError)}</p>
-              <button type="button" className="line" onClick={retryExisting}>
+              <Button type="button" variant="outline" size="sm" className="mt-2 bg-background" onClick={retryExisting}>
                 重新加载
-              </button>
-            </div>
+              </Button>
+            </Notice>
           )}
           {renderPicker()}
 
@@ -331,12 +337,12 @@ export function NewParsePage() {
               <h3 style={{ marginTop: 22 }}>使用已有文档</h3>
               {existingLoading && <p className="muted">正在加载已有文档…</p>}
               {existingError !== null && !existingLoading && (
-                <div className="note fail">
+                <Notice tone="fail" className="my-3">
                   <p>{describeError(existingError)}</p>
-                  <button type="button" className="line" onClick={retryExisting}>
+                  <Button type="button" variant="outline" size="sm" className="mt-2 bg-background" onClick={retryExisting}>
                     重新加载
-                  </button>
-                </div>
+                  </Button>
+                </Notice>
               )}
               {!existingLoading && existingError === null && existing && existing.length === 0 && (
                 <p className="muted">还没有已上传文档，可从上方选择本地文件。</p>
@@ -344,7 +350,7 @@ export function NewParsePage() {
               {existing && existing.length > 0 && (
                 <div className="existingList">
                   {existing.map((file) => (
-                    <div className="entry flex between" key={file.file_id}>
+                    <div className="entry flex flex-wrap items-center justify-between gap-2.5" key={file.file_id}>
                       <div>
                         <b>{file.file_name}</b>
                         <br />
@@ -352,81 +358,89 @@ export function NewParsePage() {
                           {file.format_code} · {formatBytes(file.size_bytes)} · {formatCategory(file.format_code)}
                         </small>
                       </div>
-                      <button
+                      <Button
                         type="button"
-                        className="link"
+                        variant="link"
+                        size="sm"
+                        className="h-auto px-1.5 py-0.5"
                         disabled={uploading || submitting || selected?.file_id === file.file_id}
                         onClick={() => chooseExisting(file)}
                       >
                         {selected?.file_id === file.file_id ? "已选择" : "选择"}
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>
               )}
             </>
           )}
-        </div>
+        </Card>
 
-        <div className="card">
+        <Card>
           <h2>解析配置</h2>
-          <label>
+          <Label className="my-4 flex flex-col items-stretch gap-1.5">
             解析策略
-            <select
+            <Select
               value={routeChoice}
               disabled={!selected || uploading || submitting}
-              onChange={(event) => {
-                setRouteChoice(event.target.value as RouteCode);
+              onValueChange={(value) => {
+                setRouteChoice(value as RouteCode);
                 setSubmitError(null);
               }}
             >
-              {availableRoutes.map((route) => (
-                <option key={route} value={route}>
-                  {route === "AUTO" ? "自动选择" : ROUTE_LABELS[route]}
-                  {selected && route === selected.route_code ? "（推荐）" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="entry flex between">
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="请选择解析策略" />
+              </SelectTrigger>
+              <SelectContent>
+                {availableRoutes.map((route) => (
+                  <SelectItem key={route} value={route}>
+                    {route === "AUTO" ? "自动选择" : ROUTE_LABELS[route]}
+                    {selected && route === selected.route_code ? "（推荐）" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Label>
+          <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <b>输出版本</b>
               <br />
               <small>IR 1.0 · 资产 · 质量报告</small>
             </div>
           </div>
-          <div className="entry flex between">
+          <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <b>模型策略</b>
               <br />
               <small>按当前生效策略执行</small>
             </div>
           </div>
-          <div className="note info">启用来源定位与完整性校验。遇到异常时最多自动重试一次。</div>
+          <Notice tone="info">启用来源定位与完整性校验。遇到异常时最多自动重试一次。</Notice>
           {submitError !== null && <InlineError error={submitError} />}
-          <button
+          <Button
             type="button"
-            className="primary full"
+            className="w-full"
+            loading={submitting}
             disabled={!selected || uploading || submitting || (isReparse && !reparseTaskId)}
             onClick={() => void handleSubmit()}
           >
-            {submitting ? "提交中…" : isReparse ? "确认重新解析" : "提交解析"}
-          </button>
-          <button
+            {isReparse ? "确认重新解析" : "提交解析"}
+          </Button>
+          <Button
             type="button"
-            className="line full"
-            style={{ marginTop: 10 }}
+            variant="outline"
+            className="mt-2.5 w-full"
             disabled={submitting}
             onClick={() => navigate("/tasks")}
           >
             取消
-          </button>
-          <p className="muted" style={{ marginTop: 12 }}>
+          </Button>
+          <p className="mt-3 muted">
             {isReparse
               ? "确认后生成新的请求编号，可在任务详情查看进度与加工记录。"
               : "提交后生成请求编号，可在任务详情查看进度与加工记录。"}
           </p>
-        </div>
+        </Card>
       </div>
     </Content>
   );

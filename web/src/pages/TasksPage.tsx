@@ -1,3 +1,4 @@
+import { PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, isAbortError } from "../api/client";
 import {
@@ -10,8 +11,14 @@ import {
   RunStatusTag,
 } from "../components/Common";
 import { Dialog } from "../components/Dialog";
-import { Icon } from "../components/Icon";
 import { useToast } from "../components/Toast";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter } from "../router";
 import type { FileInfo, Page, Revision, Run, RunStatus } from "../types/api";
 import {
@@ -271,9 +278,9 @@ export function TasksPage() {
         return (
           <div className="empty muted">
             <p>没有符合筛选条件的任务。</p>
-            <button type="button" className="line" onClick={resetFilters}>
+            <Button type="button" variant="outline" onClick={resetFilters}>
               重置筛选
-            </button>
+            </Button>
           </div>
         );
       }
@@ -281,37 +288,37 @@ export function TasksPage() {
         <div className="empty muted">
           <p>{archived ? "归档区暂无任务。" : "还没有解析任务。"}</p>
           {!archived && (
-            <button type="button" className="primary" onClick={() => navigate("/new")}>
-              <Icon name="plus" />
+            <Button type="button" onClick={() => navigate("/new")}>
+              <PlusIcon />
               新建解析
-            </button>
+            </Button>
           )}
         </div>
       );
     }
 
     return (
-      <div className="wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>文档名称</th>
-              <th>任务号</th>
-              <th>请求编号</th>
-              <th>状态</th>
-              <th>版本 / 进度</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>文档名称</TableHead>
+              <TableHead>任务号</TableHead>
+              <TableHead>请求编号</TableHead>
+              <TableHead>状态</TableHead>
+              <TableHead>版本 / 进度</TableHead>
+              <TableHead>操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {data.items.map((run) => {
               const file = fileInfo(run);
               const ext = file ? fileExtension(file.file_name) : "DOC";
               const active = isActiveStatus(run.status);
               const canView = isTerminalSuccess(run.status) && run.rev_no !== null;
               return (
-                <tr key={`${run.task_id}-${run.request_no}`}>
-                  <td>
+                <TableRow key={`${run.task_id}-${run.request_no}`}>
+                  <TableCell>
                     <span className="file">
                       <span className={`ext ${ext === "PDF" ? "pdf" : ext === "CSV" ? "csv" : ""}`}>{ext.slice(0, 4)}</span>
                       <span>
@@ -324,10 +331,10 @@ export function TasksPage() {
                         )}
                       </span>
                     </span>
-                  </td>
-                  <td>#{run.task_id}</td>
-                  <td>{run.request_no}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>#{run.task_id}</TableCell>
+                  <TableCell>{run.request_no}</TableCell>
+                  <TableCell>
                     <RunStatusTag status={run.status} />
                     {run.status === "FAILED" && run.error_code && (
                       <>
@@ -337,56 +344,80 @@ export function TasksPage() {
                         </small>
                       </>
                     )}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {active ? (
                       <>
                         <span>{run.progress}%</span>
-                        <div className="bar miniBar">
-                          <div style={{ width: `${run.progress}%` }} />
-                        </div>
+                        <Progress value={run.progress} className="mt-1.5 h-1 w-[90px]" aria-label="解析进度" />
                       </>
                     ) : run.status === "FAILED" ? (
                       "—"
                     ) : (
                       `v${run.rev_no ?? "—"}`
                     )}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <div className="rowActions">
                       {canView ? (
-                        <button type="button" className="link strongLink" onClick={() => openResult(run)}>
-                          查看结果
-                        </button>
-                      ) : (
-                        <button type="button" className="link strongLink" onClick={() => openProgress(run)}>
-                          {run.status === "FAILED" ? "查看原因" : "查看进度"}
-                        </button>
-                      )}
-                      <button type="button" className="link" onClick={() => void openHistory(run)}>
-                        历史
-                      </button>
-                      {!archived && (
-                        <button
+                        <Button
                           type="button"
-                          className="link"
+                          variant="link"
+                          size="sm"
+                          className="h-auto px-1.5 py-0.5 font-semibold"
+                          onClick={() => openResult(run)}
+                        >
+                          查看结果
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          className="h-auto px-1.5 py-0.5 font-semibold"
+                          onClick={() => openProgress(run)}
+                        >
+                          {run.status === "FAILED" ? "查看原因" : "查看进度"}
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="h-auto px-1.5 py-0.5"
+                        onClick={() => void openHistory(run)}
+                      >
+                        历史
+                      </Button>
+                      {!archived && (
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          className="h-auto px-1.5 py-0.5"
                           disabled={Boolean(rerunDisabledReason(run))}
                           title={rerunDisabledReason(run)}
                           onClick={() => askRerun(run)}
                         >
                           重新解析
-                        </button>
+                        </Button>
                       )}
-                      <button type="button" className="link" onClick={() => askArchive(run)}>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="h-auto px-1.5 py-0.5"
+                        onClick={() => askArchive(run)}
+                      >
                         {archived ? "恢复" : "归档"}
-                      </button>
+                      </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
         <div className="listFoot">
           <small className="muted">
             当前显示 {data.items.length} 条{hasFilters ? `（按条件筛选，共 ${data.total} 条）` : `，共 ${data.total} 条`}
@@ -404,52 +435,59 @@ export function TasksPage() {
         subtitle="查看任务状态与历史版本，重新解析或归档任务。"
         actions={
           !archived ? (
-            <button type="button" className="primary" onClick={() => navigate("/new")}>
-              <Icon name="plus" />
+            <Button type="button" onClick={() => navigate("/new")}>
+              <PlusIcon />
               新建解析
-            </button>
+            </Button>
           ) : undefined
         }
       />
-      <div className="card flat">
-        <nav>
-          <button type="button" className={!archived ? "on" : ""} onClick={() => switchTab(false)}>
-            使用中
-          </button>
-          <button type="button" className={archived ? "on" : ""} onClick={() => switchTab(true)}>
-            已归档
-          </button>
-        </nav>
-        <div className="tools">
-          <input
+      <Card className="gap-0 overflow-hidden p-0">
+        <Tabs value={archived ? "archived" : "active"} onValueChange={(value) => switchTab(value === "archived")} className="gap-0">
+          <TabsList variant="line" className="h-auto w-full justify-start gap-4 border-b border-border bg-transparent px-[18px] pt-1">
+            <TabsTrigger value="active" className="h-auto flex-none px-1 py-3.5">
+              使用中
+            </TabsTrigger>
+            <TabsTrigger value="archived" className="h-auto flex-none px-1 py-3.5">
+              已归档
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="tools border-b-0">
+          <Input
             aria-label="按请求编号查询"
             placeholder="输入请求编号"
+            className="w-64"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <select
-            aria-label="按状态筛选"
-            value={statusFilter}
-            onChange={(event) => {
-              setStatusFilter(event.target.value as "" | RunStatus);
+          <Select
+            value={statusFilter || "ALL"}
+            onValueChange={(value) => {
+              setStatusFilter(value === "ALL" ? "" : (value as RunStatus));
               setPage(1);
             }}
           >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <button type="button" className="line" disabled={!hasFilters} onClick={resetFilters}>
+            <SelectTrigger aria-label="按状态筛选" className="w-[140px]">
+              <SelectValue placeholder="全部状态" />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((option) => (
+                <SelectItem key={option.value || "ALL"} value={option.value || "ALL"}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button type="button" variant="outline" disabled={!hasFilters} onClick={resetFilters}>
             重置
-          </button>
+          </Button>
           <small className="end muted">
             {hasActive ? "自动刷新中 · " : ""}共 {data ? data.total : "—"} 条
           </small>
         </div>
         {renderTable()}
-      </div>
+      </Card>
 
       <Dialog
         open={historyTask !== null}
@@ -458,20 +496,20 @@ export function TasksPage() {
         wide
         footer={
           historyTask ? (
-            <div className="flex">
-              <button type="button" className="line" onClick={() => setHistoryTask(null)}>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button type="button" variant="outline" onClick={() => setHistoryTask(null)}>
                 关闭
-              </button>
+              </Button>
               {!archived && (
-                <button
+                <Button
                   type="button"
-                  className="primary end"
+                  className="ml-auto"
                   disabled={Boolean(rerunDisabledReason(historyTask))}
                   title={rerunDisabledReason(historyTask)}
                   onClick={() => askRerun(historyTask)}
                 >
                   重新解析
-                </button>
+                </Button>
               )}
             </div>
           ) : undefined
@@ -488,25 +526,31 @@ export function TasksPage() {
           const revisions = historyRevisions[run.request_no] || [];
           return (
             <div className="historyRun" key={run.request_no}>
-              <div className="flex between">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <b>{run.request_no}</b>
                 <RunStatusTag status={run.status} />
               </div>
-              <div className="entry flex between">
+              <div className="entry flex flex-wrap items-center justify-between gap-2.5">
                 <div>
                   <small>
                     {run.rev_no !== null ? `当前版本 v${run.rev_no}` : "尚未发布版本"}
                     {run.error_code ? ` · ${run.error_code}` : ""}
                   </small>
                 </div>
-                <button type="button" className="link" onClick={() => openProgress(run)}>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto px-1.5 py-0.5"
+                  onClick={() => openProgress(run)}
+                >
                   任务详情
-                </button>
+                </Button>
               </div>
               {revisions.length > 0 ? (
                 <div className="versionList">
                   {revisions.map((revision) => (
-                    <div className="entry flex between" key={revision.rev_no}>
+                    <div className="entry flex flex-wrap items-center justify-between gap-2.5" key={revision.rev_no}>
                       <div>
                         <b>
                           v{revision.rev_no}
@@ -518,18 +562,30 @@ export function TasksPage() {
                           {revision.restored_from !== null ? ` · 恢复自 v${revision.restored_from}` : ""}
                         </small>
                       </div>
-                      <button type="button" className="link" onClick={() => openResult(run, revision.rev_no)}>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="h-auto px-1.5 py-0.5"
+                        onClick={() => openResult(run, revision.rev_no)}
+                      >
                         查看
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>
               ) : (
                 <p className="muted">
                   {run.rev_no !== null ? (
-                    <button type="button" className="link" onClick={() => openResult(run)}>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto px-1.5 py-0.5"
+                      onClick={() => openResult(run)}
+                    >
                       查看结果 v{run.rev_no}
-                    </button>
+                    </Button>
                   ) : (
                     "暂无已发布版本"
                   )}

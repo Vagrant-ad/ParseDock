@@ -12,6 +12,39 @@ interface RouterValue extends LocationState {
 
 const RouterContext = createContext<RouterValue | null>(null);
 
+function hasUnsafeNavigationCharacters(value: string): boolean {
+  return value.includes("\\") || /[\u0000-\u001f\u007f-\u009f]/.test(value);
+}
+
+export function safeNext(
+  raw: string | null,
+  origin = typeof window !== "undefined" ? window.location.origin : "http://localhost",
+): string {
+  const fallback = "/tasks";
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  if (hasUnsafeNavigationCharacters(raw)) return fallback;
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return fallback;
+  }
+  if (hasUnsafeNavigationCharacters(decoded) || decoded.startsWith("//")) return fallback;
+
+  let base: URL;
+  let url: URL;
+  try {
+    base = new URL(origin);
+    url = new URL(raw, base);
+  } catch {
+    return fallback;
+  }
+  if (url.origin !== base.origin) return fallback;
+  if (url.pathname.startsWith("/login") || url.pathname.startsWith("/register")) return fallback;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 function readLocation(): LocationState {
   return { path: window.location.pathname, search: window.location.search, hash: window.location.hash };
 }
@@ -27,10 +60,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
 
   const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
     const url = new URL(to, window.location.origin);
-    if (url.origin !== window.location.origin) {
-      window.location.assign(to);
-      return;
-    }
+    if (url.origin !== window.location.origin) return;
     const next = `${url.pathname}${url.search}${url.hash}`;
     if (options?.replace) {
       window.history.replaceState(null, "", next);

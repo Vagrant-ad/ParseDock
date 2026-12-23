@@ -1,7 +1,6 @@
 package org.parsedock.acceptance;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.parsedock.acceptance.support.ApiTestSupport;
 
@@ -13,10 +12,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * J-03 跨账户下载（半成品草稿）。
+ * J-03 跨账户下载与结果访问隔离。
  *
- * 已验证范围：文件原件/列表、运行查询、任务历史归属。
- * 待 B 实现：revisions / assets / export / location（结果发布与版本接口尚未落地）。
+ * 覆盖原件/列表、运行与任务历史，以及发布后的 revisions / 结果详情 / 资产下载 /
+ * 导出 / location 位置定位的跨账户与 ADMIN 权限边界。
  */
 class CrossAccountDownloadTest extends ApiTestSupport {
 
@@ -95,10 +94,86 @@ class CrossAccountDownloadTest extends ApiTestSupport {
     }
 
     @Test
-    @Disabled("半成品：待 B 实现 /v1/runs/{r}/revisions、assets、export、location 接口后补齐")
-    void crossAccountResultAssetExportAndLocationPending() {
-        // 计划断言（对应 junit-test-cases.md J-03 步骤 5、6）：
-        // 1. B 调 GET /v1/runs/{r}、/revisions/{v}、/assets/{b}、/export?part=zip -> 403/404 且不返回字节
-        // 2. ADMIN 调 GET /v1/runs/{r}/location -> 200 且仅含脱敏规则码，不含正文
+    void crossAccountCannotReadResultAssetExportOrLocation() {
+        TestUser owner = registerAndLogin("j03_result_owner");
+        String bodyText = "结果正文-" + unique("j03_body");
+        StagedJob job = publishWarnedImageRun(owner, "j03_result", bodyText);
+        String base = "/v1/runs/" + job.requestNo();
+
+        TestUser other = registerAndLogin("j03_result_other");
+        HttpResponse<String> otherRun = other.client().get(base);
+        assertEquals(404, otherRun.statusCode(), otherRun.body());
+        assertFalse(otherRun.body().contains(bodyText));
+
+        HttpResponse<String> otherRevisions = other.client().get(base + "/revisions");
+        assertEquals(404, otherRevisions.statusCode(), otherRevisions.body());
+
+        HttpResponse<String> otherResult = other.client().get(base + "/revisions/1");
+        assertEquals(404, otherResult.statusCode(), otherResult.body());
+        assertFalse(otherResult.body().contains(bodyText));
+
+        HttpResponse<String> otherAsset = other.client().get(base + "/revisions/1/assets/3");
+        assertEquals(404, otherAsset.statusCode(), otherAsset.body());
+
+        HttpResponse<String> otherExport = other.client().get(base + "/revisions/1/export?part=zip");
+        assertEquals(404, otherExport.statusCode(), otherExport.body());
+        assertFalse(otherExport.body().contains(bodyText));
+
+        HttpResponse<String> otherLocation = other.client().get(base + "/location");
+        assertEquals(404, otherLocation.statusCode(), otherLocation.body());
+
+        // ADMIN 只能看脱敏位置，不能读正文、结果版本详情或下载文件
+        TestUser admin = loginAdmin("j03_result_admin");
+        HttpResponse<String> adminLocation = admin.client().get(base + "/location?rev_no=1");
+        assertEquals(200, adminLocation.statusCode(), adminLocation.body());
+        JsonNode location = json(adminLocation);
+        assertEquals(job.requestNo(), location.path("request_no").asText());
+        assertEquals(1, location.path("rev_no").asInt());
+        assertEquals("TXT_ANCHOR_LOW_CONF",
+            location.path("locations").get(0).path("rule_code").asText());
+        assertEquals("/document/p[1]",
+            location.path("locations").get(0).path("anchors").get(0).path("node_path").asText());
+        assertFalse(adminLocation.body().contains(bodyText), "location 不得包含正文");
+        assertFalse(adminLocation.body().contains("测试标题"), "location 不得包含标题正文");
+
+        HttpResponse<String> adminResult = admin.client().get(base + "/revisions/1");
+        assertEquals(404, adminResult.statusCode(), adminResult.body());
+        assertFalse(adminResult.body().contains(bodyText));
+
+        HttpResponse<String> adminAsset = admin.client().get(base + "/revisions/1/assets/3");
+        assertEquals(404, adminAsset.statusCode(), adminAsset.body());
+
+        // 所有者可正常读取结果、资产、导出与位置
+        HttpResponse<String> revisions = owner.client().get(base + "/revisions");
+        assertEquals(200, revisions.statusCode(), revisions.body());
+        JsonNode revisionPage = json(revisions);
+        assertEquals(1, revisionPage.path("total").asInt(), revisions.body());
+        assertEquals(1, revisionPage.path("items").get(0).path("rev_no").asInt());
+        assertTrue(revisionPage.path("items").get(0).path("page_count").isNull()
+            || revisionPage.path("items").get(0).path("page_count").isMissingNode());
+
+        HttpResponse<String> result = owner.client().get(base + "/revisions/1");
+        assertEquals(200, result.statusCode(), result.body());
+        JsonNode document = json(result);
+        assertEquals(bodyText, document.path("blocks").get(1).path("text").asText());
+        assertEquals("assets/img1.png", document.path("assets").get(0).path("path").asText());
+        assertEquals("WARN",
+            document.path("quality").path("issues").get(0).path("severity").asText());
+
+        HttpResponse<String> asset = owner.client().get(base + "/revisions/1/assets/3");
+        assertEquals(200, asset.statusCode(), asset.body());
+        assertTrue(asset.headers().firstValue("Content-Type").orElse("")
+            .startsWith("image/png"));
+        assertTrue(asset.headers().firstValue("Content-Disposition").orElse("")
+            .contains("img1.png"));
+
+        HttpResponse<String> export = owner.client().get(base + "/revisions/1/export?part=zip");
+        assertEquals(200, export.statusCode());
+        assertFalse(export.body().isEmpty());
+
+        HttpResponse<String> ownerLocation = owner.client().get(base + "/location?rev_no=1");
+        assertEquals(200, ownerLocation.statusCode(), ownerLocation.body());
+        assertEquals("TXT_ANCHOR_LOW_CONF",
+            json(ownerLocation).path("locations").get(0).path("rule_code").asText());
     }
 }

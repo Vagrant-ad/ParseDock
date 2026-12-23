@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * J-02 会话失效（半成品草稿：代码已写，尚未在测试库编译/运行）。
+ * J-02 会话失效（2026-12-23 首轮 JUnit 验收通过，5/5）。
  */
 class SessionInvalidationTest extends ApiTestSupport {
 

@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * J-01 注册及停用（半成品草稿：代码已写，尚未在测试库编译/运行）。
+ * J-01 注册及停用（2026-12-23 首轮 JUnit 验收通过，5/5）。
  */
 class AccountLifecycleTest extends ApiTestSupport {
 

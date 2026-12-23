@@ -7,9 +7,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.parsedock.auth.mapper.AppUserMapper;
 import org.parsedock.file.storage.ObjectStorage;
 import org.parsedock.integration.AgentClient;
+import org.parsedock.integration.BundleDownload;
 import org.parsedock.integration.ProbeResult;
+import org.parsedock.integration.WorkerSnapshot;
+import org.parsedock.publish.CandidatePublishService;
 import org.parsedock.worker.WorkerService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,20 +31,25 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 /**
- * E · 验收 JUnit 草稿（半成品，尚未连接测试库实际运行）。
+ * E 验收 JUnit 公共基类。
  *
  * 使用真实 Tomcat 随机端口 + MySQL 测试库（application-test.yml），
  * 把 AgentClient mock 掉，使 JUnit 不依赖 A/D 的 Python 服务。
@@ -53,6 +62,9 @@ public abstract class ApiTestSupport {
 
     @LocalServerPort
     protected int port;
+
+    @Value("${parsedock.storage.root}")
+    protected String storageRoot;
 
     @Autowired
     protected ObjectMapper objectMapper;
@@ -72,10 +84,15 @@ public abstract class ApiTestSupport {
     @Autowired
     protected WorkerService workerService;
 
+    @Autowired
+    protected CandidatePublishService candidatePublishService;
+
     @MockitoBean
     protected AgentClient agentClient;
 
     private final List<String> createdUserIds = new ArrayList<>();
+
+    private final List<Long> createdPlanIds = new ArrayList<>();
 
     @BeforeEach
     void stubDefaultAgent() {
@@ -86,6 +103,10 @@ public abstract class ApiTestSupport {
 
     @AfterEach
     void cleanupCreatedUsers() {
+        for (Long planId : createdPlanIds) {
+            cleanupEvaluationPlan(planId);
+        }
+        createdPlanIds.clear();
         for (String userId : createdUserIds) {
             cleanupUserData(userId);
         }
@@ -271,7 +292,152 @@ public abstract class ApiTestSupport {
         );
     }
 
+    protected StagedJob stageReadyJob(
+        TestUser user,
+        String prefix,
+        String text,
+        boolean withImage
+    ) {
+        return stageReadyJob(user, prefix, text, withImage, false);
+    }
+
+    protected StagedJob stageReadyJob(
+        TestUser user,
+        String prefix,
+        String text,
+        boolean withImage,
+        boolean withWarning
+    ) {
+        String fileId = uploadTxt(
+            user.client(),
+            prefix + "_" + UUID.randomUUID().toString().substring(0, 6) + ".txt",
+            text
+        );
+        String idempotencyKey = unique(prefix + "_key");
+        HttpResponse<String> created = postCreateTask(
+            user.client(),
+            fileId,
+            "AUTO",
+            idempotencyKey
+        );
+        assertEquals(202, created.statusCode(), created.body());
+        JsonNode createdJson = json(created);
+        String requestNo = createdJson.path("request_no").asText();
+        String taskId = createdJson.path("task_id").asText();
+
+        Map<String, Object> job = jdbcTemplate.queryForMap(
+            """
+            SELECT job_id, api_ver, parser_ver
+            FROM parse_job WHERE request_no = ?
+            """,
+            requestNo
+        );
+        long jobId = ((Number) job.get("job_id")).longValue();
+        String apiVer = (String) job.get("api_ver");
+        String parserVer = (String) job.get("parser_ver");
+
+        CandidateBundleFixture.Bundle bundle = withWarning
+            ? CandidateBundleFixture.txtWithImageAndWarning(
+                objectMapper,
+                requestNo,
+                parserVer,
+                apiVer,
+                text
+            )
+            : withImage
+                ? CandidateBundleFixture.txtWithImage(
+                    objectMapper,
+                    requestNo,
+                    parserVer,
+                    apiVer,
+                    text
+                )
+                : CandidateBundleFixture.simpleTxt(
+                    objectMapper,
+                    requestNo,
+                    parserVer,
+                    apiVer,
+                    text
+                );
+
+        Path zip = null;
+        try {
+            zip = Files.createTempFile("parsedock-junit-bundle-", ".zip");
+            Files.write(zip, bundle.zipBytes());
+        } catch (IOException ex) {
+            throw new AssertionError("无法写临时候选包", ex);
+        }
+        when(agentClient.findWorker(requestNo)).thenReturn(
+            Optional.of(new WorkerSnapshot("READY", 100, bundle.steps(), null))
+        );
+        when(agentClient.downloadBundle(eq(requestNo), anyLong()))
+            .thenReturn(new BundleDownload(zip, bundle.zipBytes().length));
+
+        workerService.tick();
+
+        Map<String, Object> state = jdbcTemplate.queryForMap(
+            """
+            SELECT status, worker_state, candidate_bundle_key
+            FROM parse_job WHERE job_id = ?
+            """,
+            jobId
+        );
+        assertEquals("RUNNING", state.get("status"), "worker tick 后任务应为 RUNNING");
+        assertEquals("READY", state.get("worker_state"), "候选包应已落库为 READY");
+        assertTrue(state.get("candidate_bundle_key") != null);
+        return new StagedJob(user, fileId, taskId, requestNo, jobId);
+    }
+
+    protected StagedJob publishTxtRun(
+        TestUser user,
+        String prefix,
+        String text,
+        boolean withImage
+    ) {
+        return publishStagedJob(stageReadyJob(user, prefix, text, withImage));
+    }
+
+    protected StagedJob publishWarnedImageRun(
+        TestUser user,
+        String prefix,
+        String text
+    ) {
+        return publishStagedJob(stageReadyJob(user, prefix, text, true, true));
+    }
+
+    private StagedJob publishStagedJob(StagedJob job) {
+        candidatePublishService.tick();
+
+        Map<String, Object> row = jdbcTemplate.queryForMap(
+            """
+            SELECT status, worker_state, error_code
+            FROM parse_job WHERE job_id = ?
+            """,
+            job.jobId()
+        );
+        String status = (String) row.get("status");
+        assertTrue(
+            "DONE".equals(status) || "WARNED".equals(status),
+            "候选包应发布成功，实际 status=" + status
+                + " error_code=" + row.get("error_code")
+        );
+        Long revisions = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM result_rev WHERE job_id = ?",
+            Long.class,
+            job.jobId()
+        );
+        assertEquals(1L, revisions, "首次发布应生成 1 个 result_rev");
+        return job;
+    }
+
+    protected void trackPlan(long planId) {
+        createdPlanIds.add(planId);
+    }
+
     private void tryDeleteObject(String objectKey) {
+        if (objectKey == null || objectKey.isBlank()) {
+            return;
+        }
         try {
             objectStorage.delete(objectKey);
         } catch (Exception ignored) {
@@ -279,8 +445,45 @@ public abstract class ApiTestSupport {
         }
     }
 
+    private void cleanupEvaluationPlan(Long planId) {
+        try {
+            List<Long> runIds = jdbcTemplate.queryForList(
+                "SELECT run_id FROM eval_run WHERE plan_id = ?",
+                Long.class,
+                planId
+            );
+            for (Long runId : runIds) {
+                jdbcTemplate.update("DELETE FROM eval_metric WHERE run_id = ?", runId);
+                jdbcTemplate.update("DELETE FROM eval_case WHERE run_id = ?", runId);
+            }
+            jdbcTemplate.update(
+                "UPDATE eval_run SET baseline_id = NULL WHERE plan_id = ?",
+                planId
+            );
+            jdbcTemplate.update("DELETE FROM eval_run WHERE plan_id = ?", planId);
+            jdbcTemplate.update("DELETE FROM eval_plan WHERE plan_id = ?", planId);
+        } catch (Exception ignored) {
+            // 清理失败不影响主断言
+        }
+    }
+
     private void cleanupUserData(String userId) {
         try {
+            List<Long> evalRunIds = jdbcTemplate.queryForList(
+                "SELECT run_id FROM eval_run WHERE operator_id = ?",
+                Long.class,
+                userId
+            );
+            for (Long runId : evalRunIds) {
+                jdbcTemplate.update("DELETE FROM eval_metric WHERE run_id = ?", runId);
+                jdbcTemplate.update("DELETE FROM eval_case WHERE run_id = ?", runId);
+                jdbcTemplate.update(
+                    "UPDATE eval_run SET baseline_id = NULL WHERE baseline_id = ?",
+                    runId
+                );
+                jdbcTemplate.update("DELETE FROM eval_run WHERE run_id = ?", runId);
+            }
+
             List<Long> fileIds = jdbcTemplate.queryForList(
                 "SELECT file_id FROM source_file WHERE owner_id = ?",
                 Long.class,
@@ -294,21 +497,77 @@ public abstract class ApiTestSupport {
                 );
                 for (Long jobId : jobIds) {
                     jdbcTemplate.update(
+                        "DELETE FROM eval_case WHERE job_id = ?",
+                        jobId
+                    );
+                    jdbcTemplate.update(
+                        "DELETE FROM quality_issue WHERE job_id = ?",
+                        jobId
+                    );
+                    List<String> assetKeys = jdbcTemplate.queryForList(
+                        """
+                        SELECT object_key FROM asset
+                        WHERE job_id = ?
+                        """,
+                        String.class,
+                        jobId
+                    );
+                    for (String key : assetKeys) {
+                        tryDeleteObject(key);
+                    }
+                    jdbcTemplate.update("DELETE FROM asset WHERE job_id = ?", jobId);
+                    jdbcTemplate.update(
+                        "DELETE FROM source_anchor WHERE job_id = ?",
+                        jobId
+                    );
+                    for (int depth = 0; depth < 5; depth++) {
+                        int removed = jdbcTemplate.update(
+                            """
+                            DELETE FROM content_block
+                            WHERE job_id = ? AND parent_no IS NOT NULL
+                            """,
+                            jobId
+                        );
+                        if (removed == 0) {
+                            break;
+                        }
+                    }
+                    jdbcTemplate.update(
+                        "DELETE FROM content_block WHERE job_id = ?",
+                        jobId
+                    );
+                    List<String> snapshotKeys = jdbcTemplate.queryForList(
+                        """
+                        SELECT snapshot_key FROM process_step
+                        WHERE job_id = ? AND snapshot_key IS NOT NULL
+                        """,
+                        String.class,
+                        jobId
+                    );
+                    for (String key : snapshotKeys) {
+                        tryDeleteObject(key);
+                    }
+                    jdbcTemplate.update(
                         "DELETE FROM process_step WHERE job_id = ?",
                         jobId
                     );
-                }
-                List<String> candidateKeys = jdbcTemplate.queryForList(
-                    """
-                    SELECT candidate_bundle_key
-                    FROM parse_job
-                    WHERE file_id = ? AND candidate_bundle_key IS NOT NULL
-                    """,
-                    String.class,
-                    fileId
-                );
-                for (String key : candidateKeys) {
-                    tryDeleteObject(key);
+                    jdbcTemplate.update(
+                        "UPDATE result_rev SET restored_from = NULL WHERE job_id = ?",
+                        jobId
+                    );
+                    jdbcTemplate.update(
+                        "DELETE FROM result_rev WHERE job_id = ?",
+                        jobId
+                    );
+                    String candidateKey = jdbcTemplate.queryForObject(
+                        """
+                        SELECT candidate_bundle_key FROM parse_job
+                        WHERE job_id = ?
+                        """,
+                        String.class,
+                        jobId
+                    );
+                    tryDeleteObject(candidateKey);
                 }
                 jdbcTemplate.update(
                     "DELETE FROM parse_job WHERE file_id = ?",
@@ -338,6 +597,15 @@ public abstract class ApiTestSupport {
         } catch (Exception ignored) {
             // 测试库清理失败不覆盖主断言异常
         }
+    }
+
+    public record StagedJob(
+        TestUser user,
+        String fileId,
+        String taskId,
+        String requestNo,
+        long jobId
+    ) {
     }
 
     public record TestUser(

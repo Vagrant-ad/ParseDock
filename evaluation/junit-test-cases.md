@@ -242,37 +242,42 @@
 
 | 项 | 说明 | 状态 |
 |---|---|---|
-| 测试类与文件路径 | 10 类对应 `server/src/test/java/org/parsedock/...` 下的类名与路径 | 待 B 实现时定名 |
-| 测试库与执行入口 | 测试库连接方式、配置文件、执行命令（如 `.\server\mvnw.cmd -f server/pom.xml test`） | 待 B 提供 |
-| 租约时长/时钟配置项 | 供 J-06 缩短租约、J-09 稳定复现 | 待 B 提供属性名 |
-| 解析流程就绪度 | J-03 步骤 5–6、J-07、J-08 依赖受理/发布可用；H1 未就绪项标 NOT RUN，H2 复测 | 按 H1/H2 节点 |
-| 智能体单测归属 | README §3 写 D 维护 `agent/skills` 对应单元测试，§8 E 清单也列「智能体单测」 | 待向组长确认，本文不含 |
+| 测试类与文件路径 | 10 类对应 `server/src/test/java/org/parsedock/acceptance/` 下的类名与路径 | 已定名并实现（E） |
+| 测试库与执行入口 | 测试库连接方式、配置文件、执行命令（`.\server\mvnw.cmd -f server/pom.xml test "-Dtest=org.parsedock.acceptance.*Test"`） | B 已确认 `parsedock_test`、root 空密码仅用于本地验收；不要连接开发库 `parsedock`；执行入口为 Maven Wrapper |
+| 租约时长/时钟配置项 | 供 J-06 缩短租约、J-09 稳定复现 | 已确认：`parsedock.worker.lease-duration-ms`、`poll-delay-ms`、`max-jobs-per-tick`、`max-bundle-bytes`、`template-ver`、`enabled` |
+| 解析流程就绪度 | J-03 步骤 5–6、J-07、J-08 依赖受理/发布可用；H1 未就绪项标 NOT RUN，H2 复测 | B 的发布/结果/恢复/评测接口已进 `main`；本轮 JUnit 已以模拟 Agent + 夹具候选包验证主链路；D 的真实 `agent/skills/document.py` 尚未合入 `main` |
+| 智能体单测归属 | README §3 写 D 维护 `agent/skills` 对应单元测试，§8 E 清单也列「智能体单测」 | 仍待向组长确认，本文不含 |
 
 > 相关文档：指标与数据格式见 `evaluation/metrics.md`；样本清单见 `evaluation/cases/cases.json`；IR 校验脚本 `evaluation/scripts/validate_ir.py`；桌面验收矩阵见 `docs/frontend-uiux-spec.md`（UI-V01~UI-V08）。
 
 ---
 
-## 4. E 侧 JUnit 草稿实现进度（半成品，2026-12-23）
+## 4. E 侧 JUnit 实现与首轮执行结果（2026-12-23）
 
-> **重要：以下均为本地草稿，尚未编译、尚未连接测试库、尚未运行，也未 commit / push。**  
-> 详细说明见 `server/src/test/README.md`。
+> 执行结论：在 JDK 21 + MySQL 8.4.10 独立测试库 `parsedock_test` 下运行 `org.parsedock.acceptance.*Test`，**26 项全部通过（0 失败、0 错误、0 跳过）**。  
+> 说明：本轮 `AgentClient` 使用 `@MockitoBean` 模拟，候选包由 `CandidateBundleFixture` 构造；真实 D 侧 Python Agent 尚未合入 `main`，不代表端到端全链路已验收。正式记录与证据见 `evaluation/report/junit-acceptance-run-2026-12-23.md`、`evaluation/report/evidence/junit/2026-12-23/`，运行说明见 `server/src/test/README.md`。
 
-| 用例 | 测试类（本地草稿） | 当前进度 |
-|---|---|---|
-| J-01 注册及停用 | `org.parsedock.acceptance.AccountLifecycleTest` | 已写全部断言（注册/重复/夹带 role/错密码/管理员停用/越权/LAST_ADMIN） |
-| J-02 会话失效 | `org.parsedock.acceptance.SessionInvalidationTest` | 已写全部步骤（logout/重登换 sessionId/CSRF/伪造 session/停用撤销） |
-| J-03 跨账户下载 | `org.parsedock.acceptance.CrossAccountDownloadTest` | 原件/文件列表/运行与任务历史归属已写；`revisions/assets/export/location` 因 B 未实现标 `@Disabled` 占位 |
-| J-04 并发幂等 | `org.parsedock.acceptance.ConcurrentIdempotencyTest` | 8 线程并发、顺序重放、冲突、非法/缺失键、人工重解析已写；自动重试步骤 8 待与 J-06 一并补 |
-| J-05 跨任务换件 | `org.parsedock.acceptance.CrossTaskFileSwapTest` | 额外 `file_id` 拒绝、数据库复合外键、正常重解析、T1/T2 隔离已写（见风险说明） |
-| J-06 租约过期写回 | `org.parsedock.acceptance.LeaseExpiryWritebackTest` | 领取写 token/lease、过期重领、已有快照不重复 startRun、READY 候选包落库已写；旧令牌迟到发布因 B 未实现发布层标 `@Disabled` 占位 |
-| J-07 事务失败回滚 | `org.parsedock.acceptance.TransactionRollbackTest` | `@Disabled` 占位（B 未实现发布事务/结果落库接口） |
-| J-08 跨版本引用 | `org.parsedock.acceptance.CrossVersionReferenceTest` | `@Disabled` 占位（B 未实现版本接口与结果落库） |
-| J-09 并发恢复 | `org.parsedock.acceptance.ConcurrentRestoreTest` | `@Disabled` 占位（B 未实现恢复接口） |
-| J-10 评测基线隔离 | 未创建 | B 未实现 `/v1/eval/*` |
+| 用例 | 测试类（`org.parsedock.acceptance`） | 方法数 | 首轮结果 | 覆盖摘要 / 未覆盖说明 |
+|---|---|---:|---|---|
+| J-01 注册及停用 | `AccountLifecycleTest` | 5 | 5/5 PASS | 注册/重复拒绝/夹带 role 不提权/错密码与管理员停用/非管理员越权/LAST_ADMIN 不可停用 |
+| J-02 会话失效 | `SessionInvalidationTest` | 5 | 5/5 PASS | logout 失效、重登轮换 sessionId、CSRF 刷新、伪造 session 拒绝、停用撤销会话 |
+| J-03 跨账户下载 | `CrossAccountDownloadTest` | 3 | 3/3 PASS | 原件/历史归属/结果详情、`revisions`、指定版本、资产、`export`、`location` 跨账户 404；ADMIN 仅可 `location` 且不含正文；owner 正常读取 |
+| J-04 并发幂等 | `ConcurrentIdempotencyTest` | 3 | 3/3 PASS | 8 线程同键并发仅 1 个 202+7 个 200；顺序重放与冲突；非法/缺失键 400；人工重解析新请求号可重放。**步骤 8（后台自动重试沿用原 `request_no`）未单独覆盖** |
+| J-05 跨任务换件 | `CrossTaskFileSwapTest` | 3 | 3/3 PASS | 额外 `file_id` 拒绝（B PR #12 修复后通过）、复合外键拒绝跨任务换件、T1/T2 运行隔离 |
+| J-06 租约过期写回 | `LeaseExpiryWritebackTest` | 3 | 3/3 PASS | 领取写 token/lease 与过期重领、READY 候选包不重复 `startRun`、旧 token 迟到不能发布、新 token 正常发布 `DONE` 并写结果表 |
+| J-07 事务失败回滚 | `TransactionRollbackTest` | 1 | 1/1 PASS | MySQL 临时 trigger 强制 `content_block` 失败：任务 `FAILED`/`PUBLISH_FAILED`，结果五表 0 行、`process_step` 无输出版本、`published/<requestNo>` 无残留 |
+| J-08 跨版本引用 | `CrossVersionReferenceTest` | 1 | 1/1 PASS | restore 生成 rev2（`restored_from=1`）、修改 rev2 不影响 rev1、版本列表顺序、两版本资产/定位、不存在版本 404、跨账户 404 |
+| J-09 并发恢复 | `ConcurrentRestoreTest` | 1 | 1/1 PASS | 双会话并发 restore 恰好 1 个 201 + 1 个 409 `REV_CONFLICT`；仅 1 条 `RESTORE` 审计步骤，块数一致 |
+| J-10 评测基线隔离 | `EvalBaselineIsolationTest` | 1 | 1/1 PASS | ADMIN `/v1/eval/options`、创建方案（真实 `evaluation/` 资料）、普通用户 403；无基线 delta=null、基线 delta（RATIO `-15.0000` 百分点 / SECOND `2.500` 秒）；跨方案/未完成/不存在基线 409（`BASELINE_INVALID`/`BASELINE_NOT_COMPLETED`）；非法 parser 422；缺字段/未知字段 400。**部分步骤未逐项覆盖**：方案只读不可修改、后续复跑历史结果不变、未登录 401、普通用户对其余 `/v1/eval/*` 端点 403、真实评测 worker/`evaluate.py` 执行（测试用 SQL 置 DONE 并写指标） |
+| **合计** | 10 个测试类 | **26** | **26/26 PASS** | 全部用例启用，无 `@Disabled` 跳过 |
 
-### E 临时补充（待 B 确认后回填上表）
+### 缺陷与测试夹具修正
 
-- **测试库/配置**：已创建 `server/src/test/resources/application-test.yml`，默认连接 `parsedock_test`，支持环境变量 `TEST_MYSQL_URL`、`TEST_MYSQL_USER`、`TEST_MYSQL_PASSWORD`、`TEST_OBJECT_ROOT`；`parsedock.bootstrap.enabled=false`、`parsedock.worker.enabled=false`。
-- **执行前提**：本机当前仅 JDK 1.8、无 MySQL，`server/pom.xml` 要求 Java 21，因此草稿尚未编译/运行；需 JDK 21 + 测试库（或 B 提供测试执行入口）。
-- **租约配置属性名（E 草稿暂用）**：`parsedock.worker.lease-duration-ms`、`poll-delay-ms`、`max-jobs-per-tick`、`max-bundle-bytes`、`template-ver`、`enabled`。
-- **已知契约差异风险**：J-05 步骤 1 额外 `file_id` 可能被当前 Jackson 忽略并返回 `202`（B 的 `ReparseRequest` 未配置 `additionalProperties:false`），需 B 确认/收紧；J-06 旧 `claim_token` 发布拒绝与终态 `DONE/WARNED` 依赖 B 的发布事务实现。
+- **D-J05-01**：重解析请求体夹带 `file_id` 曾返回 202 未拒绝；B 在 PR #12（`origin/main` `2a8c494`）为 `ReparseRequest` 增加 `@JsonAnySetter` + `@AssertTrue` 拒绝未知字段，本轮 J-05 复测通过。
+- **T-JUNIT-01**：本轮补齐时自建 `CandidateBundleFixture` 的 NODE 锚点曾多带 `page_no`/`bbox` 等 null 字段，被严格结构校验判为 `CANDIDATE_INVALID`；修正夹具后 26/26 通过（非产品缺陷）。
+
+### 执行前提与命令
+
+- `application-test.yml` 默认连接 `jdbc:mysql://127.0.0.1:3306/parsedock_test`（root 空密码），可通过 `TEST_MYSQL_URL`、`TEST_MYSQL_USER`、`TEST_MYSQL_PASSWORD`、`TEST_OBJECT_ROOT` 覆盖；定时任务 `worker`/`publish`/`evaluation` 与 `bootstrap` 均关闭；对象存储使用独立测试目录。
+- 在 `server` 目录执行：`.\mvnw.cmd test "-Dtest=org.parsedock.acceptance.*Test"`（需先将 `JAVA_HOME` 指向 JDK 21）。
+- 每用例使用唯一前缀并自动清理；本轮执行后 `parsedock_test` 核心表（`app_user`、`parse_job`、`eval_plan`、`eval_run`、`eval_metric`、`result_rev`）计数均为 0。

@@ -21,10 +21,10 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * J-04 并发幂等（半成品草稿）。
+ * J-04 并发幂等（2026-12-23 首轮 JUnit 验收通过，3/3）。
  *
- * 自动化步骤 1~7 已写；步骤 8（后台重试沿用原 request_no）依赖 WorkerService，
- * 在 J-06 中部分验证，待 B 的发布/重试流程齐全后在 H2 补测。
+ * 自动化步骤 1~7 已覆盖；步骤 8（后台自动重试沿用原 request_no）尚未单独断言，
+ * 列为未覆盖项，待后续补测。
  */
 class ConcurrentIdempotencyTest extends ApiTestSupport {
 

@@ -14,11 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * J-05 跨任务换件（半成品草稿：代码已写，尚未在测试库编译/运行）。
+ * J-05 跨任务换件（2026-12-23 首轮 JUnit 验收通过，3/3）。
  *
- * 说明：J-05 步骤 1 依赖 ReparseRequest 对未知字段 file_id 的拒绝（OpenAPI
- * additionalProperties:false）。若当前 B 的 Jackson 配置默认忽略未知字段，
- * 这个断言会失败，需要 B 收紧反序列化配置。
+ * 说明：J-05 步骤 1 依赖 ReparseRequest 对未知字段 file_id 的拒绝
+ * （OpenAPI additionalProperties:false）；B 已在 PR #12 收紧反序列化配置，
+ * 本轮额外 file_id 用例已通过。
  */
 class CrossTaskFileSwapTest extends ApiTestSupport {
 

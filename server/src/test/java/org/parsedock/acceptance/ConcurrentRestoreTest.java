@@ -1,24 +1,137 @@
 package org.parsedock.acceptance;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.parsedock.acceptance.support.ApiTestSupport;
 
+import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
- * J-09 并发恢复（半成品占位）。
+ * J-09 并发恢复。
  *
- * 依赖 B 尚未实现的能力：
- * - 恢复接口（如 POST /v1/runs/{r}/restore 或等价恢复写回）；
- * - process_step.can_restore 与恢复审计/状态更新的事务控制。
+ * 两个已登录客户端同时对同一任务、同一 expected_rev=1 发起按版本恢复：
+ * 只能有一个成功创建 rev 2，另一个必须返回 409 REV_CONFLICT，且恢复审计步骤只落库一次。
  */
 class ConcurrentRestoreTest extends ApiTestSupport {
 
     @Test
-    @Disabled("半成品：B 尚未实现恢复接口，J-09 暂为占位")
-    void concurrentRestoreRequestsOnlyApplyOnce() {
-        // 计划断言（对应 junit-test-cases.md J-09）：
-        // 1. 多个已登录客户端并发对同一步骤发起恢复；
-        // 2. 仅 1 个成功（202/200），其余返回幂等结果或 409；
-        // 3. 恢复记录/状态只落库一次，不重复串改版本。
+    void concurrentRestoreRequestsOnlyApplyOnce() throws Exception {
+        TestUser owner = registerAndLogin("j09_owner");
+        StagedJob job = publishTxtRun(owner, "j09", "concurrent-restore-body", false);
+        String base = "/v1/runs/" + job.requestNo();
+
+        ApiClient secondClient = newClient();
+        loginSuccess(secondClient, owner.username(), owner.password());
+
+        Map<String, Object> body = Map.of("expected_rev", 1, "source_rev", 1);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch go = new CountDownLatch(1);
+        Callable<HttpResponse<String>> first = restoreTask(
+            owner.client(), base, body, ready, go
+        );
+        Callable<HttpResponse<String>> second = restoreTask(
+            secondClient, base, body, ready, go
+        );
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<HttpResponse<String>> firstFuture = pool.submit(first);
+            Future<HttpResponse<String>> secondFuture = pool.submit(second);
+            assertEquals(true, ready.await(5, TimeUnit.SECONDS));
+            go.countDown();
+
+            List<HttpResponse<String>> responses = List.of(
+                firstFuture.get(30, TimeUnit.SECONDS),
+                secondFuture.get(30, TimeUnit.SECONDS)
+            );
+            long createdCount = responses.stream()
+                .filter(response -> response.statusCode() == 201)
+                .count();
+            long conflictCount = responses.stream()
+                .filter(response -> response.statusCode() == 409)
+                .count();
+            assertEquals(1L, createdCount, "只能有一个恢复请求成功创建 rev 2");
+            assertEquals(1L, conflictCount, "其余恢复请求必须返回 409 冲突");
+            HttpResponse<String> conflict = responses.stream()
+                .filter(response -> response.statusCode() == 409)
+                .findFirst()
+                .orElseThrow();
+            assertEquals("REV_CONFLICT", json(conflict).path("code").asText());
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertEquals(2L, jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM result_rev WHERE job_id = ?",
+            Long.class,
+            job.jobId()
+        ));
+        assertEquals(1, jdbcTemplate.queryForObject(
+            """
+            SELECT restored_from FROM result_rev
+            WHERE job_id = ? AND rev_no = 2
+            """,
+            Integer.class,
+            job.jobId()
+        ));
+        assertEquals(1L, jdbcTemplate.queryForObject(
+            """
+            SELECT COUNT(*) FROM process_step
+            WHERE job_id = ? AND step_code = 'RESTORE'
+            """,
+            Long.class,
+            job.jobId()
+        ));
+        assertEquals(1, jdbcTemplate.queryForObject(
+            """
+            SELECT source_rev FROM process_step
+            WHERE job_id = ? AND step_code = 'RESTORE'
+            """,
+            Integer.class,
+            job.jobId()
+        ));
+        assertEquals(2, jdbcTemplate.queryForObject(
+            """
+            SELECT output_rev FROM process_step
+            WHERE job_id = ? AND step_code = 'RESTORE'
+            """,
+            Integer.class,
+            job.jobId()
+        ));
+        assertEquals(
+            jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM content_block WHERE job_id = ? AND rev_no = 1",
+                Long.class,
+                job.jobId()
+            ),
+            jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM content_block WHERE job_id = ? AND rev_no = 2",
+                Long.class,
+                job.jobId()
+            )
+        );
+    }
+
+    private Callable<HttpResponse<String>> restoreTask(
+        ApiClient client,
+        String base,
+        Map<String, Object> body,
+        CountDownLatch ready,
+        CountDownLatch go
+    ) {
+        return () -> {
+            ready.countDown();
+            go.await(5, TimeUnit.SECONDS);
+            return client.postJson(base + "/restore", body);
+        };
     }
 }

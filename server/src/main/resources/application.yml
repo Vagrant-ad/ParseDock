@@ -2,11 +2,18 @@ server:
   port: ${SERVER_PORT:8080}
 
 spring:
+  task:
+    scheduling:
+      pool:
+        size: 2
+
   datasource:
     url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/parsedock}
     username: ${MYSQL_USER}
     password: ${MYSQL_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      connection-init-sql: SET time_zone = '+00:00'
 
   autoconfigure:
     exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
@@ -21,6 +28,11 @@ spring:
     enabled: true
     locations: classpath:db/migration
     clean-disabled: true
+
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:100MB}
+      max-request-size: ${MAX_REQUEST_SIZE:110MB}
 
 parsedock:
   storage:
@@ -37,3 +49,22 @@ parsedock:
     enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
     username: ${BOOTSTRAP_ADMIN_USERNAME:}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  worker:
+    enabled: ${WORKER_ENABLED:true}
+    fixed-delay-ms: ${WORKER_FIXED_DELAY_MS:2000}
+    lease-duration-ms: ${WORKER_LEASE_DURATION_MS:60000}
+    poll-delay-ms: ${WORKER_POLL_DELAY_MS:1000}
+    max-jobs-per-tick: ${WORKER_MAX_JOBS_PER_TICK:2}
+    max-bundle-bytes: ${MAX_BUNDLE_BYTES:536870912}
+    template-ver: ${TEMPLATE_VER:1}
+  publish:
+    enabled: ${PUBLISH_ENABLED:true}
+    fixed-delay-ms: ${PUBLISH_FIXED_DELAY_MS:2000}
+    lease-duration-ms: ${PUBLISH_LEASE_DURATION_MS:120000}
+    max-jobs-per-tick: ${PUBLISH_MAX_JOBS_PER_TICK:1}
+    max-zip-entries: ${PUBLISH_MAX_ZIP_ENTRIES:10000}
+    max-entry-bytes: ${PUBLISH_MAX_ENTRY_BYTES:268435456}
+    max-expanded-bytes: ${PUBLISH_MAX_EXPANDED_BYTES:1073741824}
+    max-json-bytes: ${PUBLISH_MAX_JSON_BYTES:33554432}
+    max-total-json-bytes: ${PUBLISH_MAX_TOTAL_JSON_BYTES:134217728}
+    max-compression-ratio: ${PUBLISH_MAX_COMPRESSION_RATIO:200}

@@ -202,3 +202,38 @@ C 先交付基础框架而非等待所有页面完成。A 可在独立工作台�
 P0 失败必须修复并复测；NOT RUN 不算 PASS。P1 未通过时记录具体缺陷，由 A 判断是否阻塞本次交付。该矩阵定义的是验收方法，并不代表当前脚手架或原型已经通过正式系统验证。
 
 本规范只冻结必要的一致性要求。三天交付期间不另建 Figma 原型、不开发完整独立设计系统、不扩大主题或设备范围；新增组件在确有业务需求时就地补齐，优先保证首次真实联调。
+
+## 10. shadcn/ui 组件基座与实现约定（2026-12-23 更新）
+
+### 10.1 基座与目录
+
+- 组件基座统一为 `shadcn/ui`（`new-york` 风格）+ Radix 原语 + Tailwind CSS 4；图标统一使用 `lucide-react`，不再维护手写 Icon 字体或 SVG 图标集。
+- `web/src/components/ui/` 存放可复用的无业务依赖原语；`web/src/components/layout/` 存放 AppShell、PageHeader 等布局组件；`web/src/components/common/` 存放组合组件（状态块、确认弹窗、分页、状态徽标等）；业务页面只组合这些组件。
+- `web/src/style.css` 是唯一 Token 来源：`:root` 定义语义变量，`@theme inline` 映射到 Tailwind/shadcn；圆角 Token 为控件 `7px`、提示块 `8px`、卡片 `12px`、对话框 `14px`、标签 `9999px`。页面不得复制颜色值或另建主题。
+- `web/src/components/ui` 下的组件来自 shadcn CLI 源码并按项目 Token 校准；不要在其他目录重复实现 Button、Input、Select、Dialog、Tabs、Table、Badge 等基础原语。
+- `web/src/workbench/` 仍由 A 负责；C 的公共组件不得耦合解析任务或工作台业务状态。
+
+### 10.2 页面使用规则
+
+- 业务页面使用 `Button` / `Input` / `Label` / `Select` / `Dialog` / `AlertDialog` / `DropdownMenu` / `Tooltip` / `Tabs` / `Table` / `Badge` / `Card` / `Progress` / `Alert` / `Skeleton` 等基座，不再直接写原生 `<button>`、`<input>`、`<select>`、`<dialog>` 和页面私有按钮样式。隐藏的文件选择框可以保留原生 `input`，但视觉控件必须统一。
+- 按钮语义固定：主操作 `variant="default"`，次要操作 `variant="outline"`，行内动作 `variant="link"`，危险操作 `variant="destructive"`；仅图标按钮必须提供 `aria-label`，提交按钮使用 `loading` 锁定并显示加载状态。
+- 表单使用 `Label + Input/Select`。Radix Select 的选项值不能为空字符串，筛选项的“全部”等空值应使用显式哨兵值（如 `ALL`、`NONE`）并在状态层转回空值，避免出现无法选中的空项。
+- 页面级 Tab 使用 `Tabs variant="line"`，通过受控 `value/onValueChange` 与现有 URL、筛选状态同步；Tab 切换不得重置无关的数据。表格使用 `Table` 原语，操作列使用 `Button variant="link"`。
+- 常规弹窗使用 `components/Dialog.tsx`，危险确认使用 `AlertDialog`（`ConfirmDialog`）；两者必须保留 Esc、焦点圈定、关闭后焦点返回和提交中不可重复提交。菜单使用 `DropdownMenu`，折叠导航图标使用 `Tooltip`。
+- Toast 只承载短反馈；持续错误使用页面内 `Alert`、`InlineError` 或 `Notice`，不得以 Toast 代替错误状态。进度必须来自 API，使用 `Progress` 展示真实值。
+- 允许保留的页面 CSS 仅限布局与业务专用视觉（如 `.content`、`.entry`、页面的显式两栏 Tailwind `grid-cols-*`、`.trail`、`.drop`、`.auth` 等）。不得再新增未分层的全局 `button`、`input`、`select`、`label` 元素选择器；不得用 `.flex`、`.grid` 等与 Tailwind 工具类同名的自制全局面板类，否则会污染 shadcn/Radix 自身的 `flex`、`grid` 布局。需要复用布局时使用明确命名的业务类或直接使用 Tailwind 工具类。
+- 动效遵循第 5 节：页面内容切换用 Motion 淡入 + 最多 4px 位移，简单 hover/focus 用 CSS；`prefers-reduced-motion` 下关闭非必要位移与过渡。
+
+### 10.3 验证基线
+
+完成公共组件或页面迁移后，至少在 `web/` 下运行：
+
+```powershell
+npm test
+npm exec -- tsc --noEmit
+npm run build
+```
+
+前端单元测试使用 Vitest（`web/src/**/*.test.ts`）；格式化和导航安全等纯函数优先补充直接单测。
+
+并检查：主要页面无横向溢出；Dialog/AlertDialog 的 Esc、焦点返回正常；DropdownMenu 的键盘操作与焦点返回正常；Select 的空值筛选、Tabs 的 URL 同步、Table 的筛选/分页和现有 API 请求参数均未回归。浏览器验证优先覆盖 1360×850，并补充 1280×800、1920×1080 与 `prefers-reduced-motion` 场景。

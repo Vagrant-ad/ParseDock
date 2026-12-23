@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useAuth } from "./auth/AuthContext";
-import { Shell } from "./components/Shell";
+import { AppShell } from "./components/layout/AppShell";
 import { useToast } from "./components/Toast";
 import { ApiPage } from "./pages/ApiPage";
 import { AuthPage } from "./pages/AuthPage";
@@ -120,5 +120,5 @@ export function App() {
 
   if (path === "/") return <BootScreen text="正在进入工作台…" />;
 
-  return <Shell>{page}</Shell>;
+  return <AppShell>{page}</AppShell>;
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, isAbortError } from "../api/client";
-import { Content, ErrorBlock, LoadingBlock, PageIntro } from "../components/Common";
+import { Content, ErrorBlock, LoadingBlock, Notice, PageIntro } from "../components/Common";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useRouter } from "../router";
 import type { Run } from "../types/api";
 
@@ -41,7 +43,7 @@ export function WorkbenchRedirectPage() {
   return (
     <Content>
       <PageIntro title="原文对照" subtitle="打开最近一次已发布的解析结果。" />
-      <div className="card">
+      <Card>
         {loading && <LoadingBlock text="正在查找可用结果…" />}
         {!loading && error !== null && (
           <ErrorBlock error={error} onRetry={() => setReloadTick((tick) => tick + 1)} />
@@ -49,17 +51,17 @@ export function WorkbenchRedirectPage() {
         {!loading && error === null && (
           <div className="empty muted">
             <p>还没有已发布的解析结果。</p>
-            <div className="flex" style={{ justifyContent: "center" }}>
-              <button type="button" className="primary" onClick={() => navigate("/new")}>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <Button type="button" onClick={() => navigate("/new")}>
                 新建解析
-              </button>
-              <button type="button" className="line" onClick={() => navigate("/tasks")}>
+              </Button>
+              <Button type="button" variant="outline" onClick={() => navigate("/tasks")}>
                 查看解析任务
-              </button>
+              </Button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
     </Content>
   );
 }
@@ -80,28 +82,28 @@ export function WorkbenchMount({
         title="原文对照"
         subtitle={`请求 ${requestNo} · 任务 #${taskId} · 版本 v${revNo}`}
       />
-      <div className="card">
+      <Card>
         <h2>原文对照工作台</h2>
-        <div className="note info">
+        <Notice tone="info">
           原文对照工作台由 workbench 模块提供；路由与请求、版本参数已按契约挂载就绪。
-        </div>
+        </Notice>
         <p className="muted">
           路由：/tasks/{taskId}/runs/{requestNo}/revisions/{revNo}
         </p>
         <p className="muted">查询参数：{search || "无"}</p>
-        <div className="flex" style={{ marginTop: 16 }}>
-          <button
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <Button
             type="button"
-            className="line"
+            variant="outline"
             onClick={() => navigate(`/tasks/${taskId}/runs/${encodeURIComponent(requestNo)}`)}
           >
             查看任务
-          </button>
-          <button type="button" className="line" onClick={() => navigate("/tasks")}>
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate("/tasks")}>
             返回任务列表
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
     </Content>
   );
 }
@@ -111,14 +113,14 @@ export function NotFoundPage() {
   return (
     <Content>
       <PageIntro title="页面不存在" subtitle="请检查访问地址，或返回工作台继续操作。" />
-      <div className="card">
+      <Card>
         <div className="empty muted">
           <p>未找到对应页面。</p>
-          <button type="button" className="primary" onClick={() => navigate("/tasks")}>
+          <Button type="button" onClick={() => navigate("/tasks")}>
             返回解析任务
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
     </Content>
   );
 }

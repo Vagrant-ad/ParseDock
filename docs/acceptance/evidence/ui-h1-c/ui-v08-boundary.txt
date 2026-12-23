@@ -1,0 +1,11 @@
+Check 1: secrets pattern in web/src web/*.ts web/*.json web/index.html
+0 matches
+
+Check 2: fetch/axios/XMLHttpRequest files in web/src
+web/src/api/client.ts
+
+Check 3: mock/demo/demo-account keywords in web/src
+0 matches
+
+Check 4: Python internal API direct access in web/
+0 matches

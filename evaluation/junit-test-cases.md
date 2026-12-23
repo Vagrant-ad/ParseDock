@@ -252,10 +252,10 @@
 
 ---
 
-## 4. E 侧 JUnit 实现与首轮执行结果（2026-12-23）
+## 4. E 侧 JUnit 实现与执行结果（2026-12-23）
 
-> 执行结论：在 JDK 21 + MySQL 8.4.10 独立测试库 `parsedock_test` 下运行 `org.parsedock.acceptance.*Test`，**30 项全部通过（0 失败、0 错误、0 跳过）**（首轮 26 项通过后补齐 J-04 步骤 8 与 J-10 边界共 4 项，复跑 30/30）。  
-> 说明：本轮 `AgentClient` 使用 `@MockitoBean` 模拟，候选包由 `CandidateBundleFixture` 构造；真实 D 侧 Python Agent 尚未合入 `main`，不代表端到端全链路已验收。正式记录与证据见 `evaluation/report/junit-acceptance-run-2026-12-23.md`、`evaluation/report/evidence/junit/2026-12-23/`，运行说明见 `server/src/test/README.md`。
+> 执行结论：在 JDK 21 + MySQL 8.4.10 独立测试库 `parsedock_test` 下运行 `org.parsedock.acceptance.*Test`，**44 项全部通过（0 失败、0 错误、0 跳过）**（首轮 26 项 → 补齐 J-04 步骤 8 与 J-10 边界 30 项 → 补齐 J-07/J-08/J-09 边界 44 项）。  
+> 说明：本轮 `AgentClient` 使用 `@MockitoBean` 模拟，候选包由 `CandidateBundleFixture` 构造；J-08 步骤 3 额外调用 Python `validate_ir.py`；真实 D 侧 Python Agent 尚未合入 `main`，不代表端到端全链路已验收。正式记录与证据见 `evaluation/report/junit-acceptance-run-2026-12-23.md`、`evaluation/report/evidence/junit/2026-12-23/`，运行说明见 `server/src/test/README.md`。
 
 | 用例 | 测试类（`org.parsedock.acceptance`） | 方法数 | 结果 | 覆盖摘要 / 未覆盖说明 |
 |---|---|---:|---|---|
@@ -265,19 +265,21 @@
 | J-04 并发幂等 | `ConcurrentIdempotencyTest` | 4 | 4/4 PASS | 8 线程同键并发仅 1 个 202+7 个 200；顺序重放与冲突；非法/缺失键 400；人工重解析新请求号可重放；**步骤 8**：Agent 可重试异常后保留原请求号，租约到期自动重试沿用原 `request_no` 续跑、生成新 `claim_token`，不新建请求号/任务且不再次 `startRun` |
 | J-05 跨任务换件 | `CrossTaskFileSwapTest` | 3 | 3/3 PASS | 额外 `file_id` 拒绝（B PR #12 修复后通过）、复合外键拒绝跨任务换件、T1/T2 运行隔离 |
 | J-06 租约过期写回 | `LeaseExpiryWritebackTest` | 3 | 3/3 PASS | 领取写 token/lease 与过期重领、READY 候选包不重复 `startRun`、旧 token 迟到不能发布、新 token 正常发布 `DONE` 并写结果表；重试查回不重复 `startRun` |
-| J-07 事务失败回滚 | `TransactionRollbackTest` | 1 | 1/1 PASS | MySQL 临时 trigger 强制 `content_block` 失败：任务 `FAILED`/`PUBLISH_FAILED`，结果五表 0 行、`process_step` 无输出版本、`published/<requestNo>` 无残留。**未逐项覆盖**：步骤 4（硬校验失败候选拒绝发布）、步骤 5（故障修复后重新受理/领取成功） |
-| J-08 跨版本引用 | `CrossVersionReferenceTest` | 1 | 1/1 PASS | restore 生成 rev2（`restored_from=1`）、修改 rev2 不影响 rev1、版本列表顺序、两版本资产/定位、不存在版本 404、跨账户 404。**未逐项覆盖**：步骤 1~3（跨版本非法候选/非法疑点拒绝、`validate_ir.py` 一致性）、步骤 5（访问其他版本才有的资产 404）、步骤 6（按版本导出 IR/assets ZIP） |
-| J-09 并发恢复 | `ConcurrentRestoreTest` | 1 | 1/1 PASS | 双会话并发 restore 恰好 1 个 201 + 1 个 409 `REV_CONFLICT`；仅 1 条 `RESTORE` 审计步骤，块数一致。**未逐项覆盖**：步骤 4（评测引用保持指向 rev1）、步骤 5~6（`expected_rev` 过期/0、`source_rev`/`step_no` 不存在拒绝）、步骤 7（非本人/未授权 restore 拒绝） |
+| J-07 事务失败回滚 | `TransactionRollbackTest` | 6 | 6/6 PASS | 步骤 1~3：MySQL 临时 trigger 强制 `content_block` 失败回滚。步骤 4：4 个硬校验失败候选（`[[asset:3]]` 断链、孤儿资产、资产路径 `assets/../img1.png`、锚点 `part_no` 1→3 不连续）均 `FAILED`/`CANDIDATE_INVALID`，`GET /v1/runs/{r}` 错误码可查，结果五表/发布输出步骤 0、`published/<requestNo>` 无残留。步骤 5：清除 trigger 后在同一任务重新受理（reparse）并发布成功 rev1，原失败任务仍 0 行无残留 |
+| J-08 跨版本引用 | `CrossVersionReferenceTest` | 6 | 6/6 PASS | 步骤 4/7：restore 生成 rev2（`restored_from=1`）、修改 rev2 不影响 rev1、版本列表顺序、两版本资产/定位、不存在版本 404、跨账户 404。步骤 1：重解析候选引用 rev1 才有的 `[[asset:3]]` 但自己无该资产（以及资产夹带 `rev_no=1`）均被拒 `CANDIDATE_INVALID`，不产生版本。步骤 2：quality 疑点指向不存在块号/越界 `part_no` 被拒。步骤 3：`validate_ir.py` 对合规 IR 退出 0、删资产后退出 1 且报“缺少对应资产”，与后端拒绝一致（见下方 `page_count` 发现项）。步骤 5：删除 rev2 的资产行后 `GET /revisions/2/assets/3` 返回 404 `ASSET_NOT_FOUND`，不回退读 rev1。步骤 6：`part=ir` 只含 rev1 正文/资产；`part=assets` 只含 rev1 的 `assets/img1.png`（不含 rev2 的 `rev2_only.png`）；`part=zip` 的 `manifest.json` 摘要逐项与 ZIP 内文件 SHA-256 自洽 |
+| J-09 并发恢复 | `ConcurrentRestoreTest` | 5 | 5/5 PASS | 步骤 1~3：双会话并发 restore 恰好 1 个 201 + 1 个 409 `REV_CONFLICT`；仅 1 条 `RESTORE` 审计步骤，块数一致。步骤 4：插入 `eval_case(run_id, case_code, job_id, rev_no=1)` 后恢复出 rev2，引用仍为 `(job_id, rev_no=1)`。步骤 5：`expected_rev=0` 返回 400/422，`expected_rev=99` 返回 409 `REV_CONFLICT`，不新增版本。步骤 6：不存在的 `source_rev=99` 返回 404 `REVISION_NOT_FOUND`、`step_no=99` 返回 404 `STEP_NOT_FOUND`，不新增版本。步骤 7：其他 USER、ADMIN（非 owner）恢复均被拒 403/404，未登录 401/403，不新增版本 |
 | J-10 评测基线隔离 | `EvalBaselineIsolationTest` | 4 | 4/4 PASS | ADMIN `/v1/eval/options`、创建方案（真实 `evaluation/` 资料）、方案列表可查；无基线 delta=null、基线 delta（RATIO `-15.0000` 百分点 / SECOND `2.500` 秒）；跨方案/未完成/不存在基线 409；非法 parser 422；缺字段/未知字段 400；方案只读（PATCH 404/405 且原方案不变、夹带 `plan_id` 400 拒绝、新建另得 `plan_id`）；后续复跑后历史 Evaluation 完整不变（含固定 `eval_case` 的 `request_no`/`rev_no`）；普通 USER 全端点 403、未登录全端点 401 |
-| **合计** | 10 个测试类 | **30** | **30/30 PASS** | 全部用例启用，无 `@Disabled` 跳过 |
+| **合计** | 10 个测试类 | **44** | **44/44 PASS** | 全部用例启用，无 `@Disabled` 跳过 |
 
 ### 缺陷与测试夹具修正
 
 - **D-J05-01**：重解析请求体夹带 `file_id` 曾返回 202 未拒绝；B 在 PR #12（`origin/main` `2a8c494`）为 `ReparseRequest` 增加 `@JsonAnySetter` + `@AssertTrue` 拒绝未知字段，本轮 J-05 复测通过。
-- **T-JUNIT-01**：本轮补齐时自建 `CandidateBundleFixture` 的 NODE 锚点曾多带 `page_no`/`bbox` 等 null 字段，被严格结构校验判为 `CANDIDATE_INVALID`；修正夹具后 26/26 通过（非产品缺陷）；随后补齐 J-04 步骤 8 与 J-10 边界新增 4 项，全量复跑 30/30 通过。
+- **D-J08-01（待 B/A 确认）**：B 的 V6 给结果响应/导出 IR 增加 `page_count` 字段，但 `contracts/ir.schema.json` 的 `IR` 定义是 `additionalProperties:false` 且未列 `page_count`。因此 `GET /v1/runs/{r}/revisions/1/export?part=ir` 的原始导出直接交给 `evaluation/scripts/validate_ir.py` 会因 `Additional properties are not allowed ('page_count' was unexpected)` 退出 1。J-08 步骤 3 测试先移除 `page_count` 再验证合规 IR 退出 0、篡改后退出 1 的脚本行为；需 B/A 决定更新 schema 还是导出时省略 `page_count`。
+- **T-JUNIT-01**：首轮自建 `CandidateBundleFixture` 的 NODE 锚点曾多带 `page_no`/`bbox` 等 null 字段，被严格结构校验判为 `CANDIDATE_INVALID`；修正夹具后 26/26 通过（非产品缺陷）；随后补齐 J-04 步骤 8 与 J-10 边界共 4 项、补齐 J-07/J-08/J-09 边界共 14 项，全量复跑 44/44 通过。
+- **T-JUNIT-02**：新增 J-07 硬校验测试最初误断言 `process_step` 为 0（实际上 Agent 阶段已落库 `txt_parse` 步骤），已改为断言“无发布输出步骤（`output_rev`/`snapshot_key` 均空）”；`CandidateBundleFixture` 的锚点列表不可变导致 `discontinuousAnchorParts` 报 `UnsupportedOperationException`，已改为先复制再追加。均为测试代码问题，非产品缺陷。
 
 ### 执行前提与命令
 
 - `application-test.yml` 默认连接 `jdbc:mysql://127.0.0.1:3306/parsedock_test`（root 空密码），可通过 `TEST_MYSQL_URL`、`TEST_MYSQL_USER`、`TEST_MYSQL_PASSWORD`、`TEST_OBJECT_ROOT` 覆盖；定时任务 `worker`/`publish`/`evaluation` 与 `bootstrap` 均关闭；对象存储使用独立测试目录。
-- 在 `server` 目录执行：`.\mvnw.cmd test "-Dtest=org.parsedock.acceptance.*Test"`（需先将 `JAVA_HOME` 指向 JDK 21）。
-- 每用例使用唯一前缀并自动清理；本轮执行后 `parsedock_test` 核心表（`app_user`、`parse_job`、`eval_plan`、`eval_run`、`eval_metric`、`eval_case`、`result_rev`）计数均为 0。
+- 在 `server` 目录执行：`.\mvnw.cmd test "-Dtest=org.parsedock.acceptance.*Test"`（需先将 `JAVA_HOME` 指向 JDK 21；J-08 步骤 3 需 Python 3.14 + `jsonschema`，本机为 `D:\Python\python.exe` + jsonschema 4.26.0）。
+- 每用例使用唯一前缀并自动清理；本轮执行后 `parsedock_test` 核心表（`app_user`、`parse_job`、`result_rev`、`eval_plan`、`eval_run`、`eval_metric`、`eval_case`、`process_step`）计数均为 0。

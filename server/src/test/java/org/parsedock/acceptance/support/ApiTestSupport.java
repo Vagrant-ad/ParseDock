@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.parsedock.auth.mapper.AppUserMapper;
 import org.parsedock.file.storage.ObjectStorage;
 import org.parsedock.integration.AgentClient;
+import org.parsedock.integration.AgentStep;
 import org.parsedock.integration.BundleDownload;
 import org.parsedock.integration.ProbeResult;
 import org.parsedock.integration.WorkerSnapshot;
@@ -57,6 +58,15 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 public abstract class ApiTestSupport {
+
+    @FunctionalInterface
+    protected interface BundleFactory {
+        CandidateBundleFixture.Bundle create(
+            String requestNo,
+            String parserVer,
+            String apiVer
+        );
+    }
 
     protected static final String PASSWORD = "E2ePassw0rd!";
 
@@ -336,6 +346,13 @@ public abstract class ApiTestSupport {
         String apiVer = (String) job.get("api_ver");
         String parserVer = (String) job.get("parser_ver");
 
+        StagedJob stagedJob = new StagedJob(
+            user,
+            fileId,
+            taskId,
+            requestNo,
+            jobId
+        );
         CandidateBundleFixture.Bundle bundle = withWarning
             ? CandidateBundleFixture.txtWithImageAndWarning(
                 objectMapper,
@@ -359,19 +376,119 @@ public abstract class ApiTestSupport {
                     apiVer,
                     text
                 );
+        return mockAndStageReady(stagedJob, bundle.zipBytes(), bundle.steps());
+    }
 
+    /**
+     * 受理一个新任务并用自定义候选包驱动到 RUNNING/READY，用于构造非法候选包测试。
+     */
+    protected StagedJob stageReadyCustomBundle(
+        TestUser user,
+        String prefix,
+        String text,
+        BundleFactory bundleFactory
+    ) {
+        String fileId = uploadTxt(
+            user.client(),
+            prefix + "_" + UUID.randomUUID().toString().substring(0, 6) + ".txt",
+            text
+        );
+        String idempotencyKey = unique(prefix + "_key");
+        HttpResponse<String> created = postCreateTask(
+            user.client(),
+            fileId,
+            "AUTO",
+            idempotencyKey
+        );
+        assertEquals(202, created.statusCode(), created.body());
+        JsonNode createdJson = json(created);
+        String requestNo = createdJson.path("request_no").asText();
+        String taskId = createdJson.path("task_id").asText();
+
+        Map<String, Object> job = jdbcTemplate.queryForMap(
+            """
+            SELECT job_id, api_ver, parser_ver
+            FROM parse_job WHERE request_no = ?
+            """,
+            requestNo
+        );
+        long jobId = ((Number) job.get("job_id")).longValue();
+        String apiVer = (String) job.get("api_ver");
+        String parserVer = (String) job.get("parser_ver");
+        CandidateBundleFixture.Bundle bundle = bundleFactory.create(
+            requestNo,
+            parserVer,
+            apiVer
+        );
+        return mockAndStageReady(
+            new StagedJob(user, fileId, taskId, requestNo, jobId),
+            bundle.zipBytes(),
+            bundle.steps()
+        );
+    }
+
+    /**
+     * 在同一任务上重新受理一次解析（POST /v1/tasks/{task_id}/runs），并驱动到 RUNNING/READY。
+     */
+    protected StagedJob stageReadyReparseJob(
+        TestUser user,
+        StagedJob previous,
+        String prefix,
+        BundleFactory bundleFactory
+    ) {
+        HttpResponse<String> created = postReparse(
+            user.client(),
+            previous.taskId(),
+            "AUTO",
+            unique(prefix + "_key")
+        );
+        assertEquals(202, created.statusCode(), created.body());
+        String requestNo = json(created).path("request_no").asText();
+        Map<String, Object> job = jdbcTemplate.queryForMap(
+            """
+            SELECT job_id, api_ver, parser_ver
+            FROM parse_job WHERE request_no = ?
+            """,
+            requestNo
+        );
+        long jobId = ((Number) job.get("job_id")).longValue();
+        String apiVer = (String) job.get("api_ver");
+        String parserVer = (String) job.get("parser_ver");
+        CandidateBundleFixture.Bundle bundle = bundleFactory.create(
+            requestNo,
+            parserVer,
+            apiVer
+        );
+        return mockAndStageReady(
+            new StagedJob(
+                user,
+                previous.fileId(),
+                previous.taskId(),
+                requestNo,
+                jobId
+            ),
+            bundle.zipBytes(),
+            bundle.steps()
+        );
+    }
+
+    private StagedJob mockAndStageReady(
+        StagedJob job,
+        byte[] zipBytes,
+        List<AgentStep> steps
+    ) {
         Path zip = null;
         try {
             zip = Files.createTempFile("parsedock-junit-bundle-", ".zip");
-            Files.write(zip, bundle.zipBytes());
+            Files.write(zip, zipBytes);
         } catch (IOException ex) {
             throw new AssertionError("无法写临时候选包", ex);
         }
-        when(agentClient.findWorker(requestNo)).thenReturn(
-            Optional.of(new WorkerSnapshot("READY", 100, bundle.steps(), null))
+        when(agentClient.findWorker(job.requestNo())).thenReturn(
+            Optional.of(new WorkerSnapshot("READY", 100, steps, null))
         );
-        when(agentClient.downloadBundle(eq(requestNo), anyLong()))
-            .thenReturn(new BundleDownload(zip, bundle.zipBytes().length));
+        when(agentClient.downloadBundle(eq(job.requestNo()), anyLong()))
+            .thenReturn(new BundleDownload(zip, zipBytes.length));
 
         workerService.tick();
 
@@ -380,12 +497,12 @@ public abstract class ApiTestSupport {
             SELECT status, worker_state, candidate_bundle_key
             FROM parse_job WHERE job_id = ?
             """,
-            jobId
+            job.jobId()
         );
         assertEquals("RUNNING", state.get("status"), "worker tick 后任务应为 RUNNING");
         assertEquals("READY", state.get("worker_state"), "候选包应已落库为 READY");
         assertTrue(state.get("candidate_bundle_key") != null);
-        return new StagedJob(user, fileId, taskId, requestNo, jobId);
+        return job;
     }
 
     protected StagedJob publishTxtRun(
@@ -677,6 +794,28 @@ public abstract class ApiTestSupport {
 
         public HttpResponse<String> get(String path) {
             return send("GET", path, HttpRequest.BodyPublishers.noBody(), null, Map.of(), null);
+        }
+
+        /**
+         * 下载二进制响应（导出 ZIP、资产字节），避免 String 解码破坏字节。
+         */
+        public HttpResponse<byte[]> getBytes(String path) {
+            try {
+                HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                    .timeout(Duration.ofSeconds(20))
+                    .header("Accept", "application/json")
+                    .GET()
+                    .build();
+                return httpClient.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofByteArray()
+                );
+            } catch (IOException | InterruptedException ex) {
+                if (ex instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
+                throw new RuntimeException(ex);
+            }
         }
 
         /**

@@ -15,6 +15,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -51,7 +52,7 @@ public final class CandidateBundleFixture {
         String apiVer,
         String paragraphText
     ) {
-        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, false, false);
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, false, false, null);
     }
 
     public static Bundle txtWithImage(
@@ -61,7 +62,7 @@ public final class CandidateBundleFixture {
         String apiVer,
         String paragraphText
     ) {
-        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, false);
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, false, null);
     }
 
     public static Bundle txtWithImageAndWarning(
@@ -71,7 +72,113 @@ public final class CandidateBundleFixture {
         String apiVer,
         String paragraphText
     ) {
-        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, true);
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, true, null);
+    }
+
+    /** 图块 `[[asset:3]]` 存在，但候选包内没有对应资产（模拟引用了别的版本才有的资产）。 */
+    public static Bundle missingAssetForImageBlock(
+        ObjectMapper objectMapper,
+        String requestNo,
+        String parserVer,
+        String apiVer,
+        String paragraphText
+    ) {
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, false, candidate ->
+            listField(candidate, "assets").clear()
+        );
+    }
+
+    /** 资产对象自带 `rev_no` 字段：应被严格的候选结构校验拒绝。 */
+    public static Bundle assetWithRevisionField(
+        ObjectMapper objectMapper,
+        String requestNo,
+        String parserVer,
+        String apiVer,
+        String paragraphText
+    ) {
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, false, candidate ->
+            listField(candidate, "assets").get(0).put("rev_no", 1)
+        );
+    }
+
+    /** 存在资产但没有对应的内容块（孤儿资产）。 */
+    public static Bundle orphanAssetForMissingBlock(
+        ObjectMapper objectMapper,
+        String requestNo,
+        String parserVer,
+        String apiVer,
+        String paragraphText
+    ) {
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, false, candidate ->
+            listField(candidate, "assets").add(assetEntry(
+                99,
+                "IMAGE",
+                "assets/orphan.png",
+                "image/png",
+                "孤儿资产",
+                new BigDecimal("0.95")
+            ))
+        );
+    }
+
+    /** 资产路径包含 `..`，越出 assets/ 目录。 */
+    public static Bundle assetPathTraversal(
+        ObjectMapper objectMapper,
+        String requestNo,
+        String parserVer,
+        String apiVer,
+        String paragraphText
+    ) {
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, false, candidate ->
+            listField(candidate, "assets").get(0).put("path", "assets/../img1.png")
+        );
+    }
+
+    /** 同一块的锚点 part_no 从 1 跳到 3，不连续。 */
+    public static Bundle discontinuousAnchorParts(
+        ObjectMapper objectMapper,
+        String requestNo,
+        String parserVer,
+        String apiVer,
+        String paragraphText
+    ) {
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, false, false, candidate -> {
+            Map<String, Object> paragraph = listField(candidate, "blocks").get(1);
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> anchors = new java.util.ArrayList<>(
+                (List<Map<String, Object>>) paragraph.get("anchors")
+            );
+            anchors.add(nodeAnchor(3, "/document/p[2]"));
+            paragraph.put("anchors", anchors);
+        });
+    }
+
+    /** quality 疑点引用不存在的块号。 */
+    public static Bundle qualityIssueMissingBlock(
+        ObjectMapper objectMapper,
+        String requestNo,
+        String parserVer,
+        String apiVer,
+        String paragraphText
+    ) {
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, true, candidate ->
+            qualityIssue(candidate).put("block_no", 99)
+        );
+    }
+
+    /** quality 疑点引用存在的块号，但 part_no 超出该块锚点片段数。 */
+    public static Bundle qualityIssuePartOutOfRange(
+        ObjectMapper objectMapper,
+        String requestNo,
+        String parserVer,
+        String apiVer,
+        String paragraphText
+    ) {
+        return build(objectMapper, requestNo, parserVer, apiVer, paragraphText, true, true, candidate -> {
+            Map<String, Object> issue = qualityIssue(candidate);
+            issue.put("block_no", 2);
+            issue.put("part_no", 5);
+        });
     }
 
     private static Bundle build(
@@ -81,7 +188,8 @@ public final class CandidateBundleFixture {
         String apiVer,
         String paragraphText,
         boolean withImage,
-        boolean withWarning
+        boolean withWarning,
+        Consumer<Map<String, Object>> candidateMutator
     ) {
         AgentStep step = new AgentStep(
             1,
@@ -132,14 +240,14 @@ public final class CandidateBundleFixture {
                 new BigDecimal("0.97"),
                 List.of(nodeAnchor(1, "/document/figure[1]"))
             ));
-            Map<String, Object> asset = new LinkedHashMap<>();
-            asset.put("block_no", 3);
-            asset.put("asset_type", "IMAGE");
-            asset.put("path", "assets/img1.png");
-            asset.put("mime_type", "image/png");
-            asset.put("caption", "测试图片");
-            asset.put("confidence", new BigDecimal("0.97"));
-            assets.add(asset);
+            assets.add(assetEntry(
+                3,
+                "IMAGE",
+                "assets/img1.png",
+                "image/png",
+                "测试图片",
+                new BigDecimal("0.97")
+            ));
         }
 
         int checked = blocks.size();
@@ -179,6 +287,9 @@ public final class CandidateBundleFixture {
         candidate.put("blocks", blocks);
         candidate.put("assets", assets);
         candidate.put("quality", quality);
+        if (candidateMutator != null) {
+            candidateMutator.accept(candidate);
+        }
 
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("snapshot_ver", "1");
@@ -228,6 +339,43 @@ public final class CandidateBundleFixture {
         } catch (IOException ex) {
             throw new IllegalStateException("无法构造测试候选包", ex);
         }
+    }
+
+    private static Map<String, Object> assetEntry(
+        int blockNo,
+        String assetType,
+        String path,
+        String mimeType,
+        String caption,
+        BigDecimal confidence
+    ) {
+        Map<String, Object> asset = new LinkedHashMap<>();
+        asset.put("block_no", blockNo);
+        asset.put("asset_type", assetType);
+        asset.put("path", path);
+        asset.put("mime_type", mimeType);
+        asset.put("caption", caption);
+        asset.put("confidence", confidence);
+        return asset;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> listField(
+        Map<String, Object> candidate,
+        String field
+    ) {
+        return (List<Map<String, Object>>) candidate.get(field);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> qualityIssue(
+        Map<String, Object> candidate
+    ) {
+        Map<String, Object> quality =
+            (Map<String, Object>) candidate.get("quality");
+        List<Map<String, Object>> issues =
+            (List<Map<String, Object>>) quality.get("issues");
+        return issues.get(0);
     }
 
     private static Map<String, Object> block(

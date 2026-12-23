@@ -6,6 +6,7 @@ import org.parsedock.file.entity.SourceFileEntity;
 import org.parsedock.file.mapper.SourceFileMapper;
 import org.parsedock.result.entity.ResultRevEntity;
 import org.parsedock.result.mapper.ResultRevMapper;
+import org.parsedock.security.AccessLevel;
 import org.parsedock.security.AppUserPrincipal;
 import org.parsedock.task.entity.ParseJobEntity;
 import org.parsedock.task.mapper.ParseJobMapper;
@@ -41,7 +42,7 @@ public class ResultAccessService {
         if (file == null || !userId.equals(file.getOwnerId())) {
             throw runNotFound();
         }
-        return new AccessibleRun(job);
+        return new AccessibleRun(job, AccessLevel.FULL);
     }
 
     public AccessibleRun requireLocationAccess(
@@ -57,7 +58,10 @@ public class ResultAccessService {
         if (!owner && !admin) {
             throw runNotFound();
         }
-        return new AccessibleRun(job);
+        return new AccessibleRun(
+            job,
+            owner ? AccessLevel.FULL : AccessLevel.LOCATION
+        );
     }
 
     public ResultRevEntity requireRevision(
@@ -123,6 +127,9 @@ public class ResultAccessService {
         );
     }
 
-    public record AccessibleRun(ParseJobEntity job) {
+    public record AccessibleRun(
+        ParseJobEntity job,
+        AccessLevel accessLevel
+    ) {
     }
 }

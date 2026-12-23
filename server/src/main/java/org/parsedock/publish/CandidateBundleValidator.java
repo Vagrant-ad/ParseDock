@@ -3,6 +3,7 @@ package org.parsedock.publish;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.parsedock.common.preview.PreviewPolicy;
 import org.parsedock.integration.AgentStep;
 import org.parsedock.task.entity.ParseJobEntity;
 import org.parsedock.task.entity.ProcessStepEntity;
@@ -170,6 +171,22 @@ public class CandidateBundleValidator {
         return candidate;
     }
 
+    public Integer resolvePageCount(
+        CandidateDocument candidate,
+        String rawSourceFormat,
+        String errorCode
+    ) {
+        String sourceFormat = normalizeFormat(rawSourceFormat);
+        if (candidate == null || !supportedFormat(sourceFormat)) {
+            throw invalid(errorCode);
+        }
+        return validatePageCount(
+            candidate,
+            sourceFormat,
+            errorCode
+        );
+    }
+
     private void validateCandidate(
         CandidateDocument candidate,
         ParseJobEntity job,
@@ -188,6 +205,11 @@ public class CandidateBundleValidator {
             || !job.getApiVer().equals(candidate.schemaVer())) {
             throw invalid(errorCode);
         }
+        Integer effectivePageCount = validatePageCount(
+            candidate,
+            sourceFormat,
+            errorCode
+        );
 
         Map<Integer, CandidateDocument.Block> blocksByNo =
             new LinkedHashMap<>();
@@ -242,6 +264,7 @@ public class CandidateBundleValidator {
                     anchor,
                     partIndex + 1,
                     sourceFormat,
+                    effectivePageCount,
                     errorCode
                 );
             }
@@ -267,6 +290,11 @@ public class CandidateBundleValidator {
             basePrefix,
             errorCode
         );
+        validatePreviews(
+            effectivePageCount,
+            files,
+            errorCode
+        );
         validateQuality(
             candidate.quality(),
             blocksByNo,
@@ -279,6 +307,7 @@ public class CandidateBundleValidator {
         CandidateDocument.Anchor anchor,
         int expectedPartNo,
         String sourceFormat,
+        Integer pageCount,
         String errorCode
     ) {
         if (anchor == null
@@ -290,7 +319,11 @@ public class CandidateBundleValidator {
         }
 
         switch (anchor.kind()) {
-            case "PAGE" -> validatePageAnchor(anchor, errorCode);
+            case "PAGE" -> validatePageAnchor(
+                anchor,
+                pageCount,
+                errorCode
+            );
             case "GRID" -> validateGridAnchor(
                 anchor,
                 sourceFormat,
@@ -303,10 +336,13 @@ public class CandidateBundleValidator {
 
     private void validatePageAnchor(
         CandidateDocument.Anchor anchor,
+        Integer pageCount,
         String errorCode
     ) {
         if (anchor.pageNo() == null
             || anchor.pageNo() <= 0
+            || pageCount == null
+            || anchor.pageNo() > pageCount
             || anchor.bbox() == null
             || anchor.bbox().size() != 4
             || anchor.sheetName() != null
@@ -324,6 +360,63 @@ public class CandidateBundleValidator {
         if (box.get(0).compareTo(box.get(2)) >= 0
             || box.get(1).compareTo(box.get(3)) >= 0) {
             throw invalid(errorCode);
+        }
+    }
+
+    private Integer validatePageCount(
+        CandidateDocument candidate,
+        String sourceFormat,
+        String errorCode
+    ) {
+        Integer pageCount = candidate.pageCount();
+        if (PAGE_FORMATS.contains(sourceFormat)) {
+            int maxPage = 0;
+            if (candidate.blocks() != null) {
+                for (CandidateDocument.Block block
+                    : candidate.blocks()) {
+                    if (block == null || block.anchors() == null) {
+                        continue;
+                    }
+                    for (CandidateDocument.Anchor anchor
+                        : block.anchors()) {
+                        if (anchor != null
+                            && "PAGE".equals(anchor.kind())
+                            && anchor.pageNo() != null
+                            && anchor.pageNo() > maxPage) {
+                            maxPage = anchor.pageNo();
+                        }
+                    }
+                }
+            }
+            if (maxPage <= 0
+                || (pageCount != null
+                    && (pageCount <= 0 || pageCount < maxPage))) {
+                throw invalid(errorCode);
+            }
+            return pageCount == null ? maxPage : pageCount;
+        }
+        if (pageCount != null) {
+            throw invalid(errorCode);
+        }
+        return null;
+    }
+
+    private void validatePreviews(
+        Integer pageCount,
+        Map<String, CandidateBundle.BundleFileInfo> files,
+        String errorCode
+    ) {
+        for (String path : files.keySet()) {
+            if (!path.startsWith("previews/")) {
+                continue;
+            }
+            PreviewPolicy.Descriptor preview =
+                PreviewPolicy.describe(path)
+                    .orElseThrow(() -> invalid(errorCode));
+            if (pageCount == null
+                || preview.pageNo() > pageCount) {
+                throw invalid(errorCode);
+            }
         }
     }
 

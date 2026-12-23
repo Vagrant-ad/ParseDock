@@ -25,6 +25,7 @@ import org.parsedock.result.service.ResultAccessService;
 import org.parsedock.result.service.ResultQueryService;
 import org.parsedock.result.service.StoredObjectException;
 import org.parsedock.result.service.StoredObjectReader;
+import org.parsedock.security.AccessLevel;
 import org.parsedock.task.dto.RunResponse;
 import org.parsedock.task.entity.ParseJobEntity;
 import org.parsedock.task.entity.ParseTaskEntity;
@@ -261,6 +262,7 @@ public class RestoreService {
         revision.setRevNo(newRev);
         revision.setRestoredFrom(sourceRev);
         revision.setSchemaVer(source.getSchemaVer());
+        revision.setPageCount(source.getPageCount());
         revision.setCheckReport(source.getCheckReport());
         revision.setQualityScore(source.getQualityScore());
         revision.setPublishedAt(now);
@@ -331,6 +333,7 @@ public class RestoreService {
         revision.setRevNo(newRev);
         revision.setRestoredFrom(null);
         revision.setSchemaVer(job.getApiVer());
+        revision.setPageCount(plan.prepared().pageCount());
         revision.setCheckReport(plan.prepared().checkReportJson());
         revision.setQualityScore(
             candidate.quality().qualityScore()
@@ -534,7 +537,8 @@ public class RestoreService {
             status,
             100,
             null,
-            archived
+            archived,
+            AccessLevel.FULL
         );
     }
 

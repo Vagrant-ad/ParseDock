@@ -221,6 +221,11 @@ public class CandidatePublishService {
                 source.getFormatCode(),
                 existingSteps
             );
+            Integer pageCount = bundleValidator.resolvePageCount(
+                bundle.candidate(),
+                source.getFormatCode(),
+                "CANDIDATE_INVALID"
+            );
 
             if (!renewLease(claimed)) {
                 return;
@@ -233,7 +238,8 @@ public class CandidatePublishService {
             boolean published = publishTransaction(
                 claimed,
                 bundle,
-                staged
+                staged,
+                pageCount
             );
             if (!published) {
                 cleanupIfOwner(claimed, staged.objectKeys());
@@ -485,7 +491,8 @@ public class CandidatePublishService {
     private boolean publishTransaction(
         ClaimedJob claimed,
         CandidateBundle bundle,
-        PreparedObjects staged
+        PreparedObjects staged,
+        Integer pageCount
     ) {
         Boolean published = transactionTemplate.execute(status -> {
             ParseJobEntity job = parseJobMapper.selectOne(
@@ -504,6 +511,7 @@ public class CandidatePublishService {
                 bundle,
                 revision,
                 staged.checkReportJson(),
+                pageCount,
                 now
             );
             insertBlocksAndAnchors(job, bundle, revision);
@@ -552,12 +560,14 @@ public class CandidatePublishService {
         CandidateBundle bundle,
         int revision,
         String checkReport,
+        Integer pageCount,
         LocalDateTime now
     ) {
         ResultRevEntity entity = new ResultRevEntity();
         entity.setJobId(job.getJobId());
         entity.setRevNo(revision);
         entity.setSchemaVer(job.getApiVer());
+        entity.setPageCount(pageCount);
         entity.setCheckReport(checkReport);
         entity.setQualityScore(
             bundle.candidate().quality().qualityScore()

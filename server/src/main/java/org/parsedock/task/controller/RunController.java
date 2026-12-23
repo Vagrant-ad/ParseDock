@@ -26,6 +26,6 @@ public class RunController {
         @PathVariable("r") String requestNo,
         @AuthenticationPrincipal AppUserPrincipal principal
     ) {
-        return taskService.getRun(principal.userId(), requestNo);
+        return taskService.getRun(principal, requestNo);
     }
 }

@@ -1,6 +1,7 @@
 package org.parsedock.result.service;
 
 import org.parsedock.common.error.ApiException;
+import org.parsedock.common.preview.PreviewPolicy;
 import org.parsedock.result.dto.ResultDownload;
 import org.parsedock.result.dto.ResultDocumentResponse;
 import org.parsedock.result.entity.AssetEntity;
@@ -92,31 +93,30 @@ public class ResultPreviewService {
 
         PublishedReportReader.PreviewFile preview =
             context.report().previews().stream()
-                .filter(item -> pageMatches(item.path(), pageNo))
-                .filter(item ->
-                    previewMediaType(item.path()) != null
+                .filter(item -> PreviewPolicy.describe(item.path())
+                    .map(descriptor ->
+                        descriptor.pageNo() == pageNo
+                    )
+                    .orElse(false)
                 )
                 .findFirst()
                 .orElse(null);
         if (preview != null) {
-            MediaType mediaType = previewMediaType(preview.path());
-            if (mediaType != null) {
-                StoredObjectReader.VerifiedObject verified =
-                    verifyPreviewObject(
-                        preview,
-                        context.job().getRequestNo()
-                    );
-                String fileName = preview.path().substring(
-                    preview.path().lastIndexOf('/') + 1
-                );
-                return objectDownload(
-                    fileName,
-                    mediaType,
-                    verified.sizeBytes(),
-                    preview.objectKey(),
+            PreviewPolicy.Descriptor descriptor =
+                PreviewPolicy.describe(preview.path())
+                    .orElseThrow(this::previewNotFound);
+            StoredObjectReader.VerifiedObject verified =
+                verifyPreviewObject(
+                    preview,
                     context.job().getRequestNo()
                 );
-            }
+            return objectDownload(
+                descriptor.fileName(),
+                descriptor.mediaType(),
+                verified.sizeBytes(),
+                preview.objectKey(),
+                context.job().getRequestNo()
+            );
         }
 
         Set<Integer> blocks = new LinkedHashSet<>();
@@ -158,7 +158,7 @@ public class ResultPreviewService {
         Set<Integer> blocks = blockNumbers(
             context.anchors(),
             anchor -> "GRID".equals(anchor.getKind())
-                && sheetName.equals(anchor.getSheetName())
+                && sheetMatches(sheetName, anchor.getSheetName())
                 && cellRange.equals(anchor.getCellRange())
         );
         if (blocks.isEmpty()) {
@@ -318,8 +318,8 @@ public class ResultPreviewService {
                 null
             );
         }
-        if (!hasPage && !hasNode && hasSheet && hasCell
-            && StringUtils.hasText(sheetName)
+        if (!hasPage && !hasNode && hasCell
+            && (!hasSheet || StringUtils.hasText(sheetName))
             && StringUtils.hasText(cellRange)
             && CELL_RANGE.matcher(cellRange).matches()) {
             return new PreviewTarget(
@@ -333,38 +333,19 @@ public class ResultPreviewService {
         throw new ApiException(
             HttpStatus.BAD_REQUEST,
             "INVALID_PREVIEW_TARGET",
-            "预览必须使用 page_no、node_path 或 sheet_name+cell_range 三选一",
+            "预览必须使用 page_no、node_path 或 cell_range（sheet_name 可选）三选一",
             false
         );
     }
 
-    private boolean pageMatches(String path, int pageNo) {
-        String lower = path.toLowerCase(Locale.ROOT);
-        int slash = lower.lastIndexOf('/');
-        int dot = lower.lastIndexOf('.');
-        if (slash < 0 || dot <= slash + 1) {
-            return false;
+    private boolean sheetMatches(
+        String requested,
+        String anchored
+    ) {
+        if (requested == null) {
+            return !StringUtils.hasText(anchored);
         }
-        String stem = lower.substring(slash + 1, dot);
-        return stem.equals(Integer.toString(pageNo))
-            || stem.equals("page-" + pageNo)
-            || stem.equals("page_" + pageNo)
-            || stem.equals("p" + pageNo);
-    }
-
-    private MediaType previewMediaType(String path) {
-        String lower = path.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".png")) {
-            return MediaType.IMAGE_PNG;
-        }
-        if (lower.endsWith(".txt")) {
-            return new MediaType(
-                "text",
-                "plain",
-                StandardCharsets.UTF_8
-            );
-        }
-        return null;
+        return requested.equals(anchored);
     }
 
     private MediaType previewAssetMediaType(String raw) {

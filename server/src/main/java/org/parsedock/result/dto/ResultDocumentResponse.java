@@ -9,6 +9,7 @@ import java.util.List;
 public record ResultDocumentResponse(
     @JsonProperty("request_no") String requestNo,
     @JsonProperty("schema_ver") String schemaVer,
+    @JsonProperty("page_count") Integer pageCount,
     @JsonProperty("blocks") List<Block> blocks,
     @JsonProperty("assets") List<Asset> assets,
     @JsonProperty("quality") Quality quality,

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.parsedock.common.error.ApiException;
+import org.parsedock.common.preview.PreviewPolicy;
 import org.parsedock.result.dto.ResultDocumentResponse;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -67,6 +68,7 @@ public class PublishedReportReader {
                 if (preview == null
                     || preview.path() == null
                     || !preview.path().startsWith("previews/")
+                    || PreviewPolicy.describe(preview.path()).isEmpty()
                     || preview.objectKey() == null
                     || preview.sha256() == null
                     || !preview.sha256().matches("[0-9a-f]{64}")

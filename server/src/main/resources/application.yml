@@ -42,8 +42,10 @@ parsedock:
     token: ${AGENT_TOKEN:}
     connect-timeout: ${AGENT_CONNECT_TIMEOUT:3s}
     response-timeout: ${AGENT_RESPONSE_TIMEOUT:30s}
+    replay-timeout: ${AGENT_REPLAY_TIMEOUT:180s}
   policy:
     model-mode: ${MODEL_MODE:OFF}
+    model-ver: ${MODEL_VER:}
     allow-external: ${ALLOW_EXTERNAL:false}
   bootstrap:
     enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
@@ -68,3 +70,16 @@ parsedock:
     max-json-bytes: ${PUBLISH_MAX_JSON_BYTES:33554432}
     max-total-json-bytes: ${PUBLISH_MAX_TOTAL_JSON_BYTES:134217728}
     max-compression-ratio: ${PUBLISH_MAX_COMPRESSION_RATIO:200}
+  evaluation:
+    enabled: ${EVALUATION_ENABLED:true}
+    root: ${EVALUATION_ROOT:./evaluation}
+    python: ${EVALUATION_PYTHON:python}
+    metric-versions: ${EVALUATION_METRIC_VERSIONS:1}
+    script-versions: ${EVALUATION_SCRIPT_VERSIONS:1}
+    parser-versions: ${EVALUATION_PARSER_VERSIONS:${PARSER_VER:1}}
+    fixed-delay-ms: ${EVALUATION_FIXED_DELAY_MS:2000}
+    poll-delay-ms: ${EVALUATION_POLL_DELAY_MS:1000}
+    lease-duration-ms: ${EVALUATION_LEASE_DURATION_MS:1800000}
+    job-timeout-ms: ${EVALUATION_JOB_TIMEOUT_MS:600000}
+    script-timeout-ms: ${EVALUATION_SCRIPT_TIMEOUT_MS:120000}
+    max-runs-per-tick: ${EVALUATION_MAX_RUNS_PER_TICK:1}

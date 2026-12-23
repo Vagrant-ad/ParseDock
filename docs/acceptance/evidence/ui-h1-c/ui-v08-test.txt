@@ -1,0 +1,18 @@
+COMMAND: npm test
+
+
+> parsedock-web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 D:/2026实训/ParseDock/web
+
+ ✓ src/router.test.ts (18 tests) 5ms
+ ✓ src/utils/format.test.ts (3 tests) 3ms
+
+ Test Files  2 passed (2)
+      Tests  21 passed (21)
+   Start at  16:11:07
+   Duration  374ms (import 50%, transform 24%, worker 16%, tests 10%)
+
+TEST_EXIT=0

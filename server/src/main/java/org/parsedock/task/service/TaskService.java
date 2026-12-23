@@ -37,6 +37,8 @@ import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
@@ -149,7 +151,8 @@ public class TaskService {
                     policy.getPolicyId(),
                     request.schemaVer(),
                     route,
-                    inputHash
+                    inputHash,
+                    parserVersion
                 );
                 parseJobMapper.insert(job);
 
@@ -229,7 +232,8 @@ public class TaskService {
                     policy.getPolicyId(),
                     schemaVer,
                     route,
-                    inputHash
+                    inputHash,
+                    parserVersion
                 );
                 parseJobMapper.insert(job);
 
@@ -266,6 +270,114 @@ public class TaskService {
             );
         } catch (RuntimeException ex) {
             safeDiscardUploadedFile(ownerId, uploaded.getFileId());
+            throw ex;
+        }
+    }
+
+    public CreateResult acceptEvaluationCase(
+        String ownerId,
+        String requestNo,
+        Path sourcePath,
+        String route,
+        long policyId,
+        String parserVer
+    ) {
+        validateRoute(route);
+        String selectedParserVer = parserVer == null
+            ? ""
+            : parserVer.trim();
+        if (selectedParserVer.isEmpty()
+            || selectedParserVer.length() > 64) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_REQUEST",
+                "parser_ver 无效",
+                false
+            );
+        }
+        requirePolicy(policyId);
+
+        String fileSha256 = pathSha256(sourcePath);
+        byte[] inputHash = inputHash(
+            "EVALUATION_CASE",
+            ownerId,
+            "-",
+            "-",
+            "1.0",
+            route,
+            fileSha256 + "|" + policyId + "|" + selectedParserVer
+        );
+
+        ParseJobEntity existing = findJobByRequestNo(requestNo);
+        if (existing != null) {
+            return replayOrConflict(existing, inputHash, requestNo);
+        }
+
+        SourceFileEntity uploaded = fileService.uploadEntity(
+            ownerId,
+            sourcePath,
+            sourcePath.getFileName().toString()
+        );
+        boolean accepted = false;
+        try {
+            CreateResult result = transactionTemplate.execute(status -> {
+                ParseJobEntity raced = findJobByRequestNo(requestNo);
+                if (raced != null) {
+                    return replayOrConflict(raced, inputHash, requestNo);
+                }
+
+                SourceFileEntity currentFile =
+                    requireOwnedFile(ownerId, uploaded.getFileId());
+                requireFileActive(currentFile);
+
+                ParseTaskEntity task = new ParseTaskEntity();
+                task.setFileId(currentFile.getFileId());
+                parseTaskMapper.insert(task);
+
+                ParseJobEntity job = buildJob(
+                    task.getTaskId(),
+                    currentFile.getFileId(),
+                    requestNo,
+                    policyId,
+                    "1.0",
+                    route,
+                    inputHash,
+                    selectedParserVer
+                );
+                parseJobMapper.insert(job);
+
+                return new CreateResult(
+                    toRunResponse(job, false, null),
+                    true
+                );
+            });
+            if (result == null) {
+                throw new IllegalStateException(
+                    "Evaluation case transaction returned null"
+                );
+            }
+            accepted = result.created();
+            if (!accepted) {
+                safeDiscardUploadedFile(ownerId, uploaded.getFileId());
+            }
+            return result;
+        } catch (DuplicateKeyException ex) {
+            safeDiscardUploadedFile(ownerId, uploaded.getFileId());
+            ParseJobEntity raced = findJobByRequestNo(requestNo);
+            if (raced != null) {
+                return replayOrConflict(raced, inputHash, requestNo);
+            }
+            throw new ApiException(
+                HttpStatus.CONFLICT,
+                "IDEMPOTENCY_CONFLICT",
+                "相同评测样例请求参数不一致",
+                false,
+                requestNo
+            );
+        } catch (RuntimeException ex) {
+            if (!accepted) {
+                safeDiscardUploadedFile(ownerId, uploaded.getFileId());
+            }
             throw ex;
         }
     }
@@ -317,7 +429,8 @@ public class TaskService {
                     policy.getPolicyId(),
                     request.schemaVer(),
                     route,
-                    inputHash
+                    inputHash,
+                    parserVersion
                 );
                 parseJobMapper.insert(job);
 
@@ -579,14 +692,15 @@ public class TaskService {
         long policyId,
         String schemaVer,
         String route,
-        byte[] inputHash
+        byte[] inputHash,
+        String selectedParserVer
     ) {
         ParseJobEntity job = new ParseJobEntity();
         job.setTaskId(taskId);
         job.setFileId(fileId);
         job.setRequestNo(requestNo);
         job.setPolicyId(policyId);
-        job.setParserVer(parserVersion);
+        job.setParserVer(selectedParserVer);
         job.setApiVer(schemaVer);
         job.setRouteCode(route);
         job.setStatus("QUEUED");
@@ -689,6 +803,19 @@ public class TaskService {
         return policy;
     }
 
+    private RunPolicyEntity requirePolicy(long policyId) {
+        RunPolicyEntity policy = runPolicyMapper.selectById(policyId);
+        if (policy == null) {
+            throw new ApiException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "POLICY_NOT_AVAILABLE",
+                "评测方案锁定的策略不存在",
+                false
+            );
+        }
+        return policy;
+    }
+
     private ParseJobEntity findJobByRequestNo(String requestNo) {
         return parseJobMapper.selectOne(
             Wrappers.<ParseJobEntity>lambdaQuery()
@@ -759,6 +886,35 @@ public class TaskService {
                 HttpStatus.UNPROCESSABLE_ENTITY,
                 "FILE_UNREADABLE",
                 "文件内容不可读取",
+                false
+            );
+        }
+    }
+
+    private String pathSha256(Path sourcePath) {
+        if (sourcePath == null || !Files.isRegularFile(sourcePath)) {
+            throw new ApiException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "FILE_UNREADABLE",
+                "评测样例文件不可读取",
+                false
+            );
+        }
+        try (InputStream input = Files.newInputStream(sourcePath)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                digest.update(buffer, 0, read);
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        } catch (IOException ex) {
+            throw new ApiException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "FILE_UNREADABLE",
+                "评测样例文件不可读取",
                 false
             );
         }

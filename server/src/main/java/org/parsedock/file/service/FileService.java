@@ -86,6 +86,56 @@ public class FileService {
             );
         }
 
+        return persistUpload(
+            ownerId,
+            multipartFile.getOriginalFilename(),
+            multipartFile::getInputStream
+        );
+    }
+
+    public SourceFileEntity uploadEntity(
+        String ownerId,
+        Path source,
+        String originalFilename
+    ) {
+        readinessGuard.requireReady();
+        if (source == null || !Files.isRegularFile(source)) {
+            throw new ApiException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "FILE_UNREADABLE",
+                "文件内容不可读取",
+                false
+            );
+        }
+        try {
+            if (Files.size(source) <= 0) {
+                throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "EMPTY_FILE",
+                    "上传文件内容为空",
+                    false
+                );
+            }
+            return persistUpload(
+                ownerId,
+                originalFilename,
+                () -> Files.newInputStream(source)
+            );
+        } catch (IOException ex) {
+            throw new ApiException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "FILE_UNREADABLE",
+                "文件内容不可读取",
+                false
+            );
+        }
+    }
+
+    private SourceFileEntity persistUpload(
+        String ownerId,
+        String originalFilename,
+        UploadInput inputSource
+    ) {
         Path tempFile = null;
         String objectKey = null;
         boolean objectStored = false;
@@ -93,7 +143,7 @@ public class FileService {
         try {
             tempFile = Files.createTempFile("parsedock-upload-", ".tmp");
             try (
-                InputStream input = multipartFile.getInputStream();
+                InputStream input = inputSource.open();
                 OutputStream output = Files.newOutputStream(
                     tempFile,
                     StandardOpenOption.TRUNCATE_EXISTING
@@ -103,6 +153,14 @@ public class FileService {
             }
 
             long sizeBytes = Files.size(tempFile);
+            if (sizeBytes <= 0) {
+                throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "EMPTY_FILE",
+                    "上传文件内容为空",
+                    false
+                );
+            }
             byte[] sha256 = sha256(tempFile);
 
             ProbeResult probeResult = agentClient.probe(tempFile);
@@ -121,7 +179,7 @@ public class FileService {
             SourceFileEntity entity = new SourceFileEntity();
             entity.setOwnerId(ownerId);
             entity.setFileName(normalizeFileName(
-                multipartFile.getOriginalFilename()
+                originalFilename
             ));
             entity.setFormatCode(formatCode);
             entity.setRouteCode(routeCode);
@@ -161,6 +219,11 @@ public class FileService {
                 }
             }
         }
+    }
+
+    @FunctionalInterface
+    private interface UploadInput {
+        InputStream open() throws IOException;
     }
 
     @Transactional(readOnly = true)

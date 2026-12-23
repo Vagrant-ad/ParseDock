@@ -82,6 +82,15 @@ public class SecurityConfig {
                     "/v1/login"
                 ).permitAll()
                 .requestMatchers("/v1/users/**").hasRole("ADMIN")
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/v1/runtime"
+                ).hasRole("ADMIN")
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/v1/policies"
+                ).hasRole("ADMIN")
+                .requestMatchers("/v1/eval/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form.disable())

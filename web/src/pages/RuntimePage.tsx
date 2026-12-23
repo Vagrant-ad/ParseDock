@@ -6,10 +6,16 @@ import {
   ErrorBlock,
   InlineError,
   LoadingBlock,
+  Notice,
   PageIntro,
   Tag,
 } from "../components/Common";
 import { useToast } from "../components/Toast";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter } from "../router";
 import type { ModelMode, Runtime } from "../types/api";
 import { MODEL_MODE_LABELS, formatDateTime } from "../utils/format";
@@ -75,9 +81,9 @@ export function RuntimePage() {
     return (
       <Content>
         <PageIntro title="运行配置" subtitle="仅管理员可修改运行策略。更改对后续请求生效。" />
-        <div className="card">
+        <Card>
           <LoadingBlock text="正在加载运行配置…" />
-        </div>
+        </Card>
       </Content>
     );
   }
@@ -86,9 +92,9 @@ export function RuntimePage() {
     return (
       <Content>
         <PageIntro title="运行配置" subtitle="仅管理员可修改运行策略。更改对后续请求生效。" />
-        <div className="card">
+        <Card>
           <ErrorBlock error={error} onRetry={reload} />
-        </div>
+        </Card>
       </Content>
     );
   }
@@ -104,15 +110,15 @@ export function RuntimePage() {
         title="运行配置"
         subtitle="仅管理员可修改运行策略。更改对后续请求生效。"
         actions={
-          <button type="button" className="line" onClick={reload} disabled={loading}>
-            {loading ? "刷新中…" : "刷新状态"}
-          </button>
+          <Button type="button" variant="outline" loading={loading} onClick={reload}>
+            刷新状态
+          </Button>
         }
       />
-      <div className="grid">
-        <div className="card">
+      <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(260px,1fr)] items-start gap-5 max-[1140px]:grid-cols-1">
+        <Card>
           <h2>大模型策略</h2>
-          <div className="entry flex between">
+          <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <b>当前策略 v{runtime.policy_id}</b>
               <br />
@@ -120,40 +126,45 @@ export function RuntimePage() {
             </div>
             <Tag tone={modeTone}>{modeTag}</Tag>
           </div>
-          <div className="entry flex between">
+          <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <b>生效时间</b>
               <br />
               <small>{formatDateTime(runtime.effective_at)}</small>
             </div>
           </div>
-          <div className="entry flex between">
+          <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <b>模型版本</b>
               <br />
               <small>{runtime.model_ver || "—"}</small>
             </div>
           </div>
-          <label>
+          <Label className="my-4 flex flex-col items-stretch gap-1.5">
             模型调用
-            <select
+            <Select
               value={mode}
-              onChange={(event) => {
-                setMode(event.target.value as ModelMode);
+              disabled={applying}
+              onValueChange={(value) => {
+                setMode(value as ModelMode);
                 setFormError(null);
                 setApplyError(null);
               }}
-              disabled={applying}
             >
-              <option value="OFF">关闭大模型</option>
-              <option value="LOCAL">仅本地大模型</option>
-              <option value="EXTERNAL">外部 API</option>
-            </select>
-          </label>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="OFF">关闭大模型</SelectItem>
+                <SelectItem value="LOCAL">仅本地大模型</SelectItem>
+                <SelectItem value="EXTERNAL">外部 API</SelectItem>
+              </SelectContent>
+            </Select>
+          </Label>
           {mode !== "OFF" && (
-            <label>
+            <Label className="my-4 flex flex-col items-stretch gap-1.5">
               模型版本
-              <input
+              <Input
                 value={modelVer}
                 placeholder={mode === "LOCAL" ? "例如 local-llm-v1" : "例如 external-api-v1"}
                 onChange={(event) => {
@@ -163,24 +174,26 @@ export function RuntimePage() {
                 }}
                 disabled={applying}
               />
-            </label>
+            </Label>
           )}
           {mode === "EXTERNAL" && (
-            <div className="note warn">外部 API 会产生出域调用，仅在被部署环境允许时生效；未获授权时请求会被阻断。</div>
+            <Notice tone="warn">
+              外部 API 会产生出域调用，仅在被部署环境允许时生效；未获授权时请求会被阻断。
+            </Notice>
           )}
-          <div className="note info">
+          <Notice tone="info">
             关闭大模型时仍可执行本地 OCR、结构校验和规则重试。外部请求始终受部署授权约束。
-          </div>
+          </Notice>
           {formError && (
-            <div className="note fail" role="alert">
+            <Notice tone="fail" role="alert">
               {formError}
-            </div>
+            </Notice>
           )}
           {applyError !== null && !confirmOpen && <InlineError error={applyError} />}
-          <button
+          <Button
             type="button"
-            className="primary"
             disabled={!dirty || applying}
+            loading={applying}
             onClick={() => {
               if (mode !== "OFF" && !modelVer.trim()) {
                 setFormError("启用大模型时必须填写模型版本。");
@@ -192,13 +205,13 @@ export function RuntimePage() {
             }}
           >
             应用策略
-          </button>
-          {!dirty && <small className="muted" style={{ marginLeft: 10 }}>当前配置未变更</small>}
-        </div>
+          </Button>
+          {!dirty && <small className="ml-2.5 muted">当前配置未变更</small>}
+        </Card>
 
-        <div className="card">
+        <Card>
           <h2>服务状态</h2>
-          <div className="entry flex between">
+          <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <b>parser.document</b>
               <br />
@@ -206,7 +219,7 @@ export function RuntimePage() {
             </div>
             <Tag tone={runtime.registered ? "ok" : "warn"}>{runtime.registered ? "已注册" : "未注册"}</Tag>
           </div>
-          <div className="entry flex between">
+          <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <b>解析服务</b>
               <br />
@@ -216,40 +229,46 @@ export function RuntimePage() {
           </div>
           <h3>最近请求</h3>
           {runtime.request_no ? (
-            <div className="entry flex between">
+            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>{runtime.request_no}</b>
                 <br />
                 <small>最近一次受理的请求，点击右侧查看运行追溯</small>
               </div>
-              <button type="button" className="link" onClick={() => navigate(`/trace/${encodeURIComponent(runtime.request_no!)}`)}>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto px-1.5 py-0.5"
+                onClick={() => navigate(`/trace/${encodeURIComponent(runtime.request_no!)}`)}
+              >
                 追溯
-              </button>
+              </Button>
             </div>
           ) : (
             <p className="muted">暂无请求记录。</p>
           )}
           <h3>分项调用统计</h3>
           <div className="statRows">
-            <div className="flex between">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <span>本地 OCR</span>
               <b>{runtime.counts.OCR_LOCAL} 次</b>
             </div>
-            <div className="flex between">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <span>本地大模型</span>
               <b>{runtime.counts.LLM_LOCAL} 次</b>
             </div>
-            <div className="flex between">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <span>外部调用</span>
               <b>{runtime.counts.EXTERNAL} 次</b>
             </div>
-            <div className="flex between">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <span>拦截外呼</span>
               <b>{runtime.counts.BLOCKED} 次</b>
             </div>
           </div>
           <small className="muted">当前策略与最近一次请求分开展示；历史统计不会随新策略切换。</small>
-        </div>
+        </Card>
       </div>
 
       <ConfirmDialog

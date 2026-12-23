@@ -135,6 +135,41 @@ public class CandidateBundleValidator {
             .anyMatch(issue -> "WARN".equals(issue.severity()));
     }
 
+    public CandidateDocument validateRestoreSnapshot(
+        CandidateBundle bundle,
+        ParseJobEntity job,
+        String rawSourceFormat,
+        int attempt
+    ) {
+        if (bundle == null
+            || bundle.snapshotCandidates() == null
+            || bundle.files() == null
+            || attempt < 1
+            || attempt > 2) {
+            throw invalid("INVALID_SNAPSHOT");
+        }
+        String sourceFormat = normalizeFormat(rawSourceFormat);
+        if (!supportedFormat(sourceFormat)) {
+            throw invalid("INVALID_SNAPSHOT");
+        }
+        String prefix = "snapshots/documents/" + attempt + "/";
+        CandidateDocument candidate = bundle.snapshotCandidates().get(
+            prefix + "candidate.json"
+        );
+        if (candidate == null) {
+            throw invalid("INVALID_SNAPSHOT");
+        }
+        validateCandidate(
+            candidate,
+            job,
+            sourceFormat,
+            bundle.files(),
+            prefix,
+            "INVALID_SNAPSHOT"
+        );
+        return candidate;
+    }
+
     private void validateCandidate(
         CandidateDocument candidate,
         ParseJobEntity job,

@@ -1,15 +1,15 @@
+import { CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { InlineError } from "../components/Common";
-import { BrandLogo } from "../components/Icon";
-import { useRouter, useSearchParams } from "../router";
+import { BrandLogo } from "@/components/Brand";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { safeNext, useRouter, useSearchParams } from "../router";
 
-function safeNext(raw: string | null): string {
-  if (!raw) return "/tasks";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/tasks";
-  if (raw.startsWith("/login") || raw.startsWith("/register")) return "/tasks";
-  return raw;
-}
+export { safeNext };
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const { login, register } = useAuth();
@@ -115,19 +115,21 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             {isRegister ? "注册后获得普通用户账户，可使用文档库、解析任务与接口集成。" : "使用账户登录解析工作台。"}
           </p>
           {expired && !isRegister && (
-            <div className="note warn" role="status">
-              会话已失效，请重新登录。
-            </div>
+            <Alert className="my-4 border-warning/20 bg-warning-bg text-warning" role="status">
+              <TriangleAlertIcon />
+              <AlertDescription className="text-warning">会话已失效，请重新登录。</AlertDescription>
+            </Alert>
           )}
           {localError && (
-            <div className="note fail" role="alert">
-              {localError}
-            </div>
+            <Alert variant="destructive" className="my-4 border-destructive/20 bg-destructive-bg" role="alert">
+              <CircleAlertIcon />
+              <AlertDescription className="text-destructive">{localError}</AlertDescription>
+            </Alert>
           )}
           {error !== null && <InlineError error={error} />}
-          <label>
+          <Label className="my-4 flex flex-col items-stretch gap-1.5">
             用户名
-            <input
+            <Input
               name="username"
               autoComplete="username"
               placeholder="请输入用户名"
@@ -136,10 +138,10 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               onChange={(event) => setUsername(event.target.value)}
               disabled={pending}
             />
-          </label>
-          <label>
+          </Label>
+          <Label className="my-4 flex flex-col items-stretch gap-1.5">
             密码
-            <input
+            <Input
               name="password"
               type="password"
               autoComplete={isRegister ? "new-password" : "current-password"}
@@ -148,11 +150,11 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               onChange={(event) => setPassword(event.target.value)}
               disabled={pending}
             />
-          </label>
+          </Label>
           {isRegister && (
-            <label>
+            <Label className="my-4 flex flex-col items-stretch gap-1.5">
               确认密码
-              <input
+              <Input
                 name="confirmPassword"
                 type="password"
                 autoComplete="new-password"
@@ -161,16 +163,22 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 disabled={pending}
               />
-            </label>
+            </Label>
           )}
-          <button type="submit" className="primary full" disabled={pending}>
-            {pending ? "请稍候…" : isRegister ? "注册并登录" : "登录"}
-          </button>
+          <Button type="submit" className="mt-3 w-full" loading={pending}>
+            {isRegister ? "注册并登录" : "登录"}
+          </Button>
           <p className="muted authSwitch">
             {isRegister ? "已有账户？" : "还没有账户？"}
-            <button type="button" className="link" onClick={() => switchMode(isRegister ? "login" : "register")}>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto px-1 py-0 align-baseline"
+              onClick={() => switchMode(isRegister ? "login" : "register")}
+            >
               {isRegister ? "返回登录" : "注册账户"}
-            </button>
+            </Button>
           </p>
           </form>
       </section>

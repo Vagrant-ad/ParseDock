@@ -44,3 +44,11 @@ parsedock:
     enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
     username: ${BOOTSTRAP_ADMIN_USERNAME:}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  worker:
+    enabled: ${WORKER_ENABLED:true}
+    fixed-delay-ms: ${WORKER_FIXED_DELAY_MS:2000}
+    lease-duration-ms: ${WORKER_LEASE_DURATION_MS:60000}
+    poll-delay-ms: ${WORKER_POLL_DELAY_MS:1000}
+    max-jobs-per-tick: ${WORKER_MAX_JOBS_PER_TICK:2}
+    max-bundle-bytes: ${MAX_BUNDLE_BYTES:536870912}
+    template-ver: ${TEMPLATE_VER:1}

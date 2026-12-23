@@ -21,6 +21,10 @@ public class ParseJobEntity {
     private String apiVer;
     private String routeCode;
     private String status;
+
+    @TableField("worker_state")
+    private String workerState;
+
     private Integer progress;
     private String errorCode;
     private String config;
@@ -33,6 +37,12 @@ public class ParseJobEntity {
 
     @TableField("claim_token")
     private String claimToken;
+
+    @TableField("candidate_bundle_key")
+    private String candidateBundleKey;
+
+    @TableField("candidate_bundle_sha256")
+    private byte[] candidateBundleSha256;
 
     @TableField("created_at")
     private LocalDateTime createdAt;
@@ -112,6 +122,14 @@ public class ParseJobEntity {
         this.status = status;
     }
 
+    public String getWorkerState() {
+        return workerState;
+    }
+
+    public void setWorkerState(String workerState) {
+        this.workerState = workerState;
+    }
+
     public Integer getProgress() {
         return progress;
     }
@@ -158,6 +176,22 @@ public class ParseJobEntity {
 
     public void setClaimToken(String claimToken) {
         this.claimToken = claimToken;
+    }
+
+    public String getCandidateBundleKey() {
+        return candidateBundleKey;
+    }
+
+    public void setCandidateBundleKey(String candidateBundleKey) {
+        this.candidateBundleKey = candidateBundleKey;
+    }
+
+    public byte[] getCandidateBundleSha256() {
+        return candidateBundleSha256;
+    }
+
+    public void setCandidateBundleSha256(byte[] candidateBundleSha256) {
+        this.candidateBundleSha256 = candidateBundleSha256;
     }
 
     public LocalDateTime getCreatedAt() {

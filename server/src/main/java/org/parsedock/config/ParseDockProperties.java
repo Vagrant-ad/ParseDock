@@ -33,6 +33,7 @@ public record ParseDockProperties(
 
     public record Policy(
         @Pattern(regexp = "OFF|LOCAL|EXTERNAL") String modelMode,
+        String modelVer,
         boolean allowExternal
     ) {
     }

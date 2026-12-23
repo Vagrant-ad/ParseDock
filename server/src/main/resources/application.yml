@@ -45,6 +45,7 @@ parsedock:
     replay-timeout: ${AGENT_REPLAY_TIMEOUT:180s}
   policy:
     model-mode: ${MODEL_MODE:OFF}
+    model-ver: ${MODEL_VER:}
     allow-external: ${ALLOW_EXTERNAL:false}
   bootstrap:
     enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}

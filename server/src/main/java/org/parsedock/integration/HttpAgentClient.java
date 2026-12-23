@@ -91,7 +91,8 @@ public class HttpAgentClient implements AgentClient {
                 .toBodilessEntity();
             return true;
         } catch (RestClientResponseException ex) {
-            return true;
+            int status = ex.getStatusCode().value();
+            return status != 401 && status != 403;
         } catch (ResourceAccessException ex) {
             return false;
         } catch (RuntimeException ex) {

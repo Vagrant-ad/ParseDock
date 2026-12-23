@@ -27,10 +27,10 @@ evaluation/
 │   ├── regression-report-template.md   回归报告模板（填完交 A）
 │   ├── ui-acceptance-template.md       UI 验收记录表（UI-V01~UI-V08，按 frontend-uiux-spec 填）
 │   ├── ui-h1-acceptance.md             UI-H1 首轮记录：UI-V08 PASS，其余 NOT RUN（2026-12-22）
-│   ├── junit-acceptance-run-2026-12-23.md  服务端 JUnit 首轮执行记录：26/26 通过（2026-12-23）
+│   ├── junit-acceptance-run-2026-12-23.md  服务端 JUnit 执行记录：30/30 通过（2026-12-23）
 │   └── evidence/
 │       ├── ui/ui-h1/                   UI-V08 构建/类型检查日志证据
-│       └── junit/2026-12-23/           JUnit 首轮运行日志 env.txt / junit-run.log / surefire-txt/
+│       └── junit/2026-12-23/           JUnit 运行日志 env.txt / junit-run.txt / surefire-txt/
 └── probes/docling/                  D 的选型实测（只读参考，不修改）
 ```
 
@@ -42,13 +42,13 @@ evaluation/
 |---|---|---|---|
 | `metrics.md` | 全组（主 B/D/A） | 统一指标口径与输入输出格式 | 已定稿 |
 | `cases/cases.json` | D、A | 19 个样本的 case_code、格式、路线、优先级、来源路径与 sha256 | 清单定稿；19 个合成样本文件已生成（`evaluation/datasets/`），`source`/`sha256`/`status=ready` 已回填 |
-| `junit-test-cases.md` | B | 服务端 JUnit 10 类用例（步骤 + 预期状态码/库表断言）及首轮实现/执行结果 | 已定稿；E 已在 `server/src/test` 实现 10 类 26 项并首轮执行 26/26 通过（2026-12-23）；未覆盖项见第 4 节与执行记录 |
+| `junit-test-cases.md` | B | 服务端 JUnit 10 类用例（步骤 + 预期状态码/库表断言）及执行结果 | 已定稿；E 已在 `server/src/test` 实现 10 类 30 项并执行 30/30 通过（2026-12-23）；未逐项覆盖项见第 4 节与执行记录 |
 | `annotations/_template.json` | D（配合 E 填写） | 人工标注格式：`expected_blocks`、`low_quality_pages` | 已定稿 |
 | `annotations/<case_code>.json`（19 份） | D、A | 每个样本的参考标注：阅读顺序、标题层级、资产占位、低质量页 | 已生成（合成样本基线标注，由 `make_annotations.py` 导出；替换真实样本时需重写） |
 | `results/_template.json` | B | 每例结果格式：request_no、rev_no、状态、耗时、IR | 已定稿 |
 | `report/regression-report-template.md` | A | H4 回归报告 | 模板已定稿，待实测后填 |
 | `report/ui-acceptance-template.md` | A、C | UI-H1 / UI-H3 验收记录 | 模板已定稿，待前端可跑后填 |
-| `report/junit-acceptance-run-2026-12-23.md` | B、A | 服务端 JUnit 首轮验收执行记录（环境、26 项结果、缺陷、未覆盖边界） | 首轮记录已出（2026-12-23，26/26 通过，Agent 模拟）；待 B 确认、A 复核；证据在 `report/evidence/junit/2026-12-23/` |
+| `report/junit-acceptance-run-2026-12-23.md` | B、A | 服务端 JUnit 执行记录（环境、30 项结果、缺陷、未覆盖边界） | 执行记录已出（2026-12-23，30/30 通过，Agent 模拟）；待 B 确认、A 复核；证据在 `report/evidence/junit/2026-12-23/` |
 
 ## 3. 交接流程
 
@@ -88,5 +88,5 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 - 19 份标注 `annotations/<case_code>.json` 已按合成样本原文导出（`evaluation/cases/make_annotations.py`），属基线标注；若把样本替换为真实文件，需同步重写对应标注。三个错误/边界样本（`ERR-*`、`EDGE-EMPTY-001`）只记录 `expected_outcome`，评测脚本按 `FAILED → ERROR → excluded` 处理。
 - 真实结果 `results/<case_code>.json` 尚未生成：依赖 B/D 交付。
 - 真实 `report/evaluation.json`、回归报告：待 B/D 代码交付后填写。UI 验收已记 `report/ui-h1-acceptance.md`（仅 UI-V08 PASS，其余 NOT RUN，待 B 后端就绪后补测）。
-- JUnit 首轮已执行并通过 26/26（记录见 `report/junit-acceptance-run-2026-12-23.md`），但仍有未覆盖项：J-04 步骤 8（后台自动重试沿用原 `request_no`）、J-10 部分步骤/边界（方案只读、历史结果不变、未登录 401 等），以及真实 D 侧 Python Agent 端到端未测（本轮 `AgentClient` 用 mock、候选包由测试夹具构造；D 的 `agent/skills/document.py` 尚未合入 `main`）。
+- JUnit 已执行并通过 30/30（记录见 `report/junit-acceptance-run-2026-12-23.md`）：J-04 步骤 8 与 J-10 方案只读/历史结果不变/全端点 403/401 已补齐；但仍未逐项覆盖 J-07 步骤 4~5（硬校验失败拒绝发布、修复后重领）、J-08 步骤 1~3/5/6（跨版本非法候选、`validate_ir.py` 一致性、按版本导出、跨版本资产 404）、J-09 步骤 4~7（评测引用保持、非法 `expected_rev`/`source_rev` 拒绝、越权 restore）；J-10 真实评测 worker/`evaluate.py` 未跑；真实 D 侧 Python Agent 端到端未测（本轮 `AgentClient` 用 mock、候选包由测试夹具构造；D 的 `agent/skills/document.py` 尚未合入 `main`）。
 - 「智能体单测」归属（README §3 写 D，§8 E 清单亦列出）待向组长确认，本目录不含该部分。

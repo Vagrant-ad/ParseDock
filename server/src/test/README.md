@@ -1,7 +1,7 @@
 # E 侧 JUnit 验收测试说明（服务端）
 
 > 归属：E · 宿家铭（测试与质量评估）；被测代码：B · 都领宾（`server/`）。  
-> 状态：**2026-12-23 首轮执行通过**：`Tests run: 26, Failures: 0, Errors: 0, Skipped: 0`（JDK 21 + MySQL 8.4.10，`AgentClient` 模拟）。  
+> 状态：**2026-12-23 首轮执行通过**：`Tests run: 30, Failures: 0, Errors: 0, Skipped: 0`（首轮 26 项通过后补齐 J-04 步骤 8 与 J-10 边界 4 项，复跑 30/30；JDK 21 + MySQL 8.4.10，`AgentClient` 模拟）。  
 > 正式记录与证据：`evaluation/report/junit-acceptance-run-2026-12-23.md`、`evaluation/report/evidence/junit/2026-12-23/`。
 
 ## 1. 目录结构
@@ -18,13 +18,13 @@ server/src/test/
     ├── AccountLifecycleTest.java        # J-01（5 个方法）
     ├── SessionInvalidationTest.java     # J-02（5 个方法）
     ├── CrossAccountDownloadTest.java    # J-03（3 个方法）
-    ├── ConcurrentIdempotencyTest.java   # J-04（3 个方法，步骤 8 未单独覆盖）
+    ├── ConcurrentIdempotencyTest.java   # J-04（4 个方法，含步骤 8 自动重试沿用原请求号）
     ├── CrossTaskFileSwapTest.java       # J-05（3 个方法）
     ├── LeaseExpiryWritebackTest.java    # J-06（3 个方法）
-    ├── TransactionRollbackTest.java     # J-07（1 个方法）
-    ├── CrossVersionReferenceTest.java   # J-08（1 个方法）
-    ├── ConcurrentRestoreTest.java       # J-09（1 个方法）
-    └── EvalBaselineIsolationTest.java   # J-10（1 个方法，部分步骤/边界未覆盖）
+    ├── TransactionRollbackTest.java     # J-07（1 个方法，步骤 4/5 未逐项覆盖）
+    ├── CrossVersionReferenceTest.java   # J-08（1 个方法，步骤 1~3/5/6 未逐项覆盖）
+    ├── ConcurrentRestoreTest.java       # J-09（1 个方法，步骤 4~7 未逐项覆盖）
+    └── EvalBaselineIsolationTest.java   # J-10（4 个方法，含方案只读/历史结果不变/全端点 403/401）
 ```
 
 当前无 `@Disabled` 跳过用例。
@@ -72,11 +72,13 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 - CSRF：先 `GET /v1/csrf` 拿 `JSESSIONID` 与 token；登录/注册后重新 `GET /v1/csrf` 刷新 token；写请求带 `X-CSRF-TOKEN`。
 - 测试用管理员由 `ApiTestSupport` 通过 SQL 插入 BCrypt 哈希账号；`/v1/eval/**` 仅 ADMIN 可访问。
 - `ApiTestSupport` 的发布 helper（`stageReadyJob` / `publishTxtRun` / `publishWarnedImageRun` / `publishStagedJob`）通过 mock `AgentClient.findWorker` 返回 READY 与测试夹具候选包，再手动调用 `WorkerService.tick()`、`CandidatePublishService.tick()` 驱动真实发布；`TransactionRollbackTest` 用 MySQL 临时 trigger 注入 `content_block` 插入失败，验证发布事务全表回滚。
-- 每个用例使用唯一前缀账号/任务/文件，`@AfterEach` 清理自建数据（含评测方案/运行/指标/资产对象/结果版本等）。
+- 每个用例使用唯一前缀账号/任务/文件，`@AfterEach` 清理自建数据（含评测方案/运行/指标/样例/资产对象/结果版本等）。
 
 ## 5. 覆盖边界（如实说明）
 
-- 本轮通过 **26 项**，覆盖 J-01~J-10 的主链路与关键异常路径，但以下内容**未覆盖或未单独验证**，详细记录见 `evaluation/report/junit-acceptance-run-2026-12-23.md` 第 4 节：
-  1. J-04 步骤 8（后台自动重试沿用原 `request_no`）未单独断言；
-  2. J-10 部分步骤/边界未覆盖：方案只读不可修改、后续复跑后历史结果不变、未登录 401 及普通用户对其余 `/v1/eval/*` 端点的 403、真实 `evaluate.py` 评测 worker 执行（测试中用 SQL 将 `eval_run` 置 DONE 并写入 `eval_metric`）；
-  3. 真实 D 侧 Python Agent 端到端未覆盖（`AgentClient` 模拟，候选包由 `CandidateBundleFixture` 构造；D 的 `agent/skills/document.py` 尚未合入 `main`）。
+- 本轮通过 **30 项**，覆盖 J-01~J-10 的主链路与关键异常路径（J-04 步骤 8 与 J-10 全步骤边界已补齐），但仍以下内容**未逐项覆盖或未验证**，详细记录见 `evaluation/report/junit-acceptance-run-2026-12-23.md` 第 4 节：
+  1. J-07 步骤 4、5：硬校验失败候选（断链/孤儿资产/路径越界等）拒绝发布，以及故障修复后重新受理/领取成功；当前只覆盖发布事务中途失败回滚；
+  2. J-08 步骤 1~3、5、6：跨版本非法候选/非法疑点拒绝、`evaluate/scripts/validate_ir.py` 校验一致性、访问其他版本才有的资产 404、按版本导出 IR/assets ZIP；
+  3. J-09 步骤 4~7：评测引用保持指向 rev1、`expected_rev` 非当前版本拒绝、`source_rev`/`step_no` 不存在拒绝、非本人/未授权 restore 拒绝；
+  4. J-10 真实评测 worker/`evaluate.py` 执行未跑（测试配置关闭 `parsedock.evaluation.enabled`，通过 SQL 将 `eval_run` 置 DONE 并写入 `eval_metric`/`eval_case`）；
+  5. 真实 D 侧 Python Agent 端到端未覆盖（`AgentClient` 模拟，候选包由 `CandidateBundleFixture` 构造；D 的 `agent/skills/document.py` 尚未合入 `main`）。

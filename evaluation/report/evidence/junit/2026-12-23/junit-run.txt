@@ -1,0 +1,122 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -------------------< org.parsedock:parsedock-server >-------------------
+[INFO] Building parsedock-server 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ parsedock-server ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 7 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ parsedock-server ---
+[WARNING]  Parameter 'compilerVersion' (user property 'maven.compiler.compilerVersion') is deprecated: This parameter is no longer evaluated by the underlying compilers, instead the actual version of the javac binary is automatically retrieved.
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ parsedock-server ---
+[INFO] Copying 1 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ parsedock-server ---
+[WARNING]  Parameter 'compilerVersion' (user property 'maven.compiler.compilerVersion') is deprecated: This parameter is no longer evaluated by the underlying compilers, instead the actual version of the javac binary is automatically retrieved.
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.4:test (default-test) @ parsedock-server ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.parsedock.acceptance.AccountLifecycleTest
+21:55:12.778 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [org.parsedock.acceptance.AccountLifecycleTest]: AccountLifecycleTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+21:55:12.940 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.AccountLifecycleTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.7)
+
+2026-12-23T21:55:13.306+08:00  INFO 22228 --- [           main] o.p.acceptance.AccountLifecycleTest      : Starting AccountLifecycleTest using Java 21.0.13.1 with PID 22228 (started by admin in D:\Downloads\ParseDock\server)
+2026-12-23T21:55:13.306+08:00  INFO 22228 --- [           main] o.p.acceptance.AccountLifecycleTest      : The following 1 profile is active: "test"
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (D:\MavenRepository\LN\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+2026-12-23T21:55:16.541+08:00  INFO 22228 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-12-23T21:55:16.559+08:00  INFO 22228 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-23T21:55:16.560+08:00  INFO 22228 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.48]
+2026-12-23T21:55:16.640+08:00  INFO 22228 --- [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-23T21:55:16.640+08:00  INFO 22228 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 3321 ms
+2026-12-23T21:55:17.021+08:00  INFO 22228 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-23T21:55:17.148+08:00  INFO 22228 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@e2f6a45
+2026-12-23T21:55:17.149+08:00  INFO 22228 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-23T21:55:17.186+08:00  INFO 22228 --- [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mysql://127.0.0.1:3306/parsedock_test?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false (MySQL 8.4)
+2026-12-23T21:55:17.193+08:00  WARN 22228 --- [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+2026-12-23T21:55:17.246+08:00  INFO 22228 --- [           main] o.f.core.internal.command.DbValidate     : Successfully validated 6 migrations (execution time 00:00.042s)
+2026-12-23T21:55:17.260+08:00  INFO 22228 --- [           main] o.f.core.internal.command.DbMigrate      : Current version of schema `parsedock_test`: 6
+2026-12-23T21:55:17.262+08:00  INFO 22228 --- [           main] o.f.core.internal.command.DbMigrate      : Schema `parsedock_test` is up to date. No migration necessary.
+ _ _   |_  _ _|_. ___ _ |    _ 
+| | |\/|_)(_| | |_\  |_)||_|_\ 
+     /               |         
+                        3.5.14 
+2026-12-23T21:55:18.701+08:00  INFO 22228 --- [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name databaseUserDetailsService
+2026-12-23T21:55:19.029+08:00  INFO 22228 --- [           main] m.e.s.MybatisPlusApplicationContextAware : Register ApplicationContext instances org.springframework.boot.web.servlet.context.AnnotationConfigServletWebServerApplicationContext@c446b14
+2026-12-23T21:55:19.253+08:00  INFO 22228 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 62931 (http) with context path '/'
+2026-12-23T21:55:19.262+08:00  INFO 22228 --- [           main] o.p.acceptance.AccountLifecycleTest      : Started AccountLifecycleTest in 6.212 seconds (process running for 7.04)
+2026-12-23T21:55:19.379+08:00  INFO 22228 --- [o-auto-1-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-23T21:55:19.379+08:00  INFO 22228 --- [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-23T21:55:19.380+08:00  INFO 22228 --- [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.832 s -- in org.parsedock.acceptance.AccountLifecycleTest
+[INFO] Running org.parsedock.acceptance.ConcurrentIdempotencyTest
+2026-12-23T21:55:20.504+08:00  INFO 22228 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [org.parsedock.acceptance.ConcurrentIdempotencyTest]: ConcurrentIdempotencyTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-23T21:55:20.505+08:00  INFO 22228 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.ConcurrentIdempotencyTest
+2026-12-23T21:55:20.781+08:00  WARN 22228 --- [           main] org.parsedock.worker.WorkerService       : Worker call will retry jobId=77 requestNo=j04_retry_a532312383 status=503 code=SERVICE_UNAVAILABLE
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.570 s -- in org.parsedock.acceptance.ConcurrentIdempotencyTest
+[INFO] Running org.parsedock.acceptance.ConcurrentRestoreTest
+2026-12-23T21:55:22.074+08:00  INFO 22228 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [org.parsedock.acceptance.ConcurrentRestoreTest]: ConcurrentRestoreTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-23T21:55:22.075+08:00  INFO 22228 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.ConcurrentRestoreTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.431 s -- in org.parsedock.acceptance.ConcurrentRestoreTest
+[INFO] Running org.parsedock.acceptance.CrossAccountDownloadTest
+2026-12-23T21:55:22.506+08:00  INFO 22228 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [org.parsedock.acceptance.CrossAccountDownloadTest]: CrossAccountDownloadTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-23T21:55:22.507+08:00  INFO 22228 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.CrossAccountDownloadTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.346 s -- in org.parsedock.acceptance.CrossAccountDownloadTest
+[INFO] Running org.parsedock.acceptance.CrossTaskFileSwapTest
+2026-12-23T21:55:23.853+08:00  INFO 22228 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [org.parsedock.acceptance.CrossTaskFileSwapTest]: CrossTaskFileSwapTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-23T21:55:23.854+08:00  INFO 22228 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.CrossTaskFileSwapTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.678 s -- in org.parsedock.acceptance.CrossTaskFileSwapTest
+[INFO] Running org.parsedock.acceptance.CrossVersionReferenceTest
+2026-12-23T21:55:24.531+08:00  INFO 22228 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [org.parsedock.acceptance.CrossVersionReferenceTest]: CrossVersionReferenceTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-23T21:55:24.533+08:00  INFO 22228 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.CrossVersionReferenceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.496 s -- in org.parsedock.acceptance.CrossVersionReferenceTest
+[INFO] Running org.parsedock.acceptance.EvalBaselineIsolationTest
+2026-12-23T21:55:25.028+08:00  INFO 22228 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [org.parsedock.acceptance.EvalBaselineIsolationTest]: EvalBaselineIsolationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-23T21:55:25.030+08:00  INFO 22228 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.EvalBaselineIsolationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.972 s -- in org.parsedock.acceptance.EvalBaselineIsolationTest
+[INFO] Running org.parsedock.acceptance.LeaseExpiryWritebackTest
+2026-12-23T21:55:27.001+08:00  INFO 22228 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [org.parsedock.acceptance.LeaseExpiryWritebackTest]: LeaseExpiryWritebackTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-23T21:55:27.001+08:00  INFO 22228 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.LeaseExpiryWritebackTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.775 s -- in org.parsedock.acceptance.LeaseExpiryWritebackTest
+[INFO] Running org.parsedock.acceptance.SessionInvalidationTest
+2026-12-23T21:55:27.777+08:00  INFO 22228 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [org.parsedock.acceptance.SessionInvalidationTest]: SessionInvalidationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-23T21:55:27.778+08:00  INFO 22228 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.SessionInvalidationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.693 s -- in org.parsedock.acceptance.SessionInvalidationTest
+[INFO] Running org.parsedock.acceptance.TransactionRollbackTest
+2026-12-23T21:55:28.471+08:00  INFO 22228 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [org.parsedock.acceptance.TransactionRollbackTest]: TransactionRollbackTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-23T21:55:28.472+08:00  INFO 22228 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration org.parsedock.ParseDockApplication for test class org.parsedock.acceptance.TransactionRollbackTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.292 s -- in org.parsedock.acceptance.TransactionRollbackTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  19.459 s
+[INFO] Finished at: 2026-12-23T21:55:29+08:00
+[INFO] ------------------------------------------------------------------------

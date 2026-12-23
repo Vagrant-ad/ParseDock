@@ -254,30 +254,30 @@
 
 ## 4. E 侧 JUnit 实现与首轮执行结果（2026-12-23）
 
-> 执行结论：在 JDK 21 + MySQL 8.4.10 独立测试库 `parsedock_test` 下运行 `org.parsedock.acceptance.*Test`，**26 项全部通过（0 失败、0 错误、0 跳过）**。  
+> 执行结论：在 JDK 21 + MySQL 8.4.10 独立测试库 `parsedock_test` 下运行 `org.parsedock.acceptance.*Test`，**30 项全部通过（0 失败、0 错误、0 跳过）**（首轮 26 项通过后补齐 J-04 步骤 8 与 J-10 边界共 4 项，复跑 30/30）。  
 > 说明：本轮 `AgentClient` 使用 `@MockitoBean` 模拟，候选包由 `CandidateBundleFixture` 构造；真实 D 侧 Python Agent 尚未合入 `main`，不代表端到端全链路已验收。正式记录与证据见 `evaluation/report/junit-acceptance-run-2026-12-23.md`、`evaluation/report/evidence/junit/2026-12-23/`，运行说明见 `server/src/test/README.md`。
 
-| 用例 | 测试类（`org.parsedock.acceptance`） | 方法数 | 首轮结果 | 覆盖摘要 / 未覆盖说明 |
+| 用例 | 测试类（`org.parsedock.acceptance`） | 方法数 | 结果 | 覆盖摘要 / 未覆盖说明 |
 |---|---|---:|---|---|
-| J-01 注册及停用 | `AccountLifecycleTest` | 5 | 5/5 PASS | 注册/重复拒绝/夹带 role 不提权/错密码与管理员停用/非管理员越权/LAST_ADMIN 不可停用 |
+| J-01 注册及停用 | `AccountLifecycleTest` | 5 | 5/5 PASS | 注册/重复拒绝/夹带 role 不提权/错密码与管理员停用/非管理员越权/LAST_ADMIN 不可停用/增加第二管理员后可停用其一 |
 | J-02 会话失效 | `SessionInvalidationTest` | 5 | 5/5 PASS | logout 失效、重登轮换 sessionId、CSRF 刷新、伪造 session 拒绝、停用撤销会话 |
-| J-03 跨账户下载 | `CrossAccountDownloadTest` | 3 | 3/3 PASS | 原件/历史归属/结果详情、`revisions`、指定版本、资产、`export`、`location` 跨账户 404；ADMIN 仅可 `location` 且不含正文；owner 正常读取 |
-| J-04 并发幂等 | `ConcurrentIdempotencyTest` | 3 | 3/3 PASS | 8 线程同键并发仅 1 个 202+7 个 200；顺序重放与冲突；非法/缺失键 400；人工重解析新请求号可重放。**步骤 8（后台自动重试沿用原 `request_no`）未单独覆盖** |
+| J-03 跨账户下载 | `CrossAccountDownloadTest` | 3 | 3/3 PASS | 原件/文件列表/历史归属/结果详情、`revisions`、指定版本、资产、`export`、`location` 跨账户 404 且不泄露；ADMIN 仅可 `location` 且不含正文；owner 正常读取 |
+| J-04 并发幂等 | `ConcurrentIdempotencyTest` | 4 | 4/4 PASS | 8 线程同键并发仅 1 个 202+7 个 200；顺序重放与冲突；非法/缺失键 400；人工重解析新请求号可重放；**步骤 8**：Agent 可重试异常后保留原请求号，租约到期自动重试沿用原 `request_no` 续跑、生成新 `claim_token`，不新建请求号/任务且不再次 `startRun` |
 | J-05 跨任务换件 | `CrossTaskFileSwapTest` | 3 | 3/3 PASS | 额外 `file_id` 拒绝（B PR #12 修复后通过）、复合外键拒绝跨任务换件、T1/T2 运行隔离 |
-| J-06 租约过期写回 | `LeaseExpiryWritebackTest` | 3 | 3/3 PASS | 领取写 token/lease 与过期重领、READY 候选包不重复 `startRun`、旧 token 迟到不能发布、新 token 正常发布 `DONE` 并写结果表 |
-| J-07 事务失败回滚 | `TransactionRollbackTest` | 1 | 1/1 PASS | MySQL 临时 trigger 强制 `content_block` 失败：任务 `FAILED`/`PUBLISH_FAILED`，结果五表 0 行、`process_step` 无输出版本、`published/<requestNo>` 无残留 |
-| J-08 跨版本引用 | `CrossVersionReferenceTest` | 1 | 1/1 PASS | restore 生成 rev2（`restored_from=1`）、修改 rev2 不影响 rev1、版本列表顺序、两版本资产/定位、不存在版本 404、跨账户 404 |
-| J-09 并发恢复 | `ConcurrentRestoreTest` | 1 | 1/1 PASS | 双会话并发 restore 恰好 1 个 201 + 1 个 409 `REV_CONFLICT`；仅 1 条 `RESTORE` 审计步骤，块数一致 |
-| J-10 评测基线隔离 | `EvalBaselineIsolationTest` | 1 | 1/1 PASS | ADMIN `/v1/eval/options`、创建方案（真实 `evaluation/` 资料）、普通用户 403；无基线 delta=null、基线 delta（RATIO `-15.0000` 百分点 / SECOND `2.500` 秒）；跨方案/未完成/不存在基线 409（`BASELINE_INVALID`/`BASELINE_NOT_COMPLETED`）；非法 parser 422；缺字段/未知字段 400。**部分步骤未逐项覆盖**：方案只读不可修改、后续复跑历史结果不变、未登录 401、普通用户对其余 `/v1/eval/*` 端点 403、真实评测 worker/`evaluate.py` 执行（测试用 SQL 置 DONE 并写指标） |
-| **合计** | 10 个测试类 | **26** | **26/26 PASS** | 全部用例启用，无 `@Disabled` 跳过 |
+| J-06 租约过期写回 | `LeaseExpiryWritebackTest` | 3 | 3/3 PASS | 领取写 token/lease 与过期重领、READY 候选包不重复 `startRun`、旧 token 迟到不能发布、新 token 正常发布 `DONE` 并写结果表；重试查回不重复 `startRun` |
+| J-07 事务失败回滚 | `TransactionRollbackTest` | 1 | 1/1 PASS | MySQL 临时 trigger 强制 `content_block` 失败：任务 `FAILED`/`PUBLISH_FAILED`，结果五表 0 行、`process_step` 无输出版本、`published/<requestNo>` 无残留。**未逐项覆盖**：步骤 4（硬校验失败候选拒绝发布）、步骤 5（故障修复后重新受理/领取成功） |
+| J-08 跨版本引用 | `CrossVersionReferenceTest` | 1 | 1/1 PASS | restore 生成 rev2（`restored_from=1`）、修改 rev2 不影响 rev1、版本列表顺序、两版本资产/定位、不存在版本 404、跨账户 404。**未逐项覆盖**：步骤 1~3（跨版本非法候选/非法疑点拒绝、`validate_ir.py` 一致性）、步骤 5（访问其他版本才有的资产 404）、步骤 6（按版本导出 IR/assets ZIP） |
+| J-09 并发恢复 | `ConcurrentRestoreTest` | 1 | 1/1 PASS | 双会话并发 restore 恰好 1 个 201 + 1 个 409 `REV_CONFLICT`；仅 1 条 `RESTORE` 审计步骤，块数一致。**未逐项覆盖**：步骤 4（评测引用保持指向 rev1）、步骤 5~6（`expected_rev` 过期/0、`source_rev`/`step_no` 不存在拒绝）、步骤 7（非本人/未授权 restore 拒绝） |
+| J-10 评测基线隔离 | `EvalBaselineIsolationTest` | 4 | 4/4 PASS | ADMIN `/v1/eval/options`、创建方案（真实 `evaluation/` 资料）、方案列表可查；无基线 delta=null、基线 delta（RATIO `-15.0000` 百分点 / SECOND `2.500` 秒）；跨方案/未完成/不存在基线 409；非法 parser 422；缺字段/未知字段 400；方案只读（PATCH 404/405 且原方案不变、夹带 `plan_id` 400 拒绝、新建另得 `plan_id`）；后续复跑后历史 Evaluation 完整不变（含固定 `eval_case` 的 `request_no`/`rev_no`）；普通 USER 全端点 403、未登录全端点 401 |
+| **合计** | 10 个测试类 | **30** | **30/30 PASS** | 全部用例启用，无 `@Disabled` 跳过 |
 
 ### 缺陷与测试夹具修正
 
 - **D-J05-01**：重解析请求体夹带 `file_id` 曾返回 202 未拒绝；B 在 PR #12（`origin/main` `2a8c494`）为 `ReparseRequest` 增加 `@JsonAnySetter` + `@AssertTrue` 拒绝未知字段，本轮 J-05 复测通过。
-- **T-JUNIT-01**：本轮补齐时自建 `CandidateBundleFixture` 的 NODE 锚点曾多带 `page_no`/`bbox` 等 null 字段，被严格结构校验判为 `CANDIDATE_INVALID`；修正夹具后 26/26 通过（非产品缺陷）。
+- **T-JUNIT-01**：本轮补齐时自建 `CandidateBundleFixture` 的 NODE 锚点曾多带 `page_no`/`bbox` 等 null 字段，被严格结构校验判为 `CANDIDATE_INVALID`；修正夹具后 26/26 通过（非产品缺陷）；随后补齐 J-04 步骤 8 与 J-10 边界新增 4 项，全量复跑 30/30 通过。
 
 ### 执行前提与命令
 
 - `application-test.yml` 默认连接 `jdbc:mysql://127.0.0.1:3306/parsedock_test`（root 空密码），可通过 `TEST_MYSQL_URL`、`TEST_MYSQL_USER`、`TEST_MYSQL_PASSWORD`、`TEST_OBJECT_ROOT` 覆盖；定时任务 `worker`/`publish`/`evaluation` 与 `bootstrap` 均关闭；对象存储使用独立测试目录。
 - 在 `server` 目录执行：`.\mvnw.cmd test "-Dtest=org.parsedock.acceptance.*Test"`（需先将 `JAVA_HOME` 指向 JDK 21）。
-- 每用例使用唯一前缀并自动清理；本轮执行后 `parsedock_test` 核心表（`app_user`、`parse_job`、`eval_plan`、`eval_run`、`eval_metric`、`result_rev`）计数均为 0。
+- 每用例使用唯一前缀并自动清理；本轮执行后 `parsedock_test` 核心表（`app_user`、`parse_job`、`eval_plan`、`eval_run`、`eval_metric`、`eval_case`、`result_rev`）计数均为 0。

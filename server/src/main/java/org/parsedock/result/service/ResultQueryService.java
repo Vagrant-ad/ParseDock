@@ -21,6 +21,7 @@ import org.parsedock.result.mapper.ContentBlockMapper;
 import org.parsedock.result.mapper.QualityIssueMapper;
 import org.parsedock.result.mapper.ResultRevMapper;
 import org.parsedock.result.mapper.SourceAnchorMapper;
+import org.parsedock.security.AccessLevel;
 import org.parsedock.security.AppUserPrincipal;
 import org.parsedock.task.entity.ParseJobEntity;
 import org.parsedock.task.entity.ProcessStepEntity;
@@ -81,14 +82,14 @@ public class ResultQueryService {
 
     @Transactional(readOnly = true)
     public PageResponse<RevisionResponse> revisions(
-        String userId,
+        AppUserPrincipal principal,
         String requestNo,
         int page,
         int size
     ) {
         validatePagination(page, size);
         ResultAccessService.AccessibleRun run =
-            accessService.requireOwner(userId, requestNo);
+            accessService.requireLocationAccess(principal, requestNo);
         long jobId = run.job().getJobId();
 
         long total = resultRevMapper.selectCount(
@@ -104,7 +105,10 @@ public class ResultQueryService {
         );
 
         List<RevisionResponse> items = revisions.stream()
-            .map(this::toRevisionResponse)
+            .map(revision -> toRevisionResponse(
+                revision,
+                run.accessLevel()
+            ))
             .toList();
         return new PageResponse<>(items, total);
     }
@@ -309,6 +313,7 @@ public class ResultQueryService {
         return new ResultDocumentResponse(
             job.getRequestNo(),
             revision.getSchemaVer(),
+            revision.getPageCount(),
             List.copyOf(blockResponses),
             assetResponses,
             quality,
@@ -534,14 +539,19 @@ public class ResultQueryService {
         }
     }
 
-    private RevisionResponse toRevisionResponse(ResultRevEntity revision) {
+    private RevisionResponse toRevisionResponse(
+        ResultRevEntity revision,
+        AccessLevel accessLevel
+    ) {
         if (revision.getPublishedAt() == null) {
             throw invalidData();
         }
         return new RevisionResponse(
             revision.getRevNo(),
             revision.getPublishedAt().toInstant(ZoneOffset.UTC),
-            revision.getRestoredFrom()
+            revision.getPageCount(),
+            revision.getRestoredFrom(),
+            accessLevel
         );
     }
 

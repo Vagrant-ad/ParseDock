@@ -23,6 +23,9 @@ public class ResultRevEntity {
     @TableField("schema_ver")
     private String schemaVer;
 
+    @TableField("page_count")
+    private Integer pageCount;
+
     @TableField("check_report")
     private String checkReport;
 
@@ -62,6 +65,14 @@ public class ResultRevEntity {
 
     public void setSchemaVer(String schemaVer) {
         this.schemaVer = schemaVer;
+    }
+
+    public Integer getPageCount() {
+        return pageCount;
+    }
+
+    public void setPageCount(Integer pageCount) {
+        this.pageCount = pageCount;
     }
 
     public String getCheckReport() {

@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.parsedock.common.preview.PreviewPolicy;
 import org.parsedock.integration.AgentStep;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -44,10 +45,6 @@ public class CandidateBundleReader {
         Pattern.compile("^[0-9a-f]{64}$");
     private static final Pattern ASSET_PATTERN =
         Pattern.compile("^assets/[A-Za-z0-9_-]+\\.[A-Za-z0-9]+$");
-    private static final Pattern PREVIEW_PATTERN =
-        Pattern.compile(
-            "^previews/[A-Za-z0-9_-]+\\.(?i:png|jpg|jpeg|webp|txt)$"
-        );
     private static final Pattern STEP_SNAPSHOT_PATTERN =
         Pattern.compile("^snapshots/([0-9]{6})\\.json$");
     private static final Pattern SNAPSHOT_CANDIDATE_PATTERN = Pattern.compile(
@@ -370,7 +367,7 @@ public class CandidateBundleReader {
             return true;
         }
         return ASSET_PATTERN.matcher(path).matches()
-            || PREVIEW_PATTERN.matcher(path).matches()
+            || PreviewPolicy.allowsPath(path)
             || STEP_SNAPSHOT_PATTERN.matcher(path).matches()
             || SNAPSHOT_DOCUMENT_PATTERN.matcher(path).matches()
             || SNAPSHOT_ASSET_PATTERN.matcher(path).matches();
@@ -600,14 +597,26 @@ public class CandidateBundleReader {
         JsonNode node,
         String code
     ) {
-        requireExactFields(
+        requireAllowedFields(
             node,
+            Set.of(
+                "request_no", "schema_ver", "page_count", "blocks",
+                "assets", "quality"
+            ),
             Set.of(
                 "request_no", "schema_ver", "blocks",
                 "assets", "quality"
             ),
             code
         );
+        JsonNode pageCount = node.get("page_count");
+        if (pageCount != null
+            && !pageCount.isNull()
+            && !(pageCount.isIntegralNumber()
+                && pageCount.canConvertToInt()
+                && pageCount.asInt() > 0)) {
+            throw invalid(code);
+        }
         requireArray(node.get("blocks"), code);
         for (JsonNode block : node.get("blocks")) {
             requireExactFields(
@@ -765,8 +774,12 @@ public class CandidateBundleReader {
         ZipEntry entry,
         String path
     ) {
-        String lower = path.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".txt")) {
+        PreviewPolicy.Descriptor preview = PreviewPolicy.describe(path)
+            .orElseThrow(() -> invalid("BUNDLE_INVALID"));
+        String extension = preview.fileName()
+            .substring(preview.fileName().lastIndexOf('.') + 1)
+            .toLowerCase(Locale.ROOT);
+        if ("txt".equals(extension)) {
             RawEntry raw = readBounded(
                 zip,
                 entry,
@@ -787,6 +800,9 @@ public class CandidateBundleReader {
             }
             return;
         }
+        if (!"png".equals(extension)) {
+            throw invalid("BUNDLE_INVALID");
+        }
 
         byte[] header = new byte[12];
         int length = 0;
@@ -806,34 +822,15 @@ public class CandidateBundleReader {
             throw invalid("BUNDLE_INVALID");
         }
 
-        boolean valid;
-        if (lower.endsWith(".png")) {
-            valid = length >= 8
-                && header[0] == (byte) 0x89
-                && header[1] == 0x50
-                && header[2] == 0x4E
-                && header[3] == 0x47
-                && header[4] == 0x0D
-                && header[5] == 0x0A
-                && header[6] == 0x1A
-                && header[7] == 0x0A;
-        } else if (lower.endsWith(".jpg")
-            || lower.endsWith(".jpeg")) {
-            valid = length >= 3
-                && header[0] == (byte) 0xFF
-                && header[1] == (byte) 0xD8
-                && header[2] == (byte) 0xFF;
-        } else {
-            valid = length >= 12
-                && header[0] == 'R'
-                && header[1] == 'I'
-                && header[2] == 'F'
-                && header[3] == 'F'
-                && header[8] == 'W'
-                && header[9] == 'E'
-                && header[10] == 'B'
-                && header[11] == 'P';
-        }
+        boolean valid = length >= 8
+            && header[0] == (byte) 0x89
+            && header[1] == 0x50
+            && header[2] == 0x4E
+            && header[3] == 0x47
+            && header[4] == 0x0D
+            && header[5] == 0x0A
+            && header[6] == 0x1A
+            && header[7] == 0x0A;
         if (!valid) {
             throw invalid("BUNDLE_INVALID");
         }

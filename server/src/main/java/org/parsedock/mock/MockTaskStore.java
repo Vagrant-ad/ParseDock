@@ -2,6 +2,7 @@ package org.parsedock.mock;
 
 import org.parsedock.common.api.PageResponse;
 import org.parsedock.common.error.ApiException;
+import org.parsedock.security.AccessLevel;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -67,7 +68,8 @@ public class MockTaskStore {
             "QUEUED",
             0,
             null,
-            false
+            false,
+            AccessLevel.FULL
         );
 
         StoredTask task = new StoredTask(

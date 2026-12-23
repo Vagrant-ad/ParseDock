@@ -128,6 +128,11 @@ public class RestoreCandidateLoader {
                     source.getFormatCode(),
                     attempt
                 );
+            Integer pageCount = bundleValidator.resolvePageCount(
+                candidate,
+                source.getFormatCode(),
+                "INVALID_SNAPSHOT"
+            );
 
             String bundleShaHex = HexFormat.of().formatHex(
                 job.getCandidateBundleSha256()
@@ -156,7 +161,8 @@ public class RestoreCandidateLoader {
                 candidate,
                 List.copyOf(assets),
                 List.copyOf(stagedKeys),
-                checkReport
+                checkReport,
+                pageCount
             );
         } catch (CandidateValidationException ex) {
             cleanupKeysQuietly(stagedKeys);
@@ -297,7 +303,8 @@ public class RestoreCandidateLoader {
         CandidateDocument candidate,
         List<StagedAsset> assets,
         List<String> stagedKeys,
-        String checkReportJson
+        String checkReportJson,
+        Integer pageCount
     ) {
     }
 

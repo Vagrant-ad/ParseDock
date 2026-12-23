@@ -33,3 +33,7 @@ parsedock:
   policy:
     model-mode: ${MODEL_MODE:OFF}
     allow-external: ${ALLOW_EXTERNAL:false}
+  bootstrap:
+    enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+    username: ${BOOTSTRAP_ADMIN_USERNAME:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}

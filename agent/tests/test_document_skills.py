@@ -33,6 +33,204 @@ def test_probe_image():
     assert detection.page_routes == ["OCR"]
 
 
+@pytest.mark.parametrize(
+    ("filename", "format_code"),
+    [
+        ("sample.txt", "TXT"),
+        ("sample.md", "MD"),
+        ("sample.csv", "CSV"),
+        ("sample.docx", "DOCX"),
+        ("sample.html", "HTML"),
+        ("sample.xlsx", "XLSX"),
+    ],
+)
+def test_probe_native_format(filename, format_code):
+    with (FIXTURES / filename).open("rb") as stream:
+        detection = DocumentParsingSkills().probe(stream)
+
+    assert detection.format_code == format_code
+    assert detection.route_code == "NATIVE"
+    assert detection.page_routes == []
+
+
+def test_parse_docx_native(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample.docx",
+        Batch(route="NATIVE", pages=()),
+    )
+
+    items = result.parts[0]["items"]
+    assert [item["kind"] for item in items] == [
+        "heading",
+        "paragraph",
+        "heading",
+        "list",
+        "list",
+        "table",
+    ]
+    assert [item["level"] for item in items] == [1, None, 2, None, None, None]
+    assert items[0]["anchors"][0]["node_path"] == "paragraph:1"
+    assert items[5]["anchors"][0]["node_path"] == "table:1"
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+
+    assert document.assets[0]["asset_type"] == "TABLE"
+    assert document.assets[0]["path"] == "assets/6.csv"
+    assert "alpha" in (tmp_path / "assets/6.csv").read_text("utf-8")
+
+
+def test_parse_html_native(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample.html",
+        Batch(route="NATIVE", pages=()),
+    )
+
+    items = result.parts[0]["items"]
+    assert [item["kind"] for item in items] == [
+        "heading",
+        "paragraph",
+        "heading",
+        "list",
+        "list",
+        "code",
+        "table",
+    ]
+    assert [item["level"] for item in items] == [1, None, 2, None, None, None, None]
+    assert all(item["anchors"][0]["kind"] == "NODE" for item in items)
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+    assert document.assets[0]["asset_type"] == "TABLE"
+    assert document.assets[0]["path"] == "assets/7.csv"
+    assert "alpha" in (tmp_path / "assets/7.csv").read_text("utf-8")
+
+
+def test_parse_xlsx_native(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample.xlsx",
+        Batch(route="NATIVE", pages=()),
+    )
+
+    items = result.parts[0]["items"]
+    assert [item["anchors"][0]["sheet_name"] for item in items] == [
+        "Data",
+        "Other",
+    ]
+    assert [item["anchors"][0]["cell_range"] for item in items] == [
+        "A1:B3",
+        "A1:A2",
+    ]
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+    assert [asset["asset_type"] for asset in document.assets] == ["TABLE", "TABLE"]
+    assert "alpha" in (tmp_path / "assets/1.csv").read_text("utf-8")
+
+
+def test_parse_pptx_native(tmp_path):
+    skills = DocumentParsingSkills()
+    with (FIXTURES / "sample.pptx").open("rb") as stream:
+        detection = skills.probe(stream)
+    assert detection.format_code == "PPTX"
+    assert detection.route_code == "NATIVE"
+    assert detection.page_routes == ["NATIVE", "NATIVE"]
+
+    result = skills.parse_once(
+        FIXTURES / "sample.pptx",
+        Batch(route="NATIVE", pages=(1, 2)),
+    )
+    assert result.units == ("1", "2")
+    assert [item["kind"] for item in result.parts[0]["items"]] == [
+        "heading",
+        "paragraph",
+    ]
+    assert [item["kind"] for item in result.parts[1]["items"]] == [
+        "heading",
+        "table",
+        "image",
+    ]
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=2)
+    assert skills.validate(document) is True
+    assert {asset["asset_type"] for asset in document.assets} == {"TABLE", "IMAGE"}
+
+
+def test_parse_text_native(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample.txt",
+        Batch(route="NATIVE", pages=()),
+    )
+
+    assert result.units == ("file",)
+    assert result.parts[0]["unit"] == "file"
+    assert [item["kind"] for item in result.parts[0]["items"]] == [
+        "paragraph",
+        "paragraph",
+    ]
+    assert [
+        item["anchors"][0]["node_path"] for item in result.parts[0]["items"]
+    ] == ["line:1-2", "line:4-4"]
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+    assert document.block_units == {1: ("file",), 2: ("file",)}
+
+
+def test_parse_markdown_native(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample.md",
+        Batch(route="NATIVE", pages=()),
+    )
+
+    items = result.parts[0]["items"]
+    assert [item["kind"] for item in items] == [
+        "heading",
+        "paragraph",
+        "heading",
+        "list",
+        "code",
+    ]
+    assert [item["level"] for item in items] == [1, None, 2, None, None]
+    assert items[3]["text"] == "- 列表项一\n- 列表项二"
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+
+
+def test_parse_csv_native(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample.csv",
+        Batch(route="NATIVE", pages=()),
+    )
+
+    item = result.parts[0]["items"][0]
+    assert item["kind"] == "table"
+    assert item["anchors"][0]["kind"] == "GRID"
+    assert item["anchors"][0]["cell_range"] == "A1:B3"
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+    assert document.assets[0]["asset_type"] == "TABLE"
+    assert document.assets[0]["path"] == "assets/1.csv"
+    assert (tmp_path / "assets/1.csv").read_bytes() == (
+        FIXTURES / "sample.csv"
+    ).read_bytes()
+
+
 def test_parse_once_digital_pdf(tmp_path):
     skills = DocumentParsingSkills()
     result = skills.parse_once(

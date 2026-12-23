@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import io
 import re
 from pathlib import Path
@@ -45,6 +46,16 @@ _BLOCK_TYPES = {"heading", "paragraph", "list", "code", "image", "table", "formu
 _ASSET_TYPES = {"image", "table", "formula"}
 _ASSET_PATH_RE = re.compile(r"^assets/[A-Za-z0-9_-]+\.[A-Za-z0-9]+$")
 _GRID_RE = re.compile(r"^[A-Z]+[1-9][0-9]*(:[A-Z]+[1-9][0-9]*)?$")
+_NATIVE_FORMAT_BY_SUFFIX = {
+    ".txt": "TXT",
+    ".md": "MD",
+    ".markdown": "MD",
+    ".csv": "CSV",
+    ".docx": "DOCX",
+    ".html": "HTML",
+    ".htm": "HTML",
+    ".xlsx": "XLSX",
+}
 
 
 def _normalized_bbox(bbox, width: float, height: float) -> list[float]:
@@ -53,6 +64,153 @@ def _normalized_bbox(bbox, width: float, height: float) -> list[float]:
     y1 = max(0.0, min(1.0, (height - bbox.t) / height))
     y2 = max(0.0, min(1.0, (height - bbox.b) / height))
     return [round(x1, 6), round(y1, 6), round(x2, 6), round(y2, 6)]
+
+
+def _dom_path(element) -> str:
+    parts: list[str] = []
+    node = element
+    while node is not None and getattr(node, "name", None):
+        name = node.name
+        parent = node.parent
+        if parent is not None and getattr(parent, "name", None):
+            siblings = parent.find_all(name, recursive=False)
+            index = siblings.index(node) + 1 if node in siblings else 1
+            parts.append(f"{name}[{index}]")
+        else:
+            parts.append(name)
+        node = parent
+    return "/".join(reversed(parts))
+
+
+def _shape_bbox(shape, width: float, height: float) -> list[float] | None:
+    left = shape.left
+    top = shape.top
+    shape_width = shape.width
+    shape_height = shape.height
+    if None in (left, top, shape_width, shape_height):
+        return None
+    x1 = max(0.0, min(1.0, float(left) / width))
+    x2 = max(0.0, min(1.0, float(left + shape_width) / width))
+    y1 = max(0.0, min(1.0, float(top) / height))
+    y2 = max(0.0, min(1.0, float(top + shape_height) / height))
+    if x1 >= x2 or y1 >= y2:
+        return None
+    return [round(x1, 6), round(y1, 6), round(x2, 6), round(y2, 6)]
+
+
+def _column_label(index: int) -> str:
+    label = ""
+    while index > 0:
+        index, remainder = divmod(index - 1, 26)
+        label = chr(ord("A") + remainder) + label
+    return label
+
+
+def _read_text(source: Path) -> str:
+    for encoding in ("utf-8-sig", "utf-8", "gb18030"):
+        try:
+            return source.read_text(encoding=encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError("unable to decode text file")
+
+
+def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
+    lines = text.splitlines()
+    items: list[dict] = []
+    paragraph: list[str] = []
+    paragraph_start: int | None = None
+    list_items: list[str] = []
+    list_start: int | None = None
+    code_lines: list[str] = []
+    code_start: int | None = None
+    in_code = False
+
+    def add(kind: str, value: str, level: int | None, start: int, end: int) -> None:
+        items.append(
+            {
+                "kind": kind,
+                "text": value,
+                "level": level,
+                "confidence": 1.0,
+                "anchors": [
+                    {
+                        "part_no": 1,
+                        "kind": "NODE",
+                        "node_path": f"line:{start}-{end}",
+                    }
+                ],
+            }
+        )
+
+    def flush_paragraph(end: int) -> None:
+        nonlocal paragraph, paragraph_start
+        if paragraph:
+            add("paragraph", "\n".join(paragraph), None, paragraph_start, end)
+            paragraph = []
+            paragraph_start = None
+
+    def flush_list(end: int) -> None:
+        nonlocal list_items, list_start
+        if list_items:
+            add("list", "\n".join(list_items), None, list_start, end)
+            list_items = []
+            list_start = None
+
+    for line_no, line in enumerate(lines, start=1):
+        if markdown and in_code:
+            if line.strip().startswith("```"):
+                if code_lines:
+                    add("code", "\n".join(code_lines), None, code_start, line_no - 1)
+                code_lines = []
+                code_start = None
+                in_code = False
+            else:
+                code_lines.append(line)
+            continue
+
+        if markdown and line.strip().startswith("```"):
+            flush_paragraph(line_no - 1)
+            flush_list(line_no - 1)
+            in_code = True
+            code_start = line_no + 1
+            continue
+
+        if markdown:
+            heading = re.match(r"^(#{1,6})\s+(.*)$", line)
+            if heading:
+                flush_paragraph(line_no - 1)
+                flush_list(line_no - 1)
+                add(
+                    "heading",
+                    heading.group(2).strip(),
+                    len(heading.group(1)),
+                    line_no,
+                    line_no,
+                )
+                continue
+            if re.match(r"^\s*(?:[-*+]|\d+\.)\s+", line):
+                flush_paragraph(line_no - 1)
+                if list_start is None:
+                    list_start = line_no
+                list_items.append(line.strip())
+                continue
+            flush_list(line_no - 1)
+
+        if not line.strip():
+            flush_paragraph(line_no - 1)
+            flush_list(line_no - 1)
+            continue
+
+        if paragraph_start is None:
+            paragraph_start = line_no
+        paragraph.append(line.strip())
+
+    flush_paragraph(len(lines))
+    flush_list(len(lines))
+    if in_code and code_lines:
+        add("code", "\n".join(code_lines), None, code_start, len(lines))
+    return items
 
 
 class DocumentParsingSkills:
@@ -143,6 +301,423 @@ class DocumentParsingSkills:
         except Exception:
             return {}
 
+    def _parse_native(self, source: Path, pages=()) -> BatchResult:
+        suffix = source.suffix.lower()
+        if suffix == ".csv":
+            return self._parse_csv(source)
+        if suffix == ".docx":
+            return self._parse_docx(source)
+        if suffix in {".html", ".htm"}:
+            return self._parse_html(source)
+        if suffix == ".xlsx":
+            return self._parse_xlsx(source)
+        if suffix == ".pptx":
+            return self._parse_pptx(source, pages)
+        if suffix in {".txt", ".md", ".markdown"}:
+            return self._parse_text(source, markdown=suffix != ".txt")
+        raise NotImplementedError(f"unsupported native format: {suffix}")
+
+    def _parse_docx(self, source: Path) -> BatchResult:
+        from docx import Document as DocxDocument
+        from docx.table import Table
+        from docx.text.paragraph import Paragraph
+
+        document = DocxDocument(str(source))
+        items: list[dict] = []
+        paragraph_no = 0
+        table_no = 0
+
+        for element in document.iter_inner_content():
+            if isinstance(element, Paragraph):
+                paragraph_no += 1
+                text = element.text.strip()
+                if not text:
+                    continue
+                style_name = getattr(element.style, "name", "") or ""
+                style_lower = style_name.lower()
+                kind = "paragraph"
+                level = None
+                heading = re.match(r"Heading\s+(\d+)", style_name, re.IGNORECASE)
+                if heading:
+                    kind = "heading"
+                    level = max(1, min(6, int(heading.group(1))))
+                elif style_lower == "title":
+                    kind = "heading"
+                    level = 1
+                elif style_lower == "subtitle":
+                    kind = "heading"
+                    level = 2
+                elif "list" in style_lower:
+                    kind = "list"
+                elif "code" in style_lower:
+                    kind = "code"
+
+                items.append(
+                    {
+                        "kind": kind,
+                        "text": text,
+                        "level": level,
+                        "confidence": 1.0,
+                        "anchors": [
+                            {
+                                "part_no": 1,
+                                "kind": "NODE",
+                                "node_path": f"paragraph:{paragraph_no}",
+                            }
+                        ],
+                    }
+                )
+            elif isinstance(element, Table):
+                table_no += 1
+                buffer = io.StringIO(newline="")
+                writer = csv.writer(buffer, lineterminator="\n")
+                for row in element.rows:
+                    writer.writerow([cell.text.strip() for cell in row.cells])
+                items.append(
+                    {
+                        "kind": "table",
+                        "text": "",
+                        "level": None,
+                        "confidence": 1.0,
+                        "anchors": [
+                            {
+                                "part_no": 1,
+                                "kind": "NODE",
+                                "node_path": f"table:{table_no}",
+                            }
+                        ],
+                        "asset": {
+                            "data": buffer.getvalue().encode("utf-8"),
+                            "mime_type": "text/csv",
+                            "extension": "csv",
+                            "caption": "DOCX 表格",
+                            "confidence": 1.0,
+                        },
+                    }
+                )
+
+        if not items:
+            raise ValueError("no DOCX content")
+        return BatchResult(
+            parts=[{"unit": "file", "items": items}],
+            units=("file",),
+            used_ocr=False,
+        )
+
+    def _parse_html(self, source: Path) -> BatchResult:
+        from bs4 import BeautifulSoup
+
+        soup = BeautifulSoup(_read_text(source), "html.parser")
+        root = soup.body or soup
+        items: list[dict] = []
+
+        for element in root.find_all(
+            ["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "pre", "table"]
+        ):
+            name = element.name
+            if name != "table" and element.find_parent("table") is not None:
+                continue
+            if name != "pre" and element.find_parent("pre") is not None:
+                continue
+            if name == "table" and element.find_parent("table") is not None:
+                continue
+            if name == "p" and element.find_parent("li") is not None:
+                continue
+
+            node_path = _dom_path(element)
+            if name == "table":
+                buffer = io.StringIO(newline="")
+                writer = csv.writer(buffer, lineterminator="\n")
+                for row in element.find_all("tr"):
+                    if row.find_parent("table") is not element:
+                        continue
+                    cells = row.find_all(["th", "td"], recursive=False)
+                    if cells:
+                        writer.writerow(
+                            [cell.get_text(" ", strip=True) for cell in cells]
+                        )
+                data = buffer.getvalue().encode("utf-8")
+                if not data.strip():
+                    continue
+                items.append(
+                    {
+                        "kind": "table",
+                        "text": "",
+                        "level": None,
+                        "confidence": 1.0,
+                        "anchors": [
+                            {
+                                "part_no": 1,
+                                "kind": "NODE",
+                                "node_path": node_path,
+                            }
+                        ],
+                        "asset": {
+                            "data": data,
+                            "mime_type": "text/csv",
+                            "extension": "csv",
+                            "caption": "HTML 表格",
+                            "confidence": 1.0,
+                        },
+                    }
+                )
+                continue
+
+            text = element.get_text("\n" if name == "pre" else " ", strip=True)
+            if not text:
+                continue
+
+            if name in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+                kind = "heading"
+                level = int(name[1])
+            elif name == "li":
+                kind = "list"
+                level = None
+            elif name == "pre":
+                kind = "code"
+                level = None
+            else:
+                kind = "paragraph"
+                level = None
+
+            items.append(
+                {
+                    "kind": kind,
+                    "text": text,
+                    "level": level,
+                    "confidence": 1.0,
+                    "anchors": [
+                        {
+                            "part_no": 1,
+                            "kind": "NODE",
+                            "node_path": node_path,
+                        }
+                    ],
+                }
+            )
+
+        if not items:
+            raise ValueError("no HTML content")
+        return BatchResult(
+            parts=[{"unit": "file", "items": items}],
+            units=("file",),
+            used_ocr=False,
+        )
+
+    def _parse_xlsx(self, source: Path) -> BatchResult:
+        from openpyxl import load_workbook
+
+        workbook = load_workbook(str(source), read_only=True, data_only=True)
+        items: list[dict] = []
+        try:
+            for sheet in workbook.worksheets:
+                max_row = sheet.max_row or 0
+                max_column = sheet.max_column or 0
+                if max_row == 0 or max_column == 0:
+                    continue
+
+                buffer = io.StringIO(newline="")
+                writer = csv.writer(buffer, lineterminator="\n")
+                for row in sheet.iter_rows(values_only=True):
+                    writer.writerow(["" if value is None else value for value in row])
+                data = buffer.getvalue().encode("utf-8")
+
+                items.append(
+                    {
+                        "kind": "table",
+                        "text": "",
+                        "level": None,
+                        "confidence": 1.0,
+                        "anchors": [
+                            {
+                                "part_no": 1,
+                                "kind": "GRID",
+                                "sheet_name": sheet.title,
+                                "cell_range": (
+                                    f"A1:{_column_label(max_column)}{max_row}"
+                                ),
+                            }
+                        ],
+                        "asset": {
+                            "data": data,
+                            "mime_type": "text/csv",
+                            "extension": "csv",
+                            "caption": f"工作表 {sheet.title}",
+                            "confidence": 1.0,
+                        },
+                    }
+                )
+        finally:
+            workbook.close()
+
+        if not items:
+            raise ValueError("no XLSX content")
+        return BatchResult(
+            parts=[{"unit": "file", "items": items}],
+            units=("file",),
+            used_ocr=False,
+        )
+
+    def _parse_pptx(self, source: Path, pages=()) -> BatchResult:
+        from pptx import Presentation
+        from pptx.enum.shapes import MSO_SHAPE_TYPE, PP_PLACEHOLDER
+
+        presentation = Presentation(str(source))
+        slides = list(presentation.slides)
+        target_pages = list(pages) if pages else list(range(1, len(slides) + 1))
+        width = float(presentation.slide_width)
+        height = float(presentation.slide_height)
+        parts: list[dict] = []
+
+        for page_no in target_pages:
+            slide = slides[page_no - 1]
+            items: list[dict] = []
+            for shape in slide.shapes:
+                bbox = _shape_bbox(shape, width, height)
+                if bbox is None:
+                    continue
+                anchor = {
+                    "part_no": 1,
+                    "kind": "PAGE",
+                    "page_no": page_no,
+                    "bbox": bbox,
+                }
+
+                if getattr(shape, "has_table", False):
+                    buffer = io.StringIO(newline="")
+                    writer = csv.writer(buffer, lineterminator="\n")
+                    for row in shape.table.rows:
+                        writer.writerow([cell.text.strip() for cell in row.cells])
+                    items.append(
+                        {
+                            "kind": "table",
+                            "text": "",
+                            "level": None,
+                            "confidence": 1.0,
+                            "anchors": [anchor],
+                            "asset": {
+                                "data": buffer.getvalue().encode("utf-8"),
+                                "mime_type": "text/csv",
+                                "extension": "csv",
+                                "caption": f"第 {page_no} 页表格",
+                                "confidence": 1.0,
+                            },
+                        }
+                    )
+                    continue
+
+                if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
+                    image = shape.image
+                    extension = (getattr(image, "ext", "png") or "png").lower()
+                    items.append(
+                        {
+                            "kind": "image",
+                            "text": "",
+                            "level": None,
+                            "confidence": 1.0,
+                            "anchors": [anchor],
+                            "asset": {
+                                "data": image.blob,
+                                "mime_type": getattr(
+                                    image, "content_type", "image/png"
+                                ),
+                                "extension": extension,
+                                "caption": f"第 {page_no} 页图片",
+                                "confidence": 1.0,
+                            },
+                        }
+                    )
+                    continue
+
+                if getattr(shape, "has_text_frame", False):
+                    text = shape.text_frame.text.strip()
+                    if not text:
+                        continue
+                    is_title = (
+                        getattr(shape, "is_placeholder", False)
+                        and shape.placeholder_format.type
+                        in {PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE}
+                    )
+                    items.append(
+                        {
+                            "kind": "heading" if is_title else "paragraph",
+                            "text": text,
+                            "level": 1 if is_title else None,
+                            "confidence": 1.0,
+                            "anchors": [anchor],
+                        }
+                    )
+
+            parts.append(
+                {
+                    "page_no": page_no,
+                    "width": width,
+                    "height": height,
+                    "items": items,
+                }
+            )
+
+        if not parts:
+            raise ValueError("no PPTX slides")
+        return BatchResult(
+            parts=parts,
+            units=tuple(str(page_no) for page_no in target_pages),
+            used_ocr=False,
+        )
+
+    def _parse_text(self, source: Path, markdown: bool) -> BatchResult:
+        items = _blocks_from_text(_read_text(source), markdown=markdown)
+        if not items:
+            raise ValueError("no text blocks")
+        return BatchResult(
+            parts=[{"unit": "file", "items": items}],
+            units=("file",),
+            used_ocr=False,
+        )
+
+    def _parse_csv(self, source: Path) -> BatchResult:
+        data = source.read_bytes()
+        text = _read_text(source)
+        try:
+            dialect = csv.Sniffer().sniff(text[:4096])
+            rows = list(csv.reader(io.StringIO(text), dialect))
+        except csv.Error:
+            rows = list(csv.reader(io.StringIO(text)))
+
+        rows = [row for row in rows if any(cell.strip() for cell in row)]
+        if not rows:
+            raise ValueError("empty CSV")
+        columns = max(len(row) for row in rows)
+        if columns == 0:
+            raise ValueError("empty CSV")
+
+        cell_range = f"A1:{_column_label(columns)}{len(rows)}"
+        item = {
+            "kind": "table",
+            "text": "",
+            "level": None,
+            "confidence": 1.0,
+            "anchors": [
+                {
+                    "part_no": 1,
+                    "kind": "GRID",
+                    "cell_range": cell_range,
+                }
+            ],
+            "asset": {
+                "data": data,
+                "mime_type": "text/csv",
+                "extension": "csv",
+                "caption": "CSV 表格",
+                "confidence": 1.0,
+            },
+        }
+        return BatchResult(
+            parts=[{"unit": "file", "items": [item]}],
+            units=("file",),
+            used_ocr=False,
+        )
+
     def probe(self, stream: BinaryIO) -> Detection:
         data = stream.read()
 
@@ -184,12 +759,38 @@ class DocumentParsingSkills:
                 actions=set(),
             )
 
+        suffix = Path(str(getattr(stream, "name", ""))).suffix.lower()
+        if suffix == ".pptx":
+            from pptx import Presentation
+
+            presentation = Presentation(io.BytesIO(data))
+            slide_count = len(presentation.slides)
+            return Detection(
+                format_code="PPTX",
+                route_code="NATIVE",
+                page_routes=["NATIVE"] * slide_count,
+                actions=set(),
+            )
+
+        native_format = _NATIVE_FORMAT_BY_SUFFIX.get(suffix)
+        if native_format is not None:
+            if not data:
+                raise ValueError("empty file")
+            return Detection(
+                format_code=native_format,
+                route_code="NATIVE",
+                page_routes=[],
+                actions=set(),
+            )
+
         raise ValueError("unsupported format")
 
     def parse_once(self, source: Path, batch: Batch) -> BatchResult:
+        if batch.route == "NATIVE":
+            return self._parse_native(source, batch.pages)
         if batch.route not in {"TEXT", "OCR"}:
             raise NotImplementedError(
-                f"parse_once supports TEXT and OCR, got {batch.route}"
+                f"parse_once supports TEXT, OCR and NATIVE, got {batch.route}"
             )
 
         ocr = batch.route == "OCR"
@@ -350,7 +951,9 @@ class DocumentParsingSkills:
 
         for result in results:
             for part in result.parts:
-                page_no = int(part["page_no"])
+                part_page = part.get("page_no")
+                page_no = int(part_page) if part_page is not None else None
+                part_unit = str(part.get("unit") or "file")
                 for item in part.get("items", []):
                     block_no = len(blocks) + 1
                     kind = item["kind"]
@@ -381,7 +984,14 @@ class DocumentParsingSkills:
                                 "asset_type": kind.upper(),
                                 "path": relative_path,
                                 "mime_type": payload.get("mime_type", "image/png"),
-                                "caption": payload.get("caption", f"第 {page_no} 页资产"),
+                                "caption": payload.get(
+                                    "caption",
+                                    (
+                                        f"第 {page_no} 页资产"
+                                        if page_no is not None
+                                        else "原生资产"
+                                    ),
+                                ),
                                 "confidence": payload.get("confidence", 0.9),
                             }
                         )
@@ -395,7 +1005,9 @@ class DocumentParsingSkills:
                             if anchor.get("kind") == "PAGE"
                         }
                     )
-                    block_units[block_no] = tuple(unit_pages) or (str(page_no),)
+                    block_units[block_no] = tuple(unit_pages) or (
+                        (str(page_no),) if page_no is not None else (part_unit,)
+                    )
                     blocks.append(
                         {
                             "block_no": block_no,

@@ -1,0 +1,12 @@
+{
+  "_说明": "运行结果模板（B 按此格式向 E 提供指标输出）。复制为 evaluation/results/<case_code>.json 后填写，文件名与 case_code 一致。填写规则见 evaluation/metrics.md 第 1.2 节：ir 为 Java 已发布版本的 IR（GET /v1/runs/{r}/revisions/{v} 返回结果，含 rev_no）；status=FAILED 或缺少 ir 时该例按 ERROR 判定，不计入指标分母；耗时优先取 elapsed_seconds，否则由 accepted_at 与 finished_at 计算。成功（DONE / WARNED）时 rev_no 填实际发布版本号。本文件以 _ 开头，不参与评测。",
+  "case_code": "PDF-DIG-001",
+  "request_no": "REQ-0000",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-23T09:00:00+08:00",
+  "finished_at": "2026-12-23T09:00:12+08:00",
+  "elapsed_seconds": 12.0,
+  "error_code": null,
+  "ir": {}
+}

@@ -1,0 +1,41 @@
+# E 验收 JUnit 测试配置（test profile，默认连接独立测试库 parsedock_test）
+#
+# 默认连到独立测试库 parsedock_test，避免误连开发库 parsedock。
+# 运行前可按需覆盖环境变量：
+#   TEST_MYSQL_URL / TEST_MYSQL_USER / TEST_MYSQL_PASSWORD / TEST_OBJECT_ROOT
+# 测试库要求：MySQL 8.0.16+（已在 MySQL 8.4.10 验证），空库即可，Flyway 会自动执行 V1~V6 迁移。
+# 定时调度在测试 profile 中全部关闭，避免 PublishScheduler / Evaluation / Worker 后台任务干扰断言。
+spring:
+  datasource:
+    url: ${TEST_MYSQL_URL:jdbc:mysql://127.0.0.1:3306/parsedock_test?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${TEST_MYSQL_USER:root}
+    password: ${TEST_MYSQL_PASSWORD:}
+    hikari:
+      connection-init-sql: SET time_zone = '+00:00'
+  flyway:
+    enabled: true
+    clean-disabled: true
+
+parsedock:
+  storage:
+    root: ${TEST_OBJECT_ROOT:${java.io.tmpdir}/parsedock-test-objects}
+  bootstrap:
+    enabled: false
+  worker:
+    # 单测里不让定时调度自动跑；J-06 由测试手动调用 WorkerService.tick()
+    enabled: false
+    fixed-delay-ms: 600000
+    lease-duration-ms: 2000
+    poll-delay-ms: 1000
+    max-jobs-per-tick: 1
+    max-bundle-bytes: 10485760
+    template-ver: "1"
+  publish:
+    # 关闭 M6 候选包定时发布；发布相关用例由测试显式调用服务或 HTTP 流程
+    enabled: false
+    fixed-delay-ms: 600000
+  evaluation:
+    # 关闭 M10 评测定时执行，避免后台线程访问共享测试库
+    enabled: false
+    fixed-delay-ms: 600000
+    root: ${TEST_EVALUATION_ROOT:evaluation}

@@ -1,0 +1,93 @@
+{
+  "case_code": "PDF-MIX-001",
+  "format": "pdf_mixed",
+  "route": "MIXED",
+  "pages": 4,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "混合 PDF 测试文档（第 1 页 数字页）",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "本文件由数字页与扫描页交替组成。第 1 页与第 3 页为带文字层的数字页，第 2 页与第 4 页为纯图像扫描页。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "解析时应当按页选择文本直抽或光学字符识别路线，并保持原页码连续，不能丢页。",
+      "parent": 1
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "扫描页：会议通知",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "本周五下午三点在办公楼二层会议室召开项目例会。",
+      "parent": 4
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "请各模块负责人提前准备进度说明与风险清单。",
+      "parent": 4
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "会议时间约一小时，请准时参加。",
+      "parent": 4
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "第 3 页 数字页：处理要求",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "混合文档需要标注每一页的路线：含文字层的页走文本抽取，纯图像页走光学字符识别。",
+      "parent": 8
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "低质量页需要给出预警，召回率要求不低于百分之九十。",
+      "parent": 8
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "扫描页：考勤说明",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "项目例会实行签到制，请假需提前向组长报备。",
+      "parent": 11
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "连续两次无故缺席的，需在组会上说明情况。",
+      "parent": 11
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "考勤记录由文档组统一保存。",
+      "parent": 11
+    }
+  ],
+  "low_quality_pages": []
+}

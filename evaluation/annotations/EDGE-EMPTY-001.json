@@ -1,0 +1,9 @@
+{
+  "case_code": "EDGE-EMPTY-001",
+  "format": "corrupt",
+  "route": "AUTO",
+  "pages": null,
+  "expected_blocks": [],
+  "low_quality_pages": [],
+  "expected_outcome": "reject_400_or_415"
+}

@@ -1,0 +1,60 @@
+{
+  "case_code": "PDF-SCAN-002",
+  "format": "pdf_scan",
+  "route": "OCR",
+  "pages": 2,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "低清扫描页一：课程通知",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "关于调整本周课程安排的通知：因设备检修，周二下午的课程调整至周四上午。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "请各位同学注意课表变化，按时到课。",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "如遇特殊情况请及时与任课教师联系。",
+      "parent": 1
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "低清扫描页二：复习要点",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "第一章重点掌握进程与线程的区别。",
+      "parent": 5
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "第二章重点掌握页表结构与地址变换过程。",
+      "parent": 5
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "第三章重点掌握文件系统的目录结构。",
+      "parent": 5
+    }
+  ],
+  "low_quality_pages": [
+    1,
+    2
+  ]
+}

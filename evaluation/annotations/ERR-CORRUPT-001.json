@@ -1,0 +1,9 @@
+{
+  "case_code": "ERR-CORRUPT-001",
+  "format": "corrupt",
+  "route": "AUTO",
+  "pages": null,
+  "expected_blocks": [],
+  "low_quality_pages": [],
+  "expected_outcome": "reject_or_failed"
+}

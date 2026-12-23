@@ -1,0 +1,99 @@
+{
+  "case_code": "PPT-PPTX-001",
+  "format": "pptx",
+  "route": "NATIVE",
+  "pages": 6,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "ParseDock 项目汇报",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "第 3 组  2026 年 12 月",
+      "parent": 1
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "目录",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "一、项目背景\n二、总体架构\n三、进度安排\n四、下一步计划",
+      "parent": 3
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "内容页 1：模块说明",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "这是第 1 张内容页的正文。\n说明模块的职责与接口边界。\n列出主要输入、输出与约束条件。",
+      "parent": 5
+    },
+    {
+      "type": "image",
+      "heading_level": null,
+      "text": "[[asset:7]]",
+      "parent": 5
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "内容页 2：模块说明",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "这是第 2 张内容页的正文。\n说明模块的职责与接口边界。\n列出主要输入、输出与约束条件。",
+      "parent": 8
+    },
+    {
+      "type": "image",
+      "heading_level": null,
+      "text": "[[asset:10]]",
+      "parent": 8
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "内容页 3：模块说明",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "这是第 3 张内容页的正文。\n说明模块的职责与接口边界。\n列出主要输入、输出与约束条件。",
+      "parent": 11
+    },
+    {
+      "type": "image",
+      "heading_level": null,
+      "text": "[[asset:13]]",
+      "parent": 11
+    },
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "谢谢观看",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "欢迎提出意见与建议",
+      "parent": 14
+    }
+  ],
+  "low_quality_pages": []
+}

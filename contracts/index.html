@@ -260,6 +260,11 @@
 }</pre><p>错误响应　400 / 401 / 403 / 404 / 409 / 422 / 503</p></details><details><summary><b>GET</b> <code>/v1/runs/{r}/revisions/{v}</code>　读取指定版 IR　<small>result</small></summary><p>登录。 http://127.0.0.1:8080</p><p>path · r　必填　string </p><p>path · v　必填　integer ≥1 </p><h3>请求体</h3>无<h3>200 读取指定版 IR</h3><small>application/json</small><pre>{
   "request_no": "string",
   "schema_ver": "1.0",
+  "page_count?": [
+    "integer ≥1",
+    "或",
+    "null"
+  ],
   "blocks": [
     {
       "block_no": "integer ≥1",

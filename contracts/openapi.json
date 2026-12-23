@@ -4080,6 +4080,17 @@
               "1.0"
             ]
           },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "blocks": {
             "type": "array",
             "items": {
@@ -4121,6 +4132,17 @@
             "type": "string",
             "enum": [
               "1.0"
+            ]
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "blocks": {

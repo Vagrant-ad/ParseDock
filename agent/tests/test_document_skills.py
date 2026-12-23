@@ -210,6 +210,40 @@ def test_parse_once_scanned_pdf(tmp_path):
     assert skills.validate(document)
 
 
+def test_parse_once_ocr_table_csv(tmp_path):
+    skills = DocumentParsingSkills()
+    with (FIXTURES / "sample_table.pdf").open("rb") as stream:
+        detection = skills.probe(stream)
+    assert detection.format_code == "PDF"
+    assert detection.route_code == "OCR"
+
+    result = skills.parse_once(
+        FIXTURES / "sample_table.pdf",
+        Batch(route="OCR", pages=(1,)),
+    )
+
+    table_items = [
+        item
+        for item in result.parts[0]["items"]
+        if item["kind"] == "table"
+    ]
+    assert table_items
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=1)
+    assert skills.validate(document)
+
+    table_assets = [
+        asset for asset in document.assets if asset["asset_type"] == "TABLE"
+    ]
+    assert table_assets
+    assert table_assets[0]["path"].endswith(".csv")
+    assert table_assets[0]["mime_type"] == "text/csv"
+    csv_path = tmp_path / table_assets[0]["path"]
+    assert csv_path.is_file()
+    assert "Alpha" in csv_path.read_text("utf-8")
+
+
 def test_parse_once_ocr_image(tmp_path):
     skills = DocumentParsingSkills()
     with (FIXTURES / "sample_scan.png").open("rb") as stream:

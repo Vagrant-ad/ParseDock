@@ -70,7 +70,7 @@ class DocumentParsingSkills:
         if ocr not in self._converters:
             options = PdfPipelineOptions(
                 do_ocr=ocr,
-                do_table_structure=False,
+                do_table_structure=True,
                 generate_page_images=True,
             )
             options.layout_options = LayoutObjectDetectionOptions.from_preset(
@@ -248,16 +248,43 @@ class DocumentParsingSkills:
             asset_payload = None
             if label in _ASSET_LABELS:
                 kind = _ASSET_LABELS[label]
-                image = item.get_image(document)
-                if image is None:
-                    continue
-                buffer = io.BytesIO()
-                image.save(buffer, format="PNG")
-                asset_type_cn = {"table": "表格", "image": "图片", "formula": "公式"}[kind]
+                asset_type_cn = {
+                    "table": "表格",
+                    "image": "图片",
+                    "formula": "公式",
+                }[kind]
+                caption = f"第 {anchors[0]['page_no']} 页{asset_type_cn}"
+                extension = "png"
+                mime_type = "image/png"
+
+                if kind == "table":
+                    try:
+                        frame = item.export_to_dataframe(document)
+                        if frame.empty or frame.shape[0] == 0 or frame.shape[1] == 0:
+                            raise ValueError("empty table structure")
+                        data = frame.to_csv(index=False).encode("utf-8")
+                        extension = "csv"
+                        mime_type = "text/csv"
+                    except Exception:
+                        image = item.get_image(document)
+                        if image is None:
+                            continue
+                        buffer = io.BytesIO()
+                        image.save(buffer, format="PNG")
+                        data = buffer.getvalue()
+                else:
+                    image = item.get_image(document)
+                    if image is None:
+                        continue
+                    buffer = io.BytesIO()
+                    image.save(buffer, format="PNG")
+                    data = buffer.getvalue()
+
                 asset_payload = {
-                    "data": buffer.getvalue(),
-                    "mime_type": "image/png",
-                    "caption": f"第 {anchors[0]['page_no']} 页{asset_type_cn}",
+                    "data": data,
+                    "mime_type": mime_type,
+                    "extension": extension,
+                    "caption": caption,
                     "confidence": 0.9,
                 }
                 text = ""
@@ -345,7 +372,8 @@ class DocumentParsingSkills:
                         payload = item.get("asset")
                         if not payload or not payload.get("data"):
                             raise ValueError(f"asset payload missing for block {block_no}")
-                        relative_path = f"assets/{block_no}.png"
+                        extension = payload.get("extension", "png")
+                        relative_path = f"assets/{block_no}.{extension}"
                         (directory / relative_path).write_bytes(payload["data"])
                         assets.append(
                             {

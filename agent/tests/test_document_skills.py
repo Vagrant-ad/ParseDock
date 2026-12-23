@@ -7,7 +7,7 @@ pytest.importorskip("pypdfium2")
 pytest.importorskip("docling")
 
 from skills.document import DocumentParsingSkills
-from workflow.skills import Batch, BatchResult
+from workflow.skills import Batch, BatchResult, Document
 from workflow.validation import validate_candidate, validate_document
 
 
@@ -53,6 +53,60 @@ def test_probe_native_format(filename, format_code):
     assert detection.page_routes == []
 
 
+def test_parse_legacy_office(tmp_path):
+    pytest.importorskip("win32com")
+    skills = DocumentParsingSkills()
+
+    for filename, format_code in [
+        ("sample.doc", "DOC"),
+        ("sample.xls", "XLS"),
+        ("sample.ppt", "PPT"),
+    ]:
+        with (FIXTURES / filename).open("rb") as stream:
+            detection = skills.probe(stream)
+        assert detection.format_code == format_code
+        assert detection.route_code == "NATIVE"
+
+    doc_result = skills.parse_once(
+        FIXTURES / "sample.doc",
+        Batch(route="NATIVE", pages=()),
+    )
+    assert [item["kind"] for item in doc_result.parts[0]["items"]] == [
+        "heading",
+        "paragraph",
+        "heading",
+        "list",
+        "list",
+        "table",
+    ]
+    doc_document = skills.assemble([doc_result], tmp_path / "doc")
+    validate_document(doc_document, tmp_path / "doc", page_count=0)
+    assert skills.validate(doc_document)
+
+    xls_result = skills.parse_once(
+        FIXTURES / "sample.xls",
+        Batch(route="NATIVE", pages=()),
+    )
+    xls_document = skills.assemble([xls_result], tmp_path / "xls")
+    validate_document(xls_document, tmp_path / "xls", page_count=0)
+    assert skills.validate(xls_document)
+
+    with (FIXTURES / "sample.ppt").open("rb") as stream:
+        ppt_detection = skills.probe(stream)
+    assert ppt_detection.page_routes == ["NATIVE", "NATIVE"]
+    ppt_result = skills.parse_once(
+        FIXTURES / "sample.ppt",
+        Batch(route="NATIVE", pages=(1, 2)),
+    )
+    ppt_document = skills.assemble([ppt_result], tmp_path / "ppt")
+    validate_document(ppt_document, tmp_path / "ppt", page_count=2)
+    assert skills.validate(ppt_document)
+    assert {asset["asset_type"] for asset in ppt_document.assets} == {
+        "TABLE",
+        "IMAGE",
+    }
+
+
 def test_parse_docx_native(tmp_path):
     skills = DocumentParsingSkills()
     result = skills.parse_once(
@@ -80,6 +134,127 @@ def test_parse_docx_native(tmp_path):
     assert document.assets[0]["asset_type"] == "TABLE"
     assert document.assets[0]["path"] == "assets/6.csv"
     assert "alpha" in (tmp_path / "assets/6.csv").read_text("utf-8")
+
+
+def test_parse_docx_image(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample_image.docx",
+        Batch(route="NATIVE", pages=()),
+    )
+    assert [item["kind"] for item in result.parts[0]["items"]] == [
+        "heading",
+        "paragraph",
+        "image",
+    ]
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+    assert document.assets[0]["asset_type"] == "IMAGE"
+    assert document.assets[0]["path"].startswith("assets/3.")
+
+
+def test_parse_docx_formula(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample_formula.docx",
+        Batch(route="NATIVE", pages=()),
+    )
+    assert [item["kind"] for item in result.parts[0]["items"]] == [
+        "heading",
+        "paragraph",
+        "formula",
+    ]
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+    assert document.assets[0]["asset_type"] == "FORMULA"
+    assert document.assets[0]["path"] == "assets/3.xml"
+
+
+def test_parse_html_image(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample_image.html",
+        Batch(route="NATIVE", pages=()),
+    )
+    assert [item["kind"] for item in result.parts[0]["items"]] == [
+        "heading",
+        "paragraph",
+        "image",
+    ]
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+    assert document.assets[0]["asset_type"] == "IMAGE"
+    assert document.assets[0]["caption"] == "测试图片"
+
+
+def test_parse_xlsx_formula_and_merged(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample_formula.xlsx",
+        Batch(route="NATIVE", pages=()),
+    )
+    item = result.parts[0]["items"][0]
+    assert item["anchors"][0]["sheet_name"] == "Calc"
+    assert item["anchors"][0]["cell_range"] == "A1:E2"
+    assert "=A2+B2" in item["asset"]["data"].decode("utf-8")
+
+    document = skills.assemble([result], tmp_path)
+    assert "合并区域: D1:E1" in document.assets[0]["caption"]
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+
+
+def test_parse_pptx_chart(tmp_path):
+    skills = DocumentParsingSkills()
+    with (FIXTURES / "sample_chart.pptx").open("rb") as stream:
+        detection = skills.probe(stream)
+    assert detection.page_routes == ["NATIVE"]
+
+    result = skills.parse_once(
+        FIXTURES / "sample_chart.pptx",
+        Batch(route="NATIVE", pages=(1,)),
+    )
+    assert result.parts[0]["items"][0]["kind"] == "table"
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=1)
+    assert skills.validate(document) is True
+    assert "Series 1" in (tmp_path / "assets/1.csv").read_text("utf-8")
+
+
+def test_assess_detects_garbled_text():
+    skills = DocumentParsingSkills()
+    document = Document(
+        blocks=[
+            {
+                "block_no": 1,
+                "read_order": 1,
+                "type": "paragraph",
+                "parent_no": None,
+                "heading_level": None,
+                "text": "\ufffd\ufffdab",
+                "confidence": 1.0,
+                "anchors": [
+                    {
+                        "part_no": 1,
+                        "kind": "NODE",
+                        "node_path": "line:1-1",
+                    }
+                ],
+            }
+        ],
+        assets=[],
+        block_units={1: ("file",)},
+    )
+    quality = skills.assess(document)
+    assert quality["warned"] == 1
+    assert quality["issues"][0]["rule_code"] == "GARBLED_TEXT"
 
 
 def test_parse_html_native(tmp_path):
@@ -229,6 +404,24 @@ def test_parse_csv_native(tmp_path):
     assert (tmp_path / "assets/1.csv").read_bytes() == (
         FIXTURES / "sample.csv"
     ).read_bytes()
+
+
+def test_parse_cross_page_table(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample_long_table.pdf",
+        Batch(route="TEXT", pages=(1, 2)),
+    )
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=2)
+    assert skills.validate(document) is True
+
+    table_blocks = [block for block in document.blocks if block["type"] == "table"]
+    assert len(table_blocks) == 1
+    assert len(table_blocks[0]["anchors"]) == 2
+    assert len(document.assets) == 1
+    assert document.assets[0]["path"].endswith(".csv")
+    assert document.block_units[table_blocks[0]["block_no"]] == ("1", "2")
 
 
 def test_parse_once_digital_pdf(tmp_path):

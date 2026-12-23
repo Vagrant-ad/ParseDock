@@ -1,8 +1,16 @@
 from __future__ import annotations
 
+import base64
 import csv
 import io
+import mimetypes
+import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unicodedata
 from pathlib import Path
 from typing import BinaryIO
 
@@ -55,6 +63,9 @@ _NATIVE_FORMAT_BY_SUFFIX = {
     ".html": "HTML",
     ".htm": "HTML",
     ".xlsx": "XLSX",
+    ".doc": "DOC",
+    ".xls": "XLS",
+    ".ppt": "PPT",
 }
 
 
@@ -64,6 +75,53 @@ def _normalized_bbox(bbox, width: float, height: float) -> list[float]:
     y1 = max(0.0, min(1.0, (height - bbox.t) / height))
     y2 = max(0.0, min(1.0, (height - bbox.b) / height))
     return [round(x1, 6), round(y1, 6), round(x2, 6), round(y2, 6)]
+
+
+def _garbled_ratio(text: str) -> float:
+    characters = [char for char in text if not char.isspace()]
+    if not characters:
+        return 0.0
+    bad = sum(
+        1
+        for char in characters
+        if char == "\ufffd" or unicodedata.category(char) in {"Cc", "Co", "Cn"}
+    )
+    return bad / len(characters)
+
+
+def _convert_legacy_office(source: Path, target_suffix: str) -> tuple[Path, Path]:
+    source = source.resolve()
+    temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_legacy_"))
+    target = temp_dir / f"{source.stem}{target_suffix}"
+    agent_dir = Path(__file__).resolve().parents[1]
+    environment = os.environ.copy()
+    existing_path = environment.get("PYTHONPATH")
+    environment["PYTHONPATH"] = (
+        str(agent_dir)
+        if not existing_path
+        else f"{agent_dir}{os.pathsep}{existing_path}"
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "skills.legacy_office",
+            str(source),
+            str(target),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+        env=environment,
+    )
+    if result.returncode != 0 or not target.is_file():
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        detail = (result.stderr or result.stdout or "").strip()
+        raise RuntimeError(
+            f"legacy Office conversion failed: {detail[-500:]}"
+        )
+    return target, temp_dir
 
 
 def _dom_path(element) -> str:
@@ -313,9 +371,22 @@ class DocumentParsingSkills:
             return self._parse_xlsx(source)
         if suffix == ".pptx":
             return self._parse_pptx(source, pages)
+        if suffix == ".doc":
+            return self._parse_legacy(source, ".docx", self._parse_docx)
+        if suffix == ".xls":
+            return self._parse_legacy(source, ".xlsx", self._parse_xlsx)
+        if suffix == ".ppt":
+            return self._parse_legacy(source, ".pptx", self._parse_pptx, pages)
         if suffix in {".txt", ".md", ".markdown"}:
             return self._parse_text(source, markdown=suffix != ".txt")
         raise NotImplementedError(f"unsupported native format: {suffix}")
+
+    def _parse_legacy(self, source: Path, suffix: str, parser, *args):
+        target, temp_dir = _convert_legacy_office(source, suffix)
+        try:
+            return parser(target, *args)
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
     def _parse_docx(self, source: Path) -> BatchResult:
         from docx import Document as DocxDocument
@@ -331,42 +402,102 @@ class DocumentParsingSkills:
             if isinstance(element, Paragraph):
                 paragraph_no += 1
                 text = element.text.strip()
-                if not text:
-                    continue
-                style_name = getattr(element.style, "name", "") or ""
-                style_lower = style_name.lower()
-                kind = "paragraph"
-                level = None
-                heading = re.match(r"Heading\s+(\d+)", style_name, re.IGNORECASE)
-                if heading:
-                    kind = "heading"
-                    level = max(1, min(6, int(heading.group(1))))
-                elif style_lower == "title":
-                    kind = "heading"
-                    level = 1
-                elif style_lower == "subtitle":
-                    kind = "heading"
-                    level = 2
-                elif "list" in style_lower:
-                    kind = "list"
-                elif "code" in style_lower:
-                    kind = "code"
+                node_path = f"paragraph:{paragraph_no}"
 
-                items.append(
-                    {
-                        "kind": kind,
-                        "text": text,
-                        "level": level,
-                        "confidence": 1.0,
-                        "anchors": [
-                            {
-                                "part_no": 1,
-                                "kind": "NODE",
-                                "node_path": f"paragraph:{paragraph_no}",
-                            }
-                        ],
-                    }
-                )
+                if text:
+                    style_name = getattr(element.style, "name", "") or ""
+                    style_lower = style_name.lower()
+                    kind = "paragraph"
+                    level = None
+                    heading = re.match(r"Heading\s+(\d+)", style_name, re.IGNORECASE)
+                    if heading:
+                        kind = "heading"
+                        level = max(1, min(6, int(heading.group(1))))
+                    elif style_lower == "title":
+                        kind = "heading"
+                        level = 1
+                    elif style_lower == "subtitle":
+                        kind = "heading"
+                        level = 2
+                    elif "list" in style_lower:
+                        kind = "list"
+                    elif "code" in style_lower:
+                        kind = "code"
+
+                    items.append(
+                        {
+                            "kind": kind,
+                            "text": text,
+                            "level": level,
+                            "confidence": 1.0,
+                            "anchors": [
+                                {
+                                    "part_no": 1,
+                                    "kind": "NODE",
+                                    "node_path": node_path,
+                                }
+                            ],
+                        }
+                    )
+
+                for relationship_id in element._p.xpath(".//a:blip/@r:embed"):
+                    part = document.part.related_parts.get(relationship_id)
+                    if part is None or not getattr(part, "blob", None):
+                        continue
+                    extension = (
+                        Path(str(getattr(part, "partname", ""))).suffix.lower().lstrip(".")
+                        or "png"
+                    )
+                    items.append(
+                        {
+                            "kind": "image",
+                            "text": "",
+                            "level": None,
+                            "confidence": 1.0,
+                            "anchors": [
+                                {
+                                    "part_no": 1,
+                                    "kind": "NODE",
+                                    "node_path": node_path,
+                                }
+                            ],
+                            "asset": {
+                                "data": part.blob,
+                                "mime_type": getattr(
+                                    part, "content_type", "image/png"
+                                ),
+                                "extension": extension,
+                                "caption": "DOCX 图片",
+                                "confidence": 1.0,
+                            },
+                        }
+                    )
+
+                for formula in element._p.xpath(".//m:oMath"):
+                    from lxml import etree
+
+                    items.append(
+                        {
+                            "kind": "formula",
+                            "text": "",
+                            "level": None,
+                            "confidence": 1.0,
+                            "anchors": [
+                                {
+                                    "part_no": 1,
+                                    "kind": "NODE",
+                                    "node_path": node_path,
+                                }
+                            ],
+                            "asset": {
+                                "data": etree.tostring(formula, encoding="utf-8"),
+                                "mime_type": "application/xml",
+                                "extension": "xml",
+                                "caption": "DOCX 公式",
+                                "confidence": 1.0,
+                            },
+                        }
+                    )
             elif isinstance(element, Table):
                 table_no += 1
                 buffer = io.StringIO(newline="")
@@ -412,7 +543,7 @@ class DocumentParsingSkills:
         items: list[dict] = []
 
         for element in root.find_all(
-            ["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "pre", "table"]
+            ["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "pre", "table", "img"]
         ):
             name = element.name
             if name != "table" and element.find_parent("table") is not None:
@@ -425,6 +556,70 @@ class DocumentParsingSkills:
                 continue
 
             node_path = _dom_path(element)
+            if name == "img":
+                src = (element.get("src") or "").strip()
+                if not src:
+                    continue
+
+                if src.startswith("data:"):
+                    header, separator, payload = src.partition(",")
+                    if not separator or ";base64" not in header:
+                        continue
+                    try:
+                        data = base64.b64decode(payload)
+                    except Exception:
+                        continue
+                    mime_type = header[5:].split(";", 1)[0] or "image/png"
+                    extension = (
+                        (mimetypes.guess_extension(mime_type) or ".png")
+                        .lower()
+                        .lstrip(".")
+                    )
+                elif src.startswith(("http://", "https://", "//")):
+                    continue
+                else:
+                    candidate = (source.parent / src).resolve()
+                    if source.parent.resolve() not in candidate.parents:
+                        continue
+                    if not candidate.is_file():
+                        continue
+                    data = candidate.read_bytes()
+                    mime_type = (
+                        mimetypes.guess_type(str(candidate))[0] or "image/png"
+                    )
+                    extension = candidate.suffix.lower().lstrip(".") or "png"
+
+                if not data:
+                    continue
+                caption = (
+                    element.get("alt")
+                    or element.get("title")
+                    or "HTML 图片"
+                ).strip()
+                items.append(
+                    {
+                        "kind": "image",
+                        "text": "",
+                        "level": None,
+                        "confidence": 1.0,
+                        "anchors": [
+                            {
+                                "part_no": 1,
+                                "kind": "NODE",
+                                "node_path": node_path,
+                            }
+                        ],
+                        "asset": {
+                            "data": data,
+                            "mime_type": mime_type,
+                            "extension": extension,
+                            "caption": caption,
+                            "confidence": 1.0,
+                        },
+                    }
+                )
+                continue
+
             if name == "table":
                 buffer = io.StringIO(newline="")
                 writer = csv.writer(buffer, lineterminator="\n")
@@ -507,7 +702,7 @@ class DocumentParsingSkills:
     def _parse_xlsx(self, source: Path) -> BatchResult:
         from openpyxl import load_workbook
 
-        workbook = load_workbook(str(source), read_only=True, data_only=True)
+        workbook = load_workbook(str(source), read_only=False, data_only=False)
         items: list[dict] = []
         try:
             for sheet in workbook.worksheets:
@@ -515,6 +710,10 @@ class DocumentParsingSkills:
                 max_column = sheet.max_column or 0
                 if max_row == 0 or max_column == 0:
                     continue
+                merged = [str(cell_range) for cell_range in sheet.merged_cells.ranges]
+                caption = f"工作表 {sheet.title}"
+                if merged:
+                    caption += "；合并区域: " + ", ".join(merged)
 
                 buffer = io.StringIO(newline="")
                 writer = csv.writer(buffer, lineterminator="\n")
@@ -542,7 +741,7 @@ class DocumentParsingSkills:
                             "data": data,
                             "mime_type": "text/csv",
                             "extension": "csv",
-                            "caption": f"工作表 {sheet.title}",
+                            "caption": caption,
                             "confidence": 1.0,
                         },
                     }
@@ -600,6 +799,43 @@ class DocumentParsingSkills:
                                 "mime_type": "text/csv",
                                 "extension": "csv",
                                 "caption": f"第 {page_no} 页表格",
+                                "confidence": 1.0,
+                            },
+                        }
+                    )
+                    continue
+
+                if getattr(shape, "has_chart", False):
+                    buffer = io.StringIO(newline="")
+                    writer = csv.writer(buffer, lineterminator="\n")
+                    chart = shape.chart
+                    plot = chart.plots[0]
+                    series_list = list(plot.series)
+                    writer.writerow(
+                        [""] + [str(series.name or "") for series in series_list]
+                    )
+                    for index, category in enumerate(plot.categories):
+                        row = [str(category)]
+                        for series in series_list:
+                            values = list(series.values)
+                            row.append(
+                                ""
+                                if index >= len(values) or values[index] is None
+                                else values[index]
+                            )
+                        writer.writerow(row)
+                    items.append(
+                        {
+                            "kind": "table",
+                            "text": "",
+                            "level": None,
+                            "confidence": 1.0,
+                            "anchors": [anchor],
+                            "asset": {
+                                "data": buffer.getvalue().encode("utf-8"),
+                                "mime_type": "text/csv",
+                                "extension": "csv",
+                                "caption": f"第 {page_no} 页图表",
                                 "confidence": 1.0,
                             },
                         }
@@ -767,6 +1003,24 @@ class DocumentParsingSkills:
             slide_count = len(presentation.slides)
             return Detection(
                 format_code="PPTX",
+                route_code="NATIVE",
+                page_routes=["NATIVE"] * slide_count,
+                actions=set(),
+            )
+
+        if suffix == ".ppt":
+            from pptx import Presentation
+
+            target, temp_dir = _convert_legacy_office(
+                Path(str(stream.name)), ".pptx"
+            )
+            try:
+                presentation = Presentation(str(target))
+                slide_count = len(presentation.slides)
+            finally:
+                shutil.rmtree(temp_dir, ignore_errors=True)
+            return Detection(
+                format_code="PPT",
                 route_code="NATIVE",
                 page_routes=["NATIVE"] * slide_count,
                 actions=set(),
@@ -1021,6 +1275,88 @@ class DocumentParsingSkills:
                         }
                     )
 
+                    if (
+                        len(blocks) >= 2
+                        and blocks[-1]["type"] == "table"
+                        and blocks[-2]["type"] == "table"
+                        and len(assets) >= 2
+                        and assets[-1]["block_no"] == block_no
+                        and assets[-2]["block_no"] == blocks[-2]["block_no"]
+                    ):
+                        previous = blocks[-2]
+                        current = blocks[-1]
+                        previous_asset = assets[-2]
+                        current_asset = assets[-1]
+                        previous_pages = [
+                            anchor["page_no"]
+                            for anchor in previous["anchors"]
+                            if anchor.get("kind") == "PAGE"
+                        ]
+                        current_pages = [
+                            anchor["page_no"]
+                            for anchor in current["anchors"]
+                            if anchor.get("kind") == "PAGE"
+                        ]
+                        if (
+                            previous_pages
+                            and current_pages
+                            and max(previous_pages) + 1 == min(current_pages)
+                            and previous_asset["mime_type"] == "text/csv"
+                            and current_asset["mime_type"] == "text/csv"
+                        ):
+                            previous_text = (
+                                directory / previous_asset["path"]
+                            ).read_text("utf-8")
+                            current_text = (
+                                directory / current_asset["path"]
+                            ).read_text("utf-8")
+                            previous_rows = list(csv.reader(io.StringIO(previous_text)))
+                            current_rows = list(csv.reader(io.StringIO(current_text)))
+                            if (
+                                previous_rows
+                                and current_rows
+                                and len(previous_rows[0]) == len(current_rows[0])
+                            ):
+                                if (
+                                    len(previous_rows) > 1
+                                    and previous_rows[0] == current_rows[0]
+                                ):
+                                    current_rows = current_rows[1:]
+                                buffer = io.StringIO(newline="")
+                                writer = csv.writer(buffer, lineterminator="\n")
+                                for row in [*previous_rows, *current_rows]:
+                                    writer.writerow(row)
+                                (directory / previous_asset["path"]).write_bytes(
+                                    buffer.getvalue().encode("utf-8")
+                                )
+                                (directory / current_asset["path"]).unlink(
+                                    missing_ok=True
+                                )
+                                previous["anchors"].extend(current["anchors"])
+                                for part_no, anchor in enumerate(
+                                    previous["anchors"], start=1
+                                ):
+                                    anchor["part_no"] = part_no
+                                block_units[previous["block_no"]] = tuple(
+                                    sorted(
+                                        {
+                                            *block_units[previous["block_no"]],
+                                            *block_units[current["block_no"]],
+                                        }
+                                    )
+                                )
+                                if (
+                                    previous["confidence"] is not None
+                                    and current["confidence"] is not None
+                                ):
+                                    previous["confidence"] = min(
+                                        previous["confidence"],
+                                        current["confidence"],
+                                    )
+                                blocks.pop()
+                                assets.pop()
+                                block_units.pop(current["block_no"], None)
+
         if not blocks:
             raise ValueError("no blocks assembled")
 
@@ -1178,24 +1514,37 @@ class DocumentParsingSkills:
         issues: list[dict] = []
 
         for block in document.blocks:
+            block_no = block["block_no"]
             confidence = block.get("confidence")
-            if confidence is None:
-                continue
-            try:
-                value = float(confidence)
-            except (TypeError, ValueError):
-                continue
-            if value < 0.80 and block.get("anchors"):
-                block_no = block["block_no"]
+            if confidence is not None:
+                try:
+                    value = float(confidence)
+                except (TypeError, ValueError):
+                    value = None
+                if value is not None and value < 0.80 and block.get("anchors"):
+                    warned_blocks.add(block_no)
+                    issues.append(
+                        {
+                            "issue_no": len(issues) + 1,
+                            "block_no": block_no,
+                            "part_no": 1,
+                            "rule_code": "LOW_OCR",
+                            "severity": "WARN",
+                            "reason": f"块置信度 {value:.2f}，低于 0.80",
+                        }
+                    )
+
+            ratio = _garbled_ratio(str(block.get("text", "")))
+            if ratio > 0.02:
                 warned_blocks.add(block_no)
                 issues.append(
                     {
                         "issue_no": len(issues) + 1,
                         "block_no": block_no,
-                        "part_no": 1,
-                        "rule_code": "LOW_OCR",
+                        "part_no": 1 if block.get("anchors") else None,
+                        "rule_code": "GARBLED_TEXT",
                         "severity": "WARN",
-                        "reason": f"块置信度 {value:.2f}，低于 0.80",
+                        "reason": f"乱码占比 {ratio:.0%}，超过 2%",
                     }
                 )
 

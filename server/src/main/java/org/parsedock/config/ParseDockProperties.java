@@ -26,7 +26,8 @@ public record ParseDockProperties(
         @NotBlank String baseUrl,
         String token,
         @NotNull Duration connectTimeout,
-        @NotNull Duration responseTimeout
+        @NotNull Duration responseTimeout,
+        @NotNull Duration replayTimeout
     ) {
     }
 

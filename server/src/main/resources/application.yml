@@ -42,6 +42,7 @@ parsedock:
     token: ${AGENT_TOKEN:}
     connect-timeout: ${AGENT_CONNECT_TIMEOUT:3s}
     response-timeout: ${AGENT_RESPONSE_TIMEOUT:30s}
+    replay-timeout: ${AGENT_REPLAY_TIMEOUT:180s}
   policy:
     model-mode: ${MODEL_MODE:OFF}
     allow-external: ${ALLOW_EXTERNAL:false}

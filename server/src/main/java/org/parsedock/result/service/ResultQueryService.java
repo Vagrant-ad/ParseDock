@@ -474,6 +474,35 @@ public class ResultQueryService {
         return entities.stream().map(this::toStep).toList();
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<StepResponse> steps(
+        String userId,
+        String requestNo,
+        int page,
+        int size
+    ) {
+        validatePagination(page, size);
+        ResultAccessService.AccessibleRun run =
+            accessService.requireOwner(userId, requestNo);
+        long jobId = run.job().getJobId();
+        long total = processStepMapper.selectCount(
+            Wrappers.<ProcessStepEntity>lambdaQuery()
+                .eq(ProcessStepEntity::getJobId, jobId)
+        );
+        long offset = (long) (page - 1) * size;
+        List<ProcessStepEntity> entities =
+            processStepMapper.selectList(
+                Wrappers.<ProcessStepEntity>lambdaQuery()
+                    .eq(ProcessStepEntity::getJobId, jobId)
+                    .orderByAsc(ProcessStepEntity::getStepNo)
+                    .last("LIMIT " + size + " OFFSET " + offset)
+            );
+        return new PageResponse<>(
+            entities.stream().map(this::toStep).toList(),
+            total
+        );
+    }
+
     private StepResponse toStep(ProcessStepEntity step) {
         if (step.getStartedAt() == null || step.getEndedAt() == null) {
             throw invalidData();

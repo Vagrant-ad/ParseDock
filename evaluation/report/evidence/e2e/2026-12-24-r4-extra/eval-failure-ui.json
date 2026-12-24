@@ -1,0 +1,18 @@
+{
+  "requests": [
+    "GET http://127.0.0.1:5173/v1/eval/options",
+    "GET http://127.0.0.1:5173/v1/eval/plans?page=1&size=100",
+    "GET http://127.0.0.1:5173/v1/eval/options",
+    "GET http://127.0.0.1:5173/v1/eval/plans?page=1&size=100",
+    "GET http://127.0.0.1:5173/v1/eval/plans/1/runs?page=1&size=100",
+    "GET http://127.0.0.1:5173/v1/eval/runs/2"
+  ],
+  "alertTexts": [
+    "评测失败\n\nEVALUATION_SCRIPT_FAILED: 评测脚本执行失败（R4 验收构造的失败态测试记录）"
+  ],
+  "hasEvalFailureTitle": true,
+  "hasFailureReason": true,
+  "hasRunText": true,
+  "bodyExcerpt": "跳至主内容\nParseDock\n新建解析\n工作空间\n文档库\n解析任务\n原文对照\n集成与治理\n接口集成\n运行追溯\n回归评测\n系统管理\n运行配置\n用户管理\n收起侧栏\n解析工作台\n/\n回归评测\ne_admin\n管理员\n回归评测\n锁定样本、指标和运行环境，比较解析器版本。\n新建方案\n评测条件\n方案 #1 · 0.1.2\n1　\n已锁定\n样本集 0.1.2　/　评测脚本 1　/　策略 v1\n运行环境\nmodel_ver: null\npolicy_id: 1\nmodel_mode: OFF\njava_version: 21.0.13.1\nscript_sha256: 54ef5aaac9a1087e1bc44dc6247c1f5c42800ba19dab90da8b8ddd46732c9dd1\nmetric_version: 1\nmetrics_sha256: b1f5d8de04469c11e86b3a800b19e18c1af29baee4c9c46f73af121e45dd7fd5\nscript_version: 1\ndataset_version: 0.1.2\nmanifest_sha256: 096ccba308c5b7c8f6f6a7b9b60e3e8cd29d57d5cf42bb954735cde97436a899\nparser_versions: [\"1\"]\nannotations_sha256: 8430aa1cd247bf642329f4f20a93aaa692859447d8409e54dff09aa524ac37af\n待测解析器\n1\n基线\n首次运行（无基线）\n按条件复跑\n方案保存后条件不可修改；复跑沿用已锁定条件。\n版本对照\n#2 · 解析器 1 · 失败\n失败\n评测 #2 · 解析器 1\n首次运行，暂无基线\n导出评测记录\n评测失败\n\nEVALUATION_SCRIPT_FAILED: 评测脚本执行失败（R4 验收构造的失败态测试记录）",
+  "verdict": "PASS"
+}

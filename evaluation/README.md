@@ -40,6 +40,7 @@ evaluation/
 │   ├── ui-v04-retest-r3-2026-12-24.md  UI-V04 复测记录（A 修复 4c857b5 后：PASS，UI-H3-D01 已修复）
 │   ├── ui-v04-retest-r4-2026-12-24.md  UI-V04 最终复测记录（main 0714f3e：PASS）
 │   ├── ui-r4-full-recheck-2026-12-24.md 最终前端 UI-H3 全项补跑记录（main 0714f3e：V01~V08 全部 PASS；V03 交互变更已注记）
+│   ├── r4-special-handoff-eval-recheck-2026-12-24.md R4 补充验收：handoff table/chart 模拟接收与评测失败回查（均 PASS）
 │   ├── junit-acceptance-run-2026-12-23.md  服务端 JUnit 历史记录：44/44 通过（2026-12-23 基线）
 │   ├── junit-acceptance-run-2026-12-24.md  服务端 JUnit 记录：main 8ba8f3f 45/45 通过（2026-12-24）；R3 复跑见 R3 报告
 │   └── evidence/
@@ -53,7 +54,8 @@ evaluation/
 │       ├── e2e/2026-12-24/             R1 真实端到端评测环境、预检和 20 条请求记录（历史）
 │       ├── e2e/2026-12-24-r2/          R2 真实端到端评测环境、20 条请求记录、Agent pytest 日志（历史）
 │       ├── e2e/2026-12-24-r3/          R3 真实端到端评测环境、20 条请求记录、Agent pytest / JUnit / Web build 日志（历史）
-│       └── e2e/2026-12-24-r4/          R4 最终真实端到端评测环境、20 条请求记录、Agent pytest / JUnit / Web 测试与 build 日志
+│       ├── e2e/2026-12-24-r4/          R4 最终真实端到端评测环境、20 条请求记录、Agent pytest / JUnit / Web 测试与 build 日志
+│       └── e2e/2026-12-24-r4-extra/    R4 补充：handoff table/chart 与评测失败回查 API/页面证据
 └── probes/docling/                  D 的选型实测（只读参考，不修改）
 ```
 
@@ -77,6 +79,7 @@ evaluation/
 | `report/regression-report-2026-12-24-r4.md` | A | R4 最终回归报告（D PR #18 + PR #17 + A 新功能合入 main 后复测） | 已填写：20 例 **17 PASS / 0 FAIL / 3 ERROR（预期拒收）**；12 项指标全部达标；Agent 152/0；JUnit 45/45；Web 测试与 build 通过；UI-V04 PASS；结论通过，待 A 签收 |
 | `report/ui-v04-retest-r4-2026-12-24.md` | A、C、E | UI-V04 最终复测记录（main `0714f3e`） | 已填写：管理员仅定位路径 PASS，UI-H3-D01 已修复；所有者切换/导出、竞态、普通非所有者拒绝均 PASS；证据 `report/evidence/ui/ui-r4/` |
 | `report/ui-r4-full-recheck-2026-12-24.md` | A、C、E | 最终前端 UI-H3 全项补跑记录（main `0714f3e`） | 已填写：UI-V01~V08 全部 PASS；V03 新版翻页保留选中上下文并显示“回到第 1 页”，画布无残留高亮，交互变更已注记建议 A 知悉；证据 `report/evidence/ui/ui-r4full/` |
+| `report/r4-special-handoff-eval-recheck-2026-12-24.md` | A、B、E | R4 补充验收：两类专项模拟接收与评测失败回查 | 已填写：`/v1/handoff/table` 与 `/v1/handoff/chart` 真实资产交接及受控下载 PASS（含类型/存在/认证/管理员越权负例）；FAILED 评测记录管理员 API 与 `/evals` 页面失败提示回查 PASS（测试库构造失败态，测后清理）；证据 `report/evidence/e2e/2026-12-24-r4-extra/` |
 | `report/handoff-to-d-2026-12-24.md` | D、A | E → D R1 问题清单（历史） | 已生成；12 个 FAIL 的 request_no/failed_metrics 与复测约定 |
 | `report/handoff-to-d-r2-2026-12-24.md` | D、A | E → D R2 剩余问题清单（历史） | 已生成；7 个 FAIL 明细、Agent 单测 `6a8c48e` 未合入 main |
 | `report/handoff-to-d-r3-2026-12-24.md` | D、A | E → D R3 剩余问题与口径确认 | 已生成：回答 chapter/page heading 层级、PDF-DIG-003 说明段补标注与中文引号、OCR 标题严格匹配口径；含 7 个 FAIL 请求号与 PPTX 补丁提醒 |
@@ -126,6 +129,7 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 - 真实结果 `results/<case_code>.json` 最新为 20 份 R4 最终结果（2026-12-24，run_id=4：17 例 DONE/WARNED，3 例预检拒收 415/415/422 按规则计 ERROR 并排除；Agent 与 Java 均重启加载 `0714f3e` 对应代码；本地测试分支 `test/e-junit-45-main` @ `d4bb869` 合并 `origin/main`）。
 - 真实 `report/evaluation.json` 与 `report/regression-report-2026-12-24-r4.md` 为 R4 最终结果：**PASS 17 / FAIL 0 / ERROR 3（预期拒收）**；全局 12 项指标全部达标（DIGIT_ACC 0.9991、CER_OCR 0.0084、READING_ORDER 0.9965、HEADING_TREE 0.9929、STRUCT_COMPLETE 1.0、ANCHOR_COMPLETE 1.0、ASSET_IMAGE 6/6、ASSET_TABLE 8/8、ASSET_FORMULA 1/1、ASSET_LINK 15/15、LOWQ_RECALL 1.0、TIME_100P 72.281 s）；R3 的 7 个单例 FAIL（`PDF-DIG-001`、`PDF-DIG-002`、`PDF-DIG-003`、`PDF-SCAN-001`、`PDF-MIX-001`、`TXT-TXT-001`、`MD-MD-001`）全部转为 PASS；证据在 `report/evidence/e2e/2026-12-24-r4/`。R1~R3 报告保留作历史对照。
 - R4 复测确认：Agent 全量 pytest **152 passed, 0 failed**（PPTX COM 重试已在 PR #17 合入）；Java Maven test **45/45 PASS**；Web Vitest 60 + node access 11 PASS，`npm run build` 成功；UI-V04 最终复测 PASS（见 `report/ui-v04-retest-r4-2026-12-24.md`）。其余 UI-H3 项（V01/V02/V03/V05/V06/V07/V08）已在最终前端 `0714f3e` 上全量补跑并全部 PASS（见 `report/ui-r4-full-recheck-2026-12-24.md`、`report/evidence/ui/ui-r4full/`）；其中 V03 新版工作台翻页保留选中上下文并显示“回到第 1 页”，画布无残留高亮，与旧口径“换页清空选中”不同，属交互变更，已注记建议 A 知悉。
+- R4 补充验收：`docs/archive/README-original.md` 第 8 节 E「桌面端与 API」中的**两类专项模拟接收**（`POST /v1/handoff/table` 与 `POST /v1/handoff/chart`：表格 `assets/3.csv` 1111 B、图表 `assets/6.png` 3219 B 均返回 200 并可受控下载；类型不匹配 422、不存在 404、未登录 401、管理员越权 404）与**评测失败回查**（管理员 `GET /v1/eval/runs/{id}` 返回 `status=FAILED` 与 `failure_reason`，`/evals` 页面告警区展示「评测失败」与原因；未登录 401、普通用户 403）均 PASS，详见 `report/r4-special-handoff-eval-recheck-2026-12-24.md` 与 `report/evidence/e2e/2026-12-24-r4-extra/`。失败回查为本地测试库构造 FAILED 记录验证展示链路（测后已清理），未人为触发真实 worker 失败。
 - `057392b` 曾直接改动 E 维护的 `evaluation/` 下公式样本/标注/cases；本地合并已保留 E 分支可复现样本（sha256 `b7b4a178…`）并通过真实 API 验证 `DOC-FORMULA-001` PASS（`ASSET_FORMULA=1/1`）。后续样本/标注调整请先与 E 确认。
 - JUnit 最新记录：R4 在本地合并 `d4bb869`（业务代码同 `0714f3e`）上复跑 **45/45 PASS**（日志见 `report/evidence/e2e/2026-12-24-r4/server-mvn-test.txt`）；历史 45/45 与 44/44 见 `report/junit-acceptance-run-2026-12-24.md`、`report/junit-acceptance-run-2026-12-23.md`。J-10 真实评测 worker 与真实 D 侧 Agent 端到端由本目录真实链路另行覆盖。
 - **已关闭发现（`D-J08-01`）**：B 的 V6 给结果响应/导出 IR 加了 `page_count`，原 `contracts/ir.schema.json` 的 `IR` 定义不允许该字段；`GET /v1/runs/{r}/revisions/1/export?part=ir` 原始导出直接交给 `validate_ir.py` 曾报 `Additional properties are not allowed ('page_count' was unexpected)`。A 确认后由 E 在 PR #13 为 `contracts/ir.schema.json`、`contracts/openapi.json`、`contracts/examples.json`、`contracts/index.html` 的 `IR` / `Candidate` 契约补充可选 `page_count`（正整数或 `null`），PR #13 已并入 `main`（`72e7d96`）。J-08 步骤 3 已改为直接校验原始导出 IR（不再移除 `page_count`），2026-12-23 23:27 复跑 44/44 通过。

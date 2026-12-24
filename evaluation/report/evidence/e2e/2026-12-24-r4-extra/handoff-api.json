@@ -1,0 +1,183 @@
+{
+  "probe_at": "2026-12-24",
+  "candidate": "origin/main 0714f3e",
+  "base": "http://127.0.0.1:8080",
+  "handoff": {
+    "manifest": {
+      "status": 200,
+      "body": {
+        "name": "parser.document",
+        "api": "/v1/parse",
+        "schema_ver": "1.0",
+        "health": "/v1/health",
+        "handoffs": [
+          "/v1/handoff/table",
+          "/v1/handoff/chart"
+        ]
+      }
+    },
+    "table_ok": {
+      "status": 200,
+      "body": {
+        "request_no": "eval-1a5b517cc0ac49ba917ab307",
+        "rev_no": 1,
+        "block_no": 3,
+        "asset_type": "TABLE",
+        "path": "assets/3.csv",
+        "mime_type": "text/csv",
+        "caption": "第 1 页表格",
+        "confidence": 0.9,
+        "schema_ver": "1.0",
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.069499,
+              0.173817,
+              0.92969,
+              0.902833
+            ]
+          },
+          {
+            "part_no": 2,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.069427,
+              0.099229,
+              0.929645,
+              0.236437
+            ]
+          }
+        ],
+        "download": "/v1/runs/eval-1a5b517cc0ac49ba917ab307/revisions/1/assets/3"
+      },
+      "top_keys": [
+        "request_no",
+        "rev_no",
+        "block_no",
+        "asset_type",
+        "path",
+        "mime_type",
+        "caption",
+        "confidence",
+        "schema_ver",
+        "anchors",
+        "download"
+      ],
+      "download_check": {
+        "url": "/v1/runs/eval-1a5b517cc0ac49ba917ab307/revisions/1/assets/3",
+        "status": 200,
+        "content_type": "text/csv",
+        "bytes": 1111,
+        "sha256": "356b79fcf89bfb0c04297705fec4bbeb3d08d57f6470ec4246941dc9242737b3",
+        "head": "序号,设备名称,数量,巡检结果\n"
+      }
+    },
+    "chart_ok": {
+      "status": 200,
+      "body": {
+        "request_no": "eval-a25c3c63d0744957b09c56ea",
+        "rev_no": 1,
+        "block_no": 6,
+        "asset_type": "IMAGE",
+        "path": "assets/6.png",
+        "mime_type": "image/png",
+        "caption": "第 1 页图片",
+        "confidence": 0.9,
+        "schema_ver": "1.0",
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.551803,
+              0.170472,
+              0.915805,
+              0.276532
+            ]
+          }
+        ],
+        "download": "/v1/runs/eval-a25c3c63d0744957b09c56ea/revisions/1/assets/6"
+      },
+      "top_keys": [
+        "request_no",
+        "rev_no",
+        "block_no",
+        "asset_type",
+        "path",
+        "mime_type",
+        "caption",
+        "confidence",
+        "schema_ver",
+        "anchors",
+        "download"
+      ],
+      "download_check": {
+        "url": "/v1/runs/eval-a25c3c63d0744957b09c56ea/revisions/1/assets/6",
+        "status": 200,
+        "content_type": "image/png",
+        "bytes": 3219,
+        "sha256": "dcd8548b50f8b50d00a33eee4b9e4ffafefa96a2ce9c7e5afb70137c173ae666",
+        "head": null
+      }
+    },
+    "table_wrong_type": {
+      "status": 422,
+      "body": {
+        "request_no": null,
+        "code": "HANDOFF_TYPE_MISMATCH",
+        "message": "表格交接仅允许 TABLE 资产",
+        "retryable": false
+      }
+    },
+    "chart_wrong_type": {
+      "status": 422,
+      "body": {
+        "request_no": null,
+        "code": "HANDOFF_TYPE_MISMATCH",
+        "message": "图表交接仅允许 IMAGE 资产",
+        "retryable": false
+      }
+    },
+    "unknown_request": {
+      "status": 404,
+      "body": {
+        "request_no": null,
+        "code": "RUN_NOT_FOUND",
+        "message": "解析运行不存在",
+        "retryable": false
+      }
+    },
+    "unauthenticated": {
+      "status": 401,
+      "body": {
+        "request_no": null,
+        "code": "UNAUTHORIZED",
+        "message": "请先登录",
+        "retryable": false
+      }
+    },
+    "admin_on_owner_table": {
+      "status": 404,
+      "body": {
+        "request_no": null,
+        "code": "RUN_NOT_FOUND",
+        "message": "解析运行不存在",
+        "retryable": false
+      }
+    },
+    "admin_on_owner_chart": {
+      "status": 404,
+      "body": {
+        "request_no": null,
+        "code": "RUN_NOT_FOUND",
+        "message": "解析运行不存在",
+        "retryable": false
+      }
+    }
+  }
+}

@@ -108,6 +108,8 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 | 契约与脚本自测 | `contracts/check.py` 通过；`evaluate.py --self-test` 通过 | 合并后复跑 | 本次终端输出 |
 | UI-V04 复测 | **PASS** | 管理员打开他人结果仅走 `GET /v1/runs/{req}` + `/location?rev_no=1`，进入“仅定位”视图；无 revisions/preview/export/assets 请求；所有者切换/导出、竞态、普通非所有者拒绝通过 | `evaluation/report/ui-v04-retest-r4-2026-12-24.md`、`evaluation/report/evidence/ui/ui-r4/` |
 | UI-H3 其余项（V01/V02/V03/V05/V06/V07/V08）最终前端全量补跑 | **全部 PASS** | 在 `0714f3e` 最终前端上补跑全部 7 项：Token/公共组件、AppShell 三视口、工作台定位与独立滚动、公共状态与键盘、管理页视觉一致性与动效、真实注册→上传→解析→打开结果与拒收/失败路径、build/tsc/静态边界均通过。V03 注记：新版翻页后保留选中上下文并显示“回到第 1 页”，画布无残留高亮；旧脚本 `pageSwitchNoStale` 因选中数不为 0 记 false，已按截图人工复核并建议 A 知悉该交互变更 | `evaluation/report/ui-r4-full-recheck-2026-12-24.md`、`evaluation/report/evidence/ui/ui-r4full/` |
+| 两类专项模拟接收（handoff table / chart） | **PASS** | 所有者调用 `POST /v1/handoff/table`（PDF-DIG-003 block 3，TABLE）返回 200 及 `assets/3.csv` 受控下载（1111 B，text/csv）；调用 `POST /v1/handoff/chart`（PDF-DIG-002 block 6，IMAGE）返回 200 及 `assets/6.png` 受控下载（3219 B，image/png）；类型不匹配 422 `HANDOFF_TYPE_MISMATCH`、不存在 404、未登录 401、管理员访问他人结果 404 | `evaluation/report/r4-special-handoff-eval-recheck-2026-12-24.md`、`evaluation/report/evidence/e2e/2026-12-24-r4-extra/handoff-api.json` |
+| 评测失败回查 | **PASS** | 本地测试库构造 FAILED 评测记录（非真实 worker 异常注入）：管理员 `GET /v1/eval/runs/{id}` 返回 200、`status=FAILED` 与完整 `failure_reason`，运行列表 status=FAILED；未登录 401、普通用户 403；`/evals` 页面告警区显示“评测失败”与失败原因；测试后已清理记录 | `evaluation/report/r4-special-handoff-eval-recheck-2026-12-24.md`、`evaluation/report/evidence/e2e/2026-12-24-r4-extra/` |
 
 ## 7. 复测记录
 
@@ -123,7 +125,8 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 - **最终回归结论：通过。** 20 个样本中 17 个有效样本全部 PASS、3 个预期错误/边界样本按规则记为 ERROR 并排除，无 FAIL；全局 12 项指标全部达到阈值；R3 的 7 个 FAIL 已全部修复。
 - Agent 全量 pytest **152 passed / 0 failed**；Java **45/45**；Web 单测与构建通过；UI-V04 最终复测 PASS（UI-H3-D01 已修复）；在最终前端补跑的其余 UI 项 **UI-V01/V02/V03/V05/V06/V07/V08 全部 PASS**，即 **UI-V01~UI-V08 全项 PASS**。
 - 范围说明：UI-V03 的新版工作台在翻页后保留选中上下文并显示“回到第 1 页”，画布无残留旧高亮；这与 UI-H3 旧记录“换页清空选中”的字面口径不同，属交互变更，建议 A 签收时知悉/确认。其余 UI 项按原验收矩阵实测通过，详见 `ui-r4-full-recheck-2026-12-24.md`。
-- 交付状态：E 的评测脚本、20 份结果、R4 报告、证据、UI-V04 复测与 UI 全项补跑记录已更新；待提交并推送至 E 分支后由 A 签收。
+- 补充验收：`docs/archive/README-original.md` 第 8 节 E「桌面端与 API」中的**两类专项模拟接收**（`/v1/handoff/table`、`/v1/handoff/chart`，含受控下载与负例）与**评测失败回查**（管理员失败详情 API、运行列表、权限边界及 `/evals` 页面失败提示展示）均 **PASS**；失败回查采用本地测试库构造 FAILED 记录验证展示链路，真实 worker 异常写入路径未强行触发，详见 `r4-special-handoff-eval-recheck-2026-12-24.md`。
+- 交付状态：E 的评测脚本、20 份结果、R4 报告、证据、UI-V04 复测、UI 全项补跑及专项交接/失败回查记录已更新；待提交并推送至 E 分支后由 A 签收。
 
 | 角色 | 姓名 | 结论 | 日期 |
 |---|---|---|---|

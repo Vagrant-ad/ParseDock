@@ -1008,6 +1008,31 @@ def test_parse_markdown_gfm_table_formula_and_prose_placeholder(tmp_path):
     assert "成员A,架构与编排" in (out_dir / "assets/2.csv").read_text("utf-8")
 
 
+def test_parse_markdown_cleans_html_blocks_badges_and_reference_links(tmp_path):
+    md_file = tmp_path / "readme.md"
+    md_file.write_text(
+        '<p align="center">\n'
+        '  <a href="https://example.com"><img alt="Docling" src="https://example.com/logo.png"/></a>\n'
+        "</p>\n\n"
+        "# Docling\n\n"
+        "[![arXiv](https://img.shields.io/badge/arXiv-1.svg)](https://arxiv.org/abs/1)\n"
+        "[![Docs](https://img.shields.io/badge/docs-live.svg)](https://example.com/docs)\n\n"
+        "- Parsing of [multiple document formats][supported_formats] with ease\n\n"
+        "[supported_formats]: https://example.com/formats\n",
+        encoding="utf-8",
+    )
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(md_file, Batch(route="NATIVE", pages=()))
+    items = result.parts[0]["items"]
+    assert [it["kind"] for it in items] == ["paragraph", "heading", "paragraph", "list"]
+    assert items[0]["text"] == "Docling"
+    assert items[0]["anchors"][0]["node_path"] == "line:1-3"
+    assert items[2]["text"] == "arXiv · Docs"
+    assert "img.shields.io" not in items[2]["text"]
+    assert items[3]["text"] == "Parsing of multiple document formats with ease"
+    assert all("[supported_formats]:" not in it["text"] for it in items)
+
+
 def test_detect_page_rotation_recovers_all_four_orientations():
     from PIL import Image, ImageDraw, ImageFont
 

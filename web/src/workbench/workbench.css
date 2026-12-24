@@ -349,11 +349,47 @@
 
 .wb-paper-grid {
   width: max-content;
-  min-width: min(100%, 640px);
+  min-width: min(100%, 660px);
   max-width: 100%;
-  border-radius: 4px;
+  border-radius: 6px;
   overflow: hidden;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+}
+
+.wb-grid-formulabar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  background: #f8fafc;
+  font-size: 12px;
+}
+
+.wb-grid-cellref {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 1px 7px;
+  border-radius: 4px;
   border: 1px solid var(--border);
+  background: #ffffff;
+  font-family: Consolas, ui-monospace, SFMono-Regular, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.wb-grid-cellval {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--foreground);
 }
 
 .wb-grid-table {
@@ -361,25 +397,32 @@
   width: max-content;
   min-width: 100%;
   font-variant-numeric: tabular-nums;
+  background: #ffffff;
 }
 
 .wb-grid-corner,
 .wb-grid-colhead,
 .wb-grid-rowhead {
-  background: var(--table-header);
-  color: var(--muted-foreground);
+  background: #f3f6fa;
+  color: #55657b;
   font-weight: 600;
-  font-size: 0.85em;
-  border: 1px solid var(--border);
+  font-size: 0.84em;
+  border: 1px solid #d8e0eb;
   user-select: none;
 }
 
+.wb-grid-colhead.is-active,
+.wb-grid-rowhead.is-active {
+  background: #e3edff;
+  color: var(--primary);
+}
+
 .wb-grid-corner {
-  width: 40px;
+  width: 42px;
 }
 
 .wb-grid-colhead {
-  padding: 4px 10px;
+  padding: 5px 10px;
   text-align: center;
   min-width: 72px;
 }
@@ -387,24 +430,71 @@
 .wb-grid-rowhead {
   padding: 4px 8px;
   text-align: right;
-  width: 40px;
+  width: 42px;
 }
 
 .wb-grid-cell {
-  border: 1px solid var(--border);
+  border: 1px solid #dde4ee;
   padding: 5px 10px;
-  min-width: 72px;
-  max-width: 280px;
-  line-height: 1.5;
+  min-width: 64px;
+  max-width: 360px;
+  line-height: 1.48;
   white-space: pre-wrap;
   word-break: break-word;
-  vertical-align: top;
-  background: var(--surface);
+  vertical-align: middle;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: cell;
 }
 
-.wb-grid-cell[data-selected="true"] {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
+/* 原生样式工作表使用极淡网格线，突出 Excel 真实的实线/粗线/双底线边框 */
+.wb-grid-table-styled .wb-grid-cell {
+  border-color: #edf1f7;
+}
+
+.wb-grid-table-nogrid .wb-grid-cell {
+  border-color: transparent;
+}
+
+.wb-grid-sheetbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 4px 8px 0;
+  border-top: 1px solid var(--border);
+  background: #f3f6fa;
+}
+
+.wb-grid-sheettab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 5px 5px 0 0;
+  background: transparent;
+  color: #55657b;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.wb-grid-sheettab:hover {
+  color: var(--foreground);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.wb-grid-sheettab.is-active {
+  border-color: var(--border);
+  background: #ffffff;
+  color: #107250;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 0 #107250;
 }
 
 .wb-paper-slide {

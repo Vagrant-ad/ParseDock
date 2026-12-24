@@ -9,6 +9,7 @@ import {
   parseGridPreviewDocument,
   parseLineRange,
   parseMarkdownBlocks,
+  parseMarkdownDocument,
   parseOriginalDocument,
 } from "./originalDoc";
 
@@ -87,7 +88,7 @@ describe("originalDoc real dataset parsing", () => {
     expect(formulas.some((expr) => expr.includes("/") || expr.includes("^") || expr.includes("√"))).toBe(true);
   });
 
-  it("parses XLS-XLSX-001.xlsx with sheets and cell values", async () => {
+  it("parses XLS-XLSX-001.xlsx with sheets, cell values, and native style metadata", async () => {
     const bytes = new Uint8Array(readFileSync(datasetPath("XLS-XLSX-001.xlsx")));
     const parsed = await parseOriginalDocument(bytes, "xlsx");
     expect(parsed.kind).toBe("grid");
@@ -96,6 +97,8 @@ describe("originalDoc real dataset parsing", () => {
     expect(parsed.sheets.length).toBeGreaterThan(0);
     expect(parsed.sheets[0].name).toBeTruthy();
     expect(parsed.sheets[0].rows.length).toBeGreaterThan(1);
+    expect(parsed.sheets[0].hasNativeStyles).toBe(true);
+    expect(parsed.sheets[0].styles?.length).toBe(parsed.sheets[0].rows.length);
   });
 
   it("parses PPT-PPTX-001.pptx with slides and positioned shapes", async () => {
@@ -151,6 +154,24 @@ describe("originalDoc real dataset parsing", () => {
     expect([table.startLine, table.endLine]).toEqual([3, 6]);
     const formula = blocks[2];
     expect(formula.kind === "formula" && formula.expr).toBe("E = mc^2");
+  });
+
+  it("parses Markdown HTML blocks and reference-style link definitions cleanly", () => {
+    const lines = [
+      '<p align="center">',
+      '  <a href="https://example.com"><img alt="Docling" src="https://example.com/a.png"/></a>',
+      "</p>",
+      "",
+      "# Docling",
+      "",
+      "- Supports [multiple formats][formats_ref] cleanly",
+      "",
+      "[formats_ref]: https://example.com/formats",
+    ];
+    const { blocks, references } = parseMarkdownDocument(lines);
+    expect(blocks.map((b) => b.kind)).toEqual(["html", "heading", "list"]);
+    expect(blocks[0].kind === "html" && blocks[0].startLine === 1 && blocks[0].endLine === 3).toBe(true);
+    expect(references.get("formats_ref")?.url).toBe("https://example.com/formats");
   });
 
   it("parses legacy Excel CSV preview with merged cells and cleans _x000D_", () => {

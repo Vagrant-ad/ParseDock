@@ -1200,7 +1200,98 @@ _MD_TABLE_SEP_RE = re.compile(
 )
 _MD_SINGLE_COL_SEP_RE = re.compile(r"^\s*\|\s*:?-{3,}:?\s*\|\s*$")
 _MD_HR_RE = re.compile(r"^\s*(?:[-*_]\s*){3,}$")
+_MD_REF_DEF_RE = re.compile(
+    r'^\s*\[([^\]]+)\]:\s*<?([^>\s]+)>?(?:\s+(?:"[^"]*"|\'[^\']*\'|\([^)]*\)))?\s*$'
+)
+_MD_HTML_BLOCK_START_RE = re.compile(
+    r"^<(?:p|div|center|details|summary|table|figure|figcaption|blockquote|section|article|header|footer|h[1-6]|ul|ol|hr|img|a)\b[^>]*>",
+    re.IGNORECASE,
+)
+_MD_HTML_COMMENT_RE = re.compile(r"^<!--[\s\S]*?-->$")
+_MD_BADGE_LINK_RE = re.compile(
+    r'\[!\[([^\]]*)\]\([^)\s]+(?:\s+"[^"]*")?\)\]\([^)\s]+(?:\s+"[^"]*")?\)'
+)
+_MD_BADGE_ONLY_LINE_RE = re.compile(
+    r'^(?:\s*\[!\[[^\]]*\]\([^)\s]+(?:\s+"[^"]*")?\)\]\([^)\s]+(?:\s+"[^"]*")?\)\s*)+$'
+)
+_MD_INLINE_TOKEN_RE = re.compile(
+    r'(`[^`]+`|\[!\[([^\]]*)\]\([^)\s]+(?:\s+"[^"]*")?\)\]\([^)\s]+(?:\s+"[^"]*")?\)|!\[([^\]]*)\]\([^)\s]+(?:\s+"[^"]*")?\)|!\[([^\]]*)\]\[([^\]]*)\]|\[([^\]]+)\]\([^)\s]+(?:\s+"[^"]*")?\)|\[([^\]]+)\]\[([^\]]*)\]|<br\s*/?>)',
+    re.IGNORECASE,
+)
 _ASSET_PLACEHOLDER_RE = re.compile(r"^\[\[asset:\d+\]\]$")
+
+
+def _collect_md_references(lines: list[str]) -> tuple[dict[str, str], set[int]]:
+    refs: dict[str, str] = {}
+    ref_lines: set[int] = set()
+    fence: str | None = None
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if fence is not None:
+            if stripped.startswith(fence) and stripped.strip(fence[0]).strip() == "":
+                fence = None
+            continue
+        fence_match = re.match(r"^(`{3,}|~{3,})", stripped)
+        if fence_match:
+            fence = fence_match.group(1)
+            continue
+        match = _MD_REF_DEF_RE.match(line)
+        if match:
+            key = re.sub(r"\s+", " ", match.group(1).strip()).lower()
+            if key and key not in refs:
+                refs[key] = match.group(2).strip()
+            ref_lines.add(idx)
+    return refs, ref_lines
+
+
+def _clean_md_inline(text: str, ref_defs: dict[str, str]) -> str:
+    """清洗 Markdown 行内嵌套徽章、引用链接与内联链接，保留反引号代码段"""
+    if not text:
+        return text
+
+    def replace_token(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if token.startswith("`"):
+            return token
+        if match.group(2) is not None:
+            return match.group(2).strip()
+        if match.group(3) is not None:
+            return match.group(3).strip()
+        if match.group(4) is not None:
+            return (match.group(4) or match.group(5) or "").strip()
+        if match.group(6) is not None:
+            return match.group(6).strip()
+        if match.group(7) is not None:
+            ref_key = re.sub(r"\s+", " ", (match.group(8) or match.group(7)).strip()).lower()
+            if ref_key in ref_defs or match.group(8) == "":
+                return match.group(7).strip()
+            return token
+        if token.lower().startswith("<br"):
+            return " "
+        return token
+
+    return _MD_INLINE_TOKEN_RE.sub(replace_token, text)
+
+
+def _extract_md_html_text(raw_html: str) -> str:
+    """从 Markdown 内嵌 HTML 块中提取干净可读的语义文本或图片说明，剔除纯排版标签"""
+    from urllib.parse import unquote
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(raw_html, "html.parser")
+    for tag in soup(["script", "style", "noscript"]):
+        tag.decompose()
+    visible = " ".join(soup.get_text(" ", strip=True).split())
+    if visible:
+        return visible
+    alts: list[str] = []
+    for img in soup.find_all("img"):
+        alt = unquote((img.get("alt") or "").strip())
+        if alt and alt not in alts:
+            alts.append(alt)
+    if alts:
+        return " · ".join(alts)
+    return ""
 
 
 def _is_md_table_sep(line: str) -> bool:
@@ -1235,6 +1326,7 @@ def _split_md_table_row(line: str) -> list[str]:
 
 def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
     lines = text.splitlines()
+    ref_defs, ref_lines = _collect_md_references(lines) if markdown else ({}, set())
     items: list[dict] = []
     paragraph: list[str] = []
     paragraph_start: int | None = None
@@ -1277,21 +1369,48 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
     def flush_paragraph(end: int) -> None:
         nonlocal paragraph, paragraph_start
         if paragraph:
-            add("paragraph", "\n".join(paragraph), None, paragraph_start, end)
+            if markdown and all(_MD_BADGE_ONLY_LINE_RE.match(p) for p in paragraph):
+                labels = [
+                    m.group(1).strip()
+                    for p in paragraph
+                    for m in _MD_BADGE_LINK_RE.finditer(p)
+                    if m.group(1).strip()
+                ]
+                cleaned = " · ".join(labels) if labels else ""
+            else:
+                cleaned = (
+                    "\n".join(_clean_md_inline(p, ref_defs) for p in paragraph)
+                    if markdown
+                    else "\n".join(paragraph)
+                ).strip()
+            if cleaned:
+                add("paragraph", cleaned, None, paragraph_start, end)
             paragraph = []
             paragraph_start = None
 
     def flush_list(end: int) -> None:
         nonlocal list_items, list_start
         if list_items:
-            add("list", "\n".join(list_items), None, list_start, end)
+            cleaned = (
+                "\n".join(_clean_md_inline(item, ref_defs) for item in list_items)
+                if markdown
+                else "\n".join(list_items)
+            ).strip()
+            if cleaned:
+                add("list", cleaned, None, list_start, end)
             list_items = []
             list_start = None
 
     def flush_quote(end: int) -> None:
         nonlocal quote_lines, quote_start
         if quote_lines:
-            add("paragraph", "\n".join(quote_lines), None, quote_start, end)
+            cleaned = (
+                "\n".join(_clean_md_inline(q, ref_defs) for q in quote_lines)
+                if markdown
+                else "\n".join(quote_lines)
+            ).strip()
+            if cleaned:
+                add("paragraph", cleaned, None, quote_start, end)
             quote_lines = []
             quote_start = None
 
@@ -1341,6 +1460,13 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
             continue
 
         if markdown:
+            if idx in ref_lines or _MD_HTML_COMMENT_RE.match(stripped):
+                flush_paragraph(line_no - 1)
+                flush_list(line_no - 1)
+                flush_quote(line_no - 1)
+                idx += 1
+                continue
+
             fence_match = re.match(r"^(`{3,}|~{3,})", stripped)
             if fence_match:
                 flush_paragraph(line_no - 1)
@@ -1349,6 +1475,42 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
                 code_fence = fence_match.group(1)
                 code_start = line_no + 1
                 idx += 1
+                continue
+
+            if _MD_HTML_BLOCK_START_RE.match(stripped):
+                flush_paragraph(line_no - 1)
+                flush_list(line_no - 1)
+                flush_quote(line_no - 1)
+                html_start = line_no
+                html_lines = [line]
+                tag_match = re.match(r"^<([a-zA-Z][a-zA-Z0-9]*)\b", stripped)
+                root_tag = tag_match.group(1).lower() if tag_match else ""
+                self_closing = (
+                    root_tag in {"hr", "img"}
+                    or stripped.endswith("/>")
+                    or (
+                        bool(root_tag)
+                        and bool(re.search(rf"</{root_tag}\s*>\s*$", stripped, re.IGNORECASE))
+                    )
+                )
+                idx += 1
+                if not self_closing:
+                    close_re = (
+                        re.compile(rf"</{root_tag}\s*>", re.IGNORECASE)
+                        if root_tag
+                        else None
+                    )
+                    while idx < total:
+                        cur_line = lines[idx]
+                        if not cur_line.strip():
+                            break
+                        html_lines.append(cur_line)
+                        idx += 1
+                        if close_re and close_re.search(cur_line):
+                            break
+                extracted = _extract_md_html_text("\n".join(html_lines))
+                if extracted:
+                    add("paragraph", extracted, None, html_start, idx)
                 continue
 
             if stripped.startswith("$$"):
@@ -1406,7 +1568,9 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
                     buffer = io.StringIO(newline="")
                     writer = csv.writer(buffer, lineterminator="\n")
                     for row in rows:
-                        padded = row + [""] * (col_count - len(row))
+                        padded = [
+                            _clean_md_inline(cell, ref_defs) for cell in row
+                        ] + [""] * (col_count - len(row))
                         writer.writerow(padded[:col_count])
                     add(
                         "table",
@@ -1432,7 +1596,7 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
                 flush_quote(line_no - 1)
                 add(
                     "heading",
-                    heading.group(2).strip().replace("`", ""),
+                    _clean_md_inline(heading.group(2).strip(), ref_defs).replace("`", ""),
                     len(heading.group(1)),
                     line_no,
                     line_no,
@@ -1461,8 +1625,8 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
             if re.match(r"^\s*(?:[-*+]|\d+\.)\s+", line):
                 flush_paragraph(line_no - 1)
                 flush_quote(line_no - 1)
-                item_text = re.sub(
-                    r"^\s*(?:[-*+]|\d+\.)\s+", "", stripped
+                item_text = _clean_md_inline(
+                    re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", stripped), ref_defs
                 ).replace("`", "")
                 add("list", item_text, None, line_no, line_no)
                 idx += 1

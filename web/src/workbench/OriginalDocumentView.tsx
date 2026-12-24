@@ -15,11 +15,14 @@ import {
   columnLabel,
   parseCellRange,
   parseLineRange,
-  parseMarkdownBlocks,
+  parseMarkdownDocument,
   type CellBounds,
   type DocxParagraph,
   type DocxRun,
   type DocxTable,
+  type GridBorderEdge,
+  type GridCellStyle,
+  type MarkdownReference,
   type OriginalDocx,
   type OriginalGrid,
   type OriginalHtml,
@@ -351,8 +354,264 @@ function DocxView({
   );
 }
 
-function renderInlineMarkdown(text: string): ReactNode[] {
-  const tokenRe = /(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\*[^*]+\*|\[([^\]]+)\]\(([^)]+)\))/g;
+function isSafeExternalUrl(url: string | undefined): url is string {
+  if (!url) return false;
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) || /^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(trimmed);
+}
+
+function SafeExternalImage({
+  src,
+  alt,
+  href,
+  badge = false,
+  width,
+  height,
+}: {
+  src: string;
+  alt: string;
+  href?: string;
+  badge?: boolean;
+  width?: string;
+  height?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const label = alt.trim() || "外链图片";
+
+  if (!isSafeExternalUrl(src) || failed) {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1 rounded-[5px] border border-border bg-table-header px-2 py-0.5 text-[0.82em] font-medium text-foreground/85",
+          href && "border-primary/25 bg-accent/60 text-primary",
+          !badge && "my-1 px-2.5 py-1",
+        )}
+        title={href ? `${label} · ${href}` : `${label} · ${src}`}
+      >
+        <span>{label}</span>
+      </span>
+    );
+  }
+
+  const parsedW = width && /^\d+(?:px|%)?$/.test(width.trim()) ? width.trim() : undefined;
+  const parsedH = height && /^\d+(?:px)?$/.test(height.trim()) ? height.trim() : undefined;
+  const imgStyle: React.CSSProperties = badge
+    ? { height: "20px", width: "auto" }
+    : {
+        maxWidth: "100%",
+        width: parsedW ? (/^\d+$/.test(parsedW) ? `${parsedW}px` : parsedW) : undefined,
+        height: parsedH ? (/^\d+$/.test(parsedH) ? `${parsedH}px` : parsedH) : "auto",
+      };
+
+  const imgEl = (
+    <img
+      src={src}
+      alt={label}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={cn(
+        badge ? "inline-block align-middle rounded-[3px]" : "inline-block max-w-full rounded-[4px] align-middle",
+      )}
+      style={imgStyle}
+      draggable={false}
+    />
+  );
+
+  if (href && isSafeExternalUrl(href)) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={`${label} · ${href}`}
+        onClick={(e) => e.stopPropagation()}
+        className="inline-flex items-center align-middle transition-opacity hover:opacity-85"
+      >
+        {imgEl}
+      </a>
+    );
+  }
+  return imgEl;
+}
+
+function lookupMarkdownRef(
+  refKey: string,
+  references: Map<string, MarkdownReference>,
+): MarkdownReference | undefined {
+  const normalized = refKey.trim().replace(/\s+/g, " ").toLowerCase();
+  return references.get(normalized);
+}
+
+function renderSafeMarkdownHtml(html: string, keyPrefix: string): ReactNode {
+  if (typeof DOMParser === "undefined") {
+    return <p>{html}</p>;
+  }
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const ALLOWED = new Set([
+    "p",
+    "div",
+    "center",
+    "span",
+    "a",
+    "img",
+    "br",
+    "hr",
+    "strong",
+    "b",
+    "em",
+    "i",
+    "code",
+    "pre",
+    "del",
+    "s",
+    "sub",
+    "sup",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "ul",
+    "ol",
+    "li",
+    "blockquote",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "details",
+    "summary",
+    "figure",
+    "figcaption",
+  ]);
+
+  const walk = (node: ChildNode, key: string): ReactNode => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent ?? "";
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return null;
+    const el = node as HTMLElement;
+    const tag = el.tagName.toLowerCase();
+    if (tag === "script" || tag === "style" || tag === "iframe" || tag === "object") return null;
+
+    if (tag === "br") return <br key={key} />;
+    if (tag === "hr") return <hr key={key} className="my-3 border-border" />;
+    if (tag === "img") {
+      const src = el.getAttribute("src") ?? "";
+      const alt = el.getAttribute("alt") ?? "";
+      const width = el.getAttribute("width") ?? undefined;
+      const height = el.getAttribute("height") ?? undefined;
+      return <SafeExternalImage key={key} src={src} alt={alt} width={width} height={height} />;
+    }
+
+    const children = Array.from(el.childNodes).map((child, i) => walk(child, `${key}-${i}`));
+    if (!ALLOWED.has(tag)) {
+      return <Fragment key={key}>{children}</Fragment>;
+    }
+
+    if (tag === "a") {
+      const href = el.getAttribute("href") ?? undefined;
+      // 仅包裹单个图片时交给 SafeExternalImage 渲染，避免嵌套 <a>
+      const elementChildren = Array.from(el.children);
+      if (elementChildren.length === 1 && elementChildren[0].tagName.toLowerCase() === "img") {
+        const img = elementChildren[0];
+        return (
+          <SafeExternalImage
+            key={key}
+            src={img.getAttribute("src") ?? ""}
+            alt={img.getAttribute("alt") ?? ""}
+            href={href}
+            width={img.getAttribute("width") ?? undefined}
+            height={img.getAttribute("height") ?? undefined}
+          />
+        );
+      }
+      if (isSafeExternalUrl(href)) {
+        return (
+          <a
+            key={key}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="text-primary underline decoration-primary/40 hover:decoration-primary"
+            title={href}
+          >
+            {children}
+          </a>
+        );
+      }
+      return (
+        <span key={key} className="text-primary underline decoration-primary/40">
+          {children}
+        </span>
+      );
+    }
+
+    const alignAttr = (el.getAttribute("align") ?? "").toLowerCase();
+    const alignClass =
+      tag === "center" || alignAttr === "center"
+        ? "text-center"
+        : alignAttr === "right"
+          ? "text-right"
+          : alignAttr === "left"
+            ? "text-left"
+            : undefined;
+
+    if (tag === "center") {
+      return (
+        <div key={key} className="my-2 text-center">
+          {children}
+        </div>
+      );
+    }
+    if (tag === "details") {
+      return (
+        <details key={key} className="my-2 rounded-[6px] border border-border bg-table-header/40 px-3 py-2">
+          {children}
+        </details>
+      );
+    }
+    if (tag === "summary") {
+      return (
+        <summary key={key} className="cursor-pointer font-medium text-foreground">
+          {children}
+        </summary>
+      );
+    }
+
+    const props: Record<string, unknown> = { key, className: alignClass };
+    if (tag === "td" || tag === "th") {
+      const colSpan = Number.parseInt(el.getAttribute("colspan") ?? "", 10);
+      const rowSpan = Number.parseInt(el.getAttribute("rowspan") ?? "", 10);
+      if (Number.isFinite(colSpan) && colSpan > 1) props.colSpan = colSpan;
+      if (Number.isFinite(rowSpan) && rowSpan > 1) props.rowSpan = rowSpan;
+    }
+
+    const Tag = tag as keyof React.JSX.IntrinsicElements;
+    return <Tag {...props}>{children}</Tag>;
+  };
+
+  return (
+    <>
+      {Array.from(parsed.body.childNodes).map((child, idx) => walk(child, `${keyPrefix}-${idx}`))}
+    </>
+  );
+}
+
+const BADGE_ONLY_LINE_RE = /^(?:\s*\[!\[[^\]]*\]\([^)\s]+(?:\s+"[^"]*")?\)\]\([^)\s]+(?:\s+"[^"]*")?\)\s*)+$/;
+
+function renderInlineMarkdown(
+  text: string,
+  references: Map<string, MarkdownReference> = new Map(),
+): ReactNode[] {
+  // 严格按优先级匹配：行内代码 -> 嵌套图片徽章链接 -> 独立图片 -> 常规/引用链接 -> 自动链接 -> 粗斜删除线 -> 行内 <br>
+  const tokenRe =
+    /(`[^`]+`|\[!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|!\[([^\]]*)\]\[([^\]]*)\]|\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|\[([^\]]+)\]\[([^\]]*)\]|<(https?:\/\/[^>\s]+)>|<br\s*\/?>|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\*[^*]+\*)/gi;
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -370,6 +629,94 @@ function renderInlineMarkdown(text: string): ReactNode[] {
           {token.slice(1, -1)}
         </code>,
       );
+    } else if (match[3] !== undefined && match[4] !== undefined) {
+      // [![alt](img)](href)
+      nodes.push(
+        <SafeExternalImage
+          key={key}
+          src={match[3]}
+          alt={match[2] || "徽章"}
+          href={match[4]}
+          badge
+        />,
+      );
+    } else if (match[6] !== undefined) {
+      // ![alt](img)
+      nodes.push(<SafeExternalImage key={key} src={match[6]} alt={match[5] || "图片"} />);
+    } else if (match[8] !== undefined) {
+      // ![alt][ref]
+      const ref = lookupMarkdownRef(match[8] || match[7] || "", references);
+      nodes.push(
+        <SafeExternalImage
+          key={key}
+          src={ref?.url ?? ""}
+          alt={match[7] || match[8] || "图片"}
+        />,
+      );
+    } else if (match[9] !== undefined && match[10] !== undefined) {
+      // [label](href)
+      const href = match[10];
+      if (isSafeExternalUrl(href)) {
+        nodes.push(
+          <a
+            key={key}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="text-primary underline decoration-primary/40 hover:decoration-primary"
+            title={href}
+          >
+            {match[9]}
+          </a>,
+        );
+      } else {
+        nodes.push(
+          <span key={key} className="text-primary underline decoration-primary/40" title={href}>
+            {match[9]}
+          </span>,
+        );
+      }
+    } else if (match[11] !== undefined && match[12] !== undefined) {
+      // [label][ref] 或 [label][]
+      const ref = lookupMarkdownRef(match[12] || match[11], references);
+      if (ref && isSafeExternalUrl(ref.url)) {
+        nodes.push(
+          <a
+            key={key}
+            href={ref.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="text-primary underline decoration-primary/40 hover:decoration-primary"
+            title={ref.title ? `${ref.title} · ${ref.url}` : ref.url}
+          >
+            {match[11]}
+          </a>,
+        );
+      } else {
+        nodes.push(
+          <span key={key} className="text-primary underline decoration-primary/40" title={ref?.url}>
+            {match[11]}
+          </span>,
+        );
+      }
+    } else if (match[13] !== undefined) {
+      const href = match[13];
+      nodes.push(
+        <a
+          key={key}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="text-primary underline decoration-primary/40 hover:decoration-primary"
+        >
+          {href}
+        </a>,
+      );
+    } else if (/^<br\s*\/?>$/i.test(token)) {
+      nodes.push(<br key={key} />);
     } else if (token.startsWith("**") || token.startsWith("__")) {
       nodes.push(
         <strong key={key} className="font-semibold">
@@ -387,12 +734,6 @@ function renderInlineMarkdown(text: string): ReactNode[] {
         <em key={key} className="italic">
           {token.slice(1, -1)}
         </em>,
-      );
-    } else if (token.startsWith("[")) {
-      nodes.push(
-        <span key={key} className="text-primary underline decoration-primary/40" title={match[3]}>
-          {match[2]}
-        </span>,
       );
     }
     lastIndex = match.index + token.length;
@@ -424,7 +765,10 @@ function MarkdownRenderedView({
 }) {
   const selectedRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
-  const mdBlocks = useMemo(() => parseMarkdownBlocks(doc.lines), [doc.lines]);
+  const { blocks: mdBlocks, references: mdRefs } = useMemo(
+    () => parseMarkdownDocument(doc.lines),
+    [doc.lines],
+  );
 
   const lineRanges = useMemo(() => {
     const entries: { start: number; end: number; entry: AnchorEntry }[] = [];
@@ -512,21 +856,23 @@ function MarkdownRenderedView({
           >
             {mb.kind === "heading" ? (
               mb.level === 1 ? (
-                <h1>{renderInlineMarkdown(mb.text)}</h1>
+                <h1>{renderInlineMarkdown(mb.text, mdRefs)}</h1>
               ) : mb.level === 2 ? (
-                <h2>{renderInlineMarkdown(mb.text)}</h2>
+                <h2>{renderInlineMarkdown(mb.text, mdRefs)}</h2>
               ) : mb.level === 3 ? (
-                <h3>{renderInlineMarkdown(mb.text)}</h3>
+                <h3>{renderInlineMarkdown(mb.text, mdRefs)}</h3>
               ) : (
-                <h4>{renderInlineMarkdown(mb.text)}</h4>
+                <h4>{renderInlineMarkdown(mb.text, mdRefs)}</h4>
               )
+            ) : mb.kind === "html" ? (
+              <div className="my-1">{renderSafeMarkdownHtml(mb.html, `md-html-${idx}`)}</div>
             ) : mb.kind === "table" ? (
               <div className="overflow-x-auto">
                 <table>
                   <thead>
                     <tr>
                       {mb.headers.map((head, cIdx) => (
-                        <th key={cIdx}>{renderInlineMarkdown(head)}</th>
+                        <th key={cIdx}>{renderInlineMarkdown(head, mdRefs)}</th>
                       ))}
                     </tr>
                   </thead>
@@ -534,7 +880,7 @@ function MarkdownRenderedView({
                     {mb.rows.map((row, rIdx) => (
                       <tr key={rIdx}>
                         {Array.from({ length: Math.max(mb.headers.length, row.length) }, (_, cIdx) => (
-                          <td key={cIdx}>{renderInlineMarkdown(row[cIdx] ?? "")}</td>
+                          <td key={cIdx}>{renderInlineMarkdown(row[cIdx] ?? "", mdRefs)}</td>
                         ))}
                       </tr>
                     ))}
@@ -553,7 +899,7 @@ function MarkdownRenderedView({
               <blockquote className="my-1 border-l-[3px] border-primary/45 bg-table-header/60 px-3 py-1.5 text-muted-foreground">
                 {mb.lines.map((qLine, qIdx) => (
                   <p key={qIdx} className="my-0.5">
-                    {renderInlineMarkdown(qLine)}
+                    {renderInlineMarkdown(qLine, mdRefs)}
                   </p>
                 ))}
               </blockquote>
@@ -561,18 +907,24 @@ function MarkdownRenderedView({
               mb.ordered ? (
                 <ol>
                   {mb.items.map((item, lIdx) => (
-                    <li key={lIdx}>{renderInlineMarkdown(item)}</li>
+                    <li key={lIdx}>{renderInlineMarkdown(item, mdRefs)}</li>
                   ))}
                 </ol>
               ) : (
                 <ul>
                   {mb.items.map((item, lIdx) => (
-                    <li key={lIdx}>{renderInlineMarkdown(item)}</li>
+                    <li key={lIdx}>{renderInlineMarkdown(item, mdRefs)}</li>
                   ))}
                 </ul>
               )
+            ) : mb.lines.every((line) => BADGE_ONLY_LINE_RE.test(line)) ? (
+              <div className="my-2 flex flex-wrap items-center gap-1.5">
+                {mb.lines.map((badgeLine, bIdx) => (
+                  <Fragment key={bIdx}>{renderInlineMarkdown(badgeLine, mdRefs)}</Fragment>
+                ))}
+              </div>
             ) : (
-              <p>{renderInlineMarkdown(mb.lines.join("\n"))}</p>
+              <p>{renderInlineMarkdown(mb.lines.join("\n"), mdRefs)}</p>
             )}
           </div>
         );
@@ -901,6 +1253,31 @@ function HtmlView({
   );
 }
 
+function cssBorderFromEdge(edge: GridBorderEdge | undefined): string | undefined {
+  if (!edge) return undefined;
+  const color = edge.color ?? "#334155";
+  switch (edge.style) {
+    case "double":
+      return `3px double ${color}`;
+    case "thick":
+      return `2px solid ${color}`;
+    case "medium":
+      return `1.5px solid ${color}`;
+    case "dashed":
+      return `1px dashed ${color}`;
+    case "dotted":
+      return `1px dotted ${color}`;
+    default:
+      return `1px solid ${color}`;
+  }
+}
+
+function isLikelyNumericText(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?$/.test(trimmed);
+}
+
 function GridView({
   doc,
   result,
@@ -926,8 +1303,10 @@ function GridView({
   }, [doc.sheets, anchorSheetName]);
 
   const [activeSheetIdx, setActiveSheetIdx] = useState(anchorSheetIndex);
+  const [focusedCell, setFocusedCell] = useState<{ r: number; c: number } | null>(null);
   useEffect(() => {
     setActiveSheetIdx(anchorSheetIndex);
+    setFocusedCell(null);
   }, [anchorSheetIndex, anchor?.kind === "GRID" ? anchor.cell_range : ""]);
 
   const selectedCellRef = useRef<HTMLTableCellElement>(null);
@@ -986,100 +1365,215 @@ function GridView({
     }
   }
 
-  const fontSize = Math.max(10, (13 * zoomPercent) / 100);
+  const scale = zoomPercent / 100;
+  const baseFontSize = Math.max(10, 13 * scale);
+  const hasNativeStyles = Boolean(sheet.hasNativeStyles);
+  const showGridLines = sheet.showGridLines !== false;
+
+  const focusedRefLabel = focusedCell ? `${columnLabel(focusedCell.c)}${focusedCell.r + 1}` : activeBounds ? anchor?.kind === "GRID" ? anchor.cell_range : "A1" : "A1";
+  const focusedValue = focusedCell
+    ? (sheet.rows[focusedCell.r]?.[focusedCell.c] ?? "")
+    : `${sheet.rows.length} 行 × ${colCount} 列${sheet.merges.length ? ` · ${sheet.merges.length} 处合并单元格` : ""}`;
 
   return (
-    <div className="wb-paper wb-paper-grid" style={{ fontSize: `${fontSize}px` }} aria-label="电子表格完整原文">
-      {doc.sheets.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1 border-b border-border bg-table-header px-3 py-2" role="tablist" aria-label="工作表切换">
-          {doc.sheets.map((item, idx) => {
-            const label = item.name ?? `Sheet${idx + 1}`;
-            const isCurrent = idx === activeSheetIdx;
-            return (
-              <Button
-                key={`${label}-${idx}`}
-                type="button"
-                role="tab"
-                aria-selected={isCurrent}
-                variant={isCurrent ? "secondary" : "ghost"}
-                size="xs"
-                className={cn(
-                  "h-7 px-2.5 text-[12px]",
-                  isCurrent && "bg-accent font-semibold text-primary hover:bg-accent",
-                )}
-                onClick={() => {
-                  const entry = item.name ? sheetEntries.get(item.name) : undefined;
-                  if (item.rows.length > 0) {
-                    setActiveSheetIdx(idx);
-                    if (entry) onSelect(entry.selection, { reveal: true, showBlocks: true });
-                  } else if (entry) {
-                    // 后端分片模式（如 .xls）按工作表按需拉取，直接切换选区加载对应工作表
-                    onSelect(entry.selection, { reveal: true, showBlocks: true });
-                  }
-                }}
-              >
-                {label}
-              </Button>
-            );
-          })}
-          {!isAnchorSheet && anchorSheetName && (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              className="ml-auto h-7 px-2 text-[11.5px]"
-              onClick={() => setActiveSheetIdx(anchorSheetIndex)}
-            >
-              回到 {anchorSheetName}
-            </Button>
+    <div
+      className={cn("wb-paper wb-paper-grid", hasNativeStyles && "wb-paper-grid-styled")}
+      style={{ fontSize: `${baseFontSize}px` }}
+      aria-label="电子表格完整原文"
+    >
+      <div className="wb-grid-formulabar">
+        <span className="wb-grid-cellref" title="当前选中单元格或锚点区域">
+          {focusedRefLabel}
+        </span>
+        <span className="wb-grid-cellval" title={focusedValue}>
+          {focusedValue || <span className="text-muted-foreground/70">（空单元格）</span>}
+        </span>
+        {!isAnchorSheet && anchorSheetName && (
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            className="ml-auto h-6 shrink-0 px-2 text-[11px]"
+            onClick={() => setActiveSheetIdx(anchorSheetIndex)}
+          >
+            回到 {anchorSheetName}
+          </Button>
+        )}
+      </div>
+
+      <div className="overflow-auto bg-white">
+        <table
+          className={cn(
+            "wb-grid-table",
+            hasNativeStyles && "wb-grid-table-styled",
+            !showGridLines && "wb-grid-table-nogrid",
           )}
-        </div>
-      )}
-      <div className="overflow-auto">
-        <table className="wb-grid-table">
+        >
+          {sheet.colWidthsPx && (
+            <colgroup>
+              <col style={{ width: "42px" }} />
+              {Array.from({ length: colCount }, (_, c) => {
+                const rawW = sheet.colWidthsPx?.[c];
+                return (
+                  <col
+                    key={c}
+                    style={rawW && rawW > 0 ? { width: `${Math.round(rawW * scale)}px` } : undefined}
+                  />
+                );
+              })}
+            </colgroup>
+          )}
           <thead>
             <tr>
               <th className="wb-grid-corner" aria-hidden="true" />
               {Array.from({ length: colCount }, (_, c) => (
-                <th key={c} className="wb-grid-colhead">
+                <th
+                  key={c}
+                  className={cn("wb-grid-colhead", focusedCell?.c === c && "is-active")}
+                >
                   {columnLabel(c)}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {sheet.rows.map((row, rIdx) => (
-              <tr key={rIdx}>
-                <th className="wb-grid-rowhead">{rIdx + 1}</th>
-                {Array.from({ length: colCount }, (_, cIdx) => {
-                  const cellKey = `${rIdx}:${cIdx}`;
-                  if (mergeHidden.has(cellKey)) return null;
-                  const span = mergeStart.get(cellKey);
-                  const inRange = Boolean(
-                    activeBounds &&
-                      rIdx >= activeBounds.r1 &&
-                      rIdx <= activeBounds.r2 &&
-                      cIdx >= activeBounds.c1 &&
-                      cIdx <= activeBounds.c2,
-                  );
-                  const isRangeOrigin = Boolean(activeBounds && rIdx === activeBounds.r1 && cIdx === activeBounds.c1);
-                  return (
-                    <td
-                      key={cIdx}
-                      ref={isRangeOrigin ? selectedCellRef : undefined}
-                      colSpan={span && span.colSpan > 1 ? span.colSpan : undefined}
-                      rowSpan={span && span.rowSpan > 1 ? span.rowSpan : undefined}
-                      data-selected={inRange ? "true" : undefined}
-                      className="wb-grid-cell"
-                    >
-                      {row[cIdx] ?? ""}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+            {sheet.rows.map((row, rIdx) => {
+              const rawH = sheet.rowHeightsPx?.[rIdx];
+              return (
+                <tr
+                  key={rIdx}
+                  style={rawH && rawH > 0 ? { height: `${Math.round(rawH * scale)}px` } : undefined}
+                >
+                  <th className={cn("wb-grid-rowhead", focusedCell?.r === rIdx && "is-active")}>
+                    {rIdx + 1}
+                  </th>
+                  {Array.from({ length: colCount }, (_, cIdx) => {
+                    const cellKey = `${rIdx}:${cIdx}`;
+                    if (mergeHidden.has(cellKey)) return null;
+                    const span = mergeStart.get(cellKey);
+                    const rSpan = span?.rowSpan ?? 1;
+                    const cSpan = span?.colSpan ?? 1;
+                    const rEnd = rIdx + rSpan - 1;
+                    const cEnd = cIdx + cSpan - 1;
+
+                    const inRange = Boolean(
+                      activeBounds &&
+                        rEnd >= activeBounds.r1 &&
+                        rIdx <= activeBounds.r2 &&
+                        cEnd >= activeBounds.c1 &&
+                        cIdx <= activeBounds.c2,
+                    );
+                    const isRangeOrigin = Boolean(
+                      activeBounds && rIdx === activeBounds.r1 && cIdx === activeBounds.c1,
+                    );
+
+                    // 仅在锚点选区的外边缘描 2px 主色框线，避免整张表被涂成一片蓝
+                    const frameShadows: string[] = [];
+                    if (inRange && activeBounds) {
+                      if (rIdx === activeBounds.r1) frameShadows.push("inset 0 2px 0 0 var(--primary)");
+                      if (rEnd === activeBounds.r2) frameShadows.push("inset 0 -2px 0 0 var(--primary)");
+                      if (cIdx === activeBounds.c1) frameShadows.push("inset 2px 0 0 0 var(--primary)");
+                      if (cEnd === activeBounds.c2) frameShadows.push("inset -2px 0 0 0 var(--primary)");
+                    }
+                    const isFocused = focusedCell?.r === rIdx && focusedCell?.c === cIdx;
+                    if (isFocused) {
+                      frameShadows.push("inset 0 0 0 2px var(--primary)");
+                    }
+
+                    const rawValue = row[cIdx] ?? "";
+                    const cellStyle: GridCellStyle | undefined = sheet.styles?.[rIdx]?.[cIdx];
+                    const inlineStyle: React.CSSProperties = {};
+
+                    if (cellStyle) {
+                      if (cellStyle.fontSizePt) {
+                        inlineStyle.fontSize = `${Math.max(10, Math.round(cellStyle.fontSizePt * 1.25 * scale))}px`;
+                      }
+                      if (cellStyle.bold) inlineStyle.fontWeight = 600;
+                      if (cellStyle.italic) inlineStyle.fontStyle = "italic";
+                      if (cellStyle.underline || cellStyle.strike) {
+                        inlineStyle.textDecoration = [
+                          cellStyle.underline ? "underline" : "",
+                          cellStyle.strike ? "line-through" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ");
+                      }
+                      if (cellStyle.color) inlineStyle.color = cellStyle.color;
+                      if (cellStyle.bgColor) inlineStyle.backgroundColor = cellStyle.bgColor;
+                      if (cellStyle.align) {
+                        inlineStyle.textAlign = cellStyle.align;
+                      } else if (cellStyle.isNumeric || isLikelyNumericText(rawValue)) {
+                        inlineStyle.textAlign = "right";
+                      }
+                      if (cellStyle.valign) inlineStyle.verticalAlign = cellStyle.valign;
+                      const bTop = cssBorderFromEdge(cellStyle.borderTop);
+                      const bRight = cssBorderFromEdge(cellStyle.borderRight);
+                      const bBottom = cssBorderFromEdge(cellStyle.borderBottom);
+                      const bLeft = cssBorderFromEdge(cellStyle.borderLeft);
+                      if (bTop) inlineStyle.borderTop = bTop;
+                      if (bRight) inlineStyle.borderRight = bRight;
+                      if (bBottom) inlineStyle.borderBottom = bBottom;
+                      if (bLeft) inlineStyle.borderLeft = bLeft;
+                    } else {
+                      if (isLikelyNumericText(rawValue)) inlineStyle.textAlign = "right";
+                      if (rIdx === 0 && !hasNativeStyles) {
+                        inlineStyle.fontWeight = 600;
+                        inlineStyle.backgroundColor = "var(--table-header)";
+                      }
+                    }
+
+                    if (frameShadows.length > 0) {
+                      inlineStyle.boxShadow = frameShadows.join(", ");
+                    }
+
+                    return (
+                      <td
+                        key={cIdx}
+                        ref={isRangeOrigin ? selectedCellRef : undefined}
+                        colSpan={cSpan > 1 ? cSpan : undefined}
+                        rowSpan={rSpan > 1 ? rSpan : undefined}
+                        data-focused={isFocused ? "true" : undefined}
+                        className="wb-grid-cell"
+                        style={inlineStyle}
+                        onClick={() => setFocusedCell({ r: rIdx, c: cIdx })}
+                      >
+                        {rawValue}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
+      </div>
+
+      <div className="wb-grid-sheetbar" role="tablist" aria-label="工作表标签">
+        {doc.sheets.map((item, idx) => {
+          const label = item.name ?? `Sheet${idx + 1}`;
+          const isCurrent = idx === activeSheetIdx;
+          return (
+            <button
+              key={`${label}-${idx}`}
+              type="button"
+              role="tab"
+              aria-selected={isCurrent}
+              className={cn("wb-grid-sheettab", isCurrent && "is-active")}
+              onClick={() => {
+                const entry = item.name ? sheetEntries.get(item.name) : undefined;
+                if (item.rows.length > 0) {
+                  setActiveSheetIdx(idx);
+                  setFocusedCell(null);
+                  if (entry) onSelect(entry.selection, { reveal: true, showBlocks: true });
+                } else if (entry) {
+                  onSelect(entry.selection, { reveal: true, showBlocks: true });
+                }
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

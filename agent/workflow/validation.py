@@ -1,9 +1,12 @@
 import json
+import re
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
 from .skills import Document
+
+_PLACEHOLDER_RE = re.compile(r"^\[\[asset:\d+\]\]$")
 
 _schema = json.loads(
     (Path(__file__).resolve().parents[2] / "contracts/ir.schema.json").read_text("utf-8")
@@ -54,7 +57,7 @@ def validate_document(document: Document, root: Path, page_count: int):
             path = root / asset["path"]
             if not path.is_file() or path.resolve() != root.resolve() / asset["path"]:
                 raise ValueError("资产缺失或路径越界")
-        elif "[[asset:" in block["text"]:
+        elif _PLACEHOLDER_RE.fullmatch(block["text"].strip()):
             raise ValueError("非资产块含占位符")
     if assets:
         raise ValueError("存在孤立资产")

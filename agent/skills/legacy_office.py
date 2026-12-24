@@ -1,4 +1,5 @@
 import sys
+import time
 from pathlib import Path
 
 
@@ -29,10 +30,26 @@ def convert(source: Path, target: Path) -> None:
             finally:
                 workbook.Close(False)
         elif suffix == ".pptx":
-            application = win32com.client.DispatchEx("PowerPoint.Application")
-            presentation = application.Presentations.Open(
-                str(source), ReadOnly=True, Untitled=False, WithWindow=False
-            )
+            presentation = None
+            for attempt in range(3):
+                if application is not None:
+                    try:
+                        application.Quit()
+                    except Exception:
+                        pass
+                    application = None
+                try:
+                    application = win32com.client.DispatchEx(
+                        "PowerPoint.Application"
+                    )
+                    presentation = application.Presentations.Open(
+                        str(source), ReadOnly=True, Untitled=False, WithWindow=False
+                    )
+                    break
+                except Exception:
+                    if attempt == 2:
+                        raise
+                    time.sleep(2)
             try:
                 presentation.SaveAs(str(target), FileFormat=24)
             finally:

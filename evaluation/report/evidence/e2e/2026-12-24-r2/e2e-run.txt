@@ -1,0 +1,28 @@
+2026-12-24 R2 真实端到端评测请求记录（20 例；最新 main 057392b + E 评测分支本地 merge）
+
+说明: REJECTED 表示 /v1/parse 预检直接返回 4xx 且未创建解析请求；成功样本均为轮询到 DONE/WARNED 后取 rev_no=1 的 IR。DOC-FORMULA-001 使用 E 分支样本（sha256=b7b4a178822b7728c5018fb26b65b6f93b3a973f9484d58b88fa4aadba26b309）。
+
+case_code`trequest_no`trev_no`tstatus`telapsed_seconds`terror_code
+PDF-DIG-001	eval-35dfac23ceb14cfe8a755291	1	DONE	16.136	-
+PDF-DIG-002	eval-a0955e24255a4d65b49b15af	1	WARNED	10.067	-
+PDF-DIG-003	eval-c9afda1b39f647d6b96e967e	1	DONE	10.068	-
+PDF-DIG-100	eval-06f7c85c482e47fe907db20b	1	DONE	70.231	-
+PDF-SCAN-001	eval-c05bf98733d04df9a28edb91	1	DONE	30.132	-
+PDF-SCAN-002	eval-dd1c3310038c4b43b52a0476	1	WARNED	24.134	-
+PDF-MIX-001	eval-0661b7927ace4bcb928a0781	1	DONE	14.082	-
+IMG-IMG-001	eval-c2376c4955304903b0604808	1	DONE	12.073	-
+DOC-DOCX-001	eval-a37c6adf77644234bd0788b5	1	DONE	4.051	-
+DOC-FORMULA-001	eval-986cb2b6248449deaeedb237	1	DONE	4.05	-
+DOC-DOC-001	eval-9246d951dc344907ab5bf8db	1	DONE	10.08	-
+PPT-PPTX-001	eval-0e0362179d3e40609bff6a06	1	DONE	4.053	-
+XLS-XLSX-001	eval-ce76b05364db48b3a227ff98	1	DONE	4.049	-
+CSV-CSV-001	eval-0f29e4befe3d4997b2b067cf	1	DONE	4.048	-
+HTM-HTML-001	eval-924c6fb6fc9a43d3aaba27cd	1	DONE	4.054	-
+TXT-TXT-001	eval-e5518e329b974962a03cd3d8	1	DONE	4.049	-
+MD-MD-001	eval-ec35195ae0ba49fda9415e26	1	DONE	4.053	-
+ERR-CORRUPT-001	-	-	FAILED	0.024	UNSUPPORTED_FORMAT
+ERR-FAKE-001	-	-	FAILED	0.02	UNSUPPORTED_FORMAT
+EDGE-EMPTY-001	-	-	FAILED	0.009	EMPTY_FILE
+
+结果落盘: evaluation/results/<case_code>.json (20 份，另保留 _template.json)
+评测汇总: evaluation/report/evaluation.json (20 例: FAIL=7, PASS=10, ERROR=3)

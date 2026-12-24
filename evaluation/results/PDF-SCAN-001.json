@@ -1,0 +1,304 @@
+{
+  "case_code": "PDF-SCAN-001",
+  "request_no": "eval-c05bf98733d04df9a28edb91",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T17:51:29+08:00",
+  "finished_at": "2026-12-24T17:51:59+08:00",
+  "elapsed_seconds": 30.132,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-c05bf98733d04df9a28edb91",
+    "schema_ver": "1.0",
+    "page_count": 3,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "实训室设备巡检记录",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.067204,
+              0.052261,
+              0.503472,
+              0.106503
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "第一页：本页记录第一实训楼三层机房的设备总体情况。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076725,
+              0.122735,
+              0.832773,
+              0.15045
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "共检查终端设备一百二十台，网络交换机十二台，投影设备六台。",
+        "confidence": 0.9988,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.074485,
+              0.170246,
+              0.912298,
+              0.234385
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "所有设备均已编号登记，现场环境整洁，供电与照明正常。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.077845,
+              0.258536,
+              0.862455,
+              0.285855
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "设备巡检明细表 (第二) 页)",
+        "confidence": 0.9963,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.065524,
+              0.052261,
+              0.610999,
+              0.106503
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "paragraph",
+        "parent_no": 5,
+        "heading_level": null,
+        "text": "下表为本次巡检的部分设备明细。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.068884,
+              0.114817,
+              0.535954,
+              0.15718
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
+        "type": "table",
+        "parent_no": 5,
+        "heading_level": null,
+        "text": "[[asset:7]]",
+        "confidence": 0.9998,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.079329,
+              0.180157,
+              0.92049,
+              0.428056
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 8,
+        "read_order": 8,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "第三页：处理建议与结论",
+        "confidence": 0.9998,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.065524,
+              0.052261,
+              0.592518,
+              0.106503
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 9,
+        "read_order": 9,
+        "type": "paragraph",
+        "parent_no": 8,
+        "heading_level": null,
+        "text": "三号机房有五台终端无法开机，初步判断为电源模块故障，已登记报修。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.075045,
+              0.120756,
+              0.906698,
+              0.185687
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 10,
+        "read_order": 10,
+        "type": "paragraph",
+        "parent_no": 8,
+        "heading_level": null,
+        "text": "四号机房投影仪亮度偏低，建议联系维修人员更换灯泡。",
+        "confidence": 0.9998,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.075605,
+              0.207858,
+              0.833333,
+              0.235573
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 11,
+        "read_order": 11,
+        "type": "paragraph",
+        "parent_no": 8,
+        "heading_level": null,
+        "text": "其余设备运行正常，网络连通性测试全部通过。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.076725,
+              0.25814,
+              0.710125,
+              0.285855
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 12,
+        "read_order": 12,
+        "type": "paragraph",
+        "parent_no": 8,
+        "heading_level": null,
+        "text": "每次巡检后及时更新设备台账，保留记录备查。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.077285,
+              0.308422,
+              0.710125,
+              0.335741
+            ]
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 7,
+        "asset_type": "TABLE",
+        "path": "assets/7.csv",
+        "mime_type": "text/csv",
+        "caption": "第 2 页表格",
+        "confidence": 0.9998
+      }
+    ],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 12,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    }
+  }
+}

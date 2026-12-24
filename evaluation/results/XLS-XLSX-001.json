@@ -1,0 +1,82 @@
+{
+  "case_code": "XLS-XLSX-001",
+  "request_no": "eval-ce76b05364db48b3a227ff98",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T17:53:11+08:00",
+  "finished_at": "2026-12-24T17:53:15+08:00",
+  "elapsed_seconds": 4.049,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-ce76b05364db48b3a227ff98",
+    "schema_ver": "1.0",
+    "page_count": null,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "table",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "[[asset:1]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "GRID",
+            "sheet_name": "成绩表",
+            "cell_range": "A1:E10"
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "table",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "[[asset:2]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "GRID",
+            "sheet_name": "汇总",
+            "cell_range": "A1:B4"
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 1,
+        "asset_type": "TABLE",
+        "path": "assets/1.csv",
+        "mime_type": "text/csv",
+        "caption": "工作表 成绩表；合并区域: A1:E1",
+        "confidence": 1.0
+      },
+      {
+        "block_no": 2,
+        "asset_type": "TABLE",
+        "path": "assets/2.csv",
+        "mime_type": "text/csv",
+        "caption": "工作表 汇总",
+        "confidence": 1.0
+      }
+    ],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 2,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    }
+  }
+}

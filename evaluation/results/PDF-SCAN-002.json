@@ -1,0 +1,224 @@
+{
+  "case_code": "PDF-SCAN-002",
+  "request_no": "eval-dd1c3310038c4b43b52a0476",
+  "rev_no": 1,
+  "status": "WARNED",
+  "accepted_at": "2026-12-24T17:51:59+08:00",
+  "finished_at": "2026-12-24T17:52:23+08:00",
+  "elapsed_seconds": 24.134,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-dd1c3310038c4b43b52a0476",
+    "schema_ver": "1.0",
+    "page_count": 2,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "低清扫描页一：课程通知",
+        "confidence": 0.9991,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.070466,
+              0.099746,
+              0.538705,
+              0.114103
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "关于调整本周课程安排的通知：因设备检修，周二下午的课程调繁至属四上午。",
+        "confidence": 0.9508,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.079657,
+              0.148486,
+              0.841503,
+              0.210071
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "请各位同学注意课表变化，按时到课",
+        "confidence": 0.9845,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.088337,
+              0.241053,
+              0.548917,
+              0.245209
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "如遇特殊情况请及时与任课教师联系",
+        "confidence": 0.9855,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.091401,
+              0.287904,
+              0.553002,
+              0.293193
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "低清扫描页二：复习要点",
+        "confidence": 0.9991,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.144977,
+              0.060023,
+              0.608284,
+              0.120426
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "paragraph",
+        "parent_no": 5,
+        "heading_level": null,
+        "text": "第一章重点掌握进程与线程的区别。",
+        "confidence": 0.995,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.138786,
+              0.119666,
+              0.578876,
+              0.167913
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
+        "type": "paragraph",
+        "parent_no": 5,
+        "heading_level": null,
+        "text": "第二章重点掌握页表结构与地址变换过程。",
+        "confidence": 0.9687,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.136206,
+              0.167913,
+              0.660393,
+              0.219958
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 8,
+        "read_order": 8,
+        "type": "paragraph",
+        "parent_no": 5,
+        "heading_level": null,
+        "text": "第三章重点掌握文件系统的目录结构。",
+        "confidence": 0.9911,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.131047,
+              0.216159,
+              0.594354,
+              0.265165
+            ]
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "quality": {
+      "quality_score": 0.75,
+      "unit": "block",
+      "checked": 8,
+      "warned": 2,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": [
+        {
+          "issue_no": 1,
+          "block_no": 1,
+          "part_no": 1,
+          "rule_code": "LOW_OCR",
+          "severity": "WARN",
+          "reason": "扫描页图像质量偏低：背景噪点偏高（std=4.9）"
+        },
+        {
+          "issue_no": 2,
+          "block_no": 5,
+          "part_no": 1,
+          "rule_code": "LOW_OCR",
+          "severity": "WARN",
+          "reason": "扫描页图像质量偏低：背景噪点偏高（std=6.4）"
+        }
+      ]
+    }
+  }
+}

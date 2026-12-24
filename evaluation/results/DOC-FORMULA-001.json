@@ -1,0 +1,104 @@
+{
+  "case_code": "DOC-FORMULA-001",
+  "request_no": "eval-986cb2b6248449deaeedb237",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T17:52:53+08:00",
+  "finished_at": "2026-12-24T17:52:57+08:00",
+  "elapsed_seconds": 4.05,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-986cb2b6248449deaeedb237",
+    "schema_ver": "1.0",
+    "page_count": null,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "公式样例：一元二次方程",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:1"
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "下面给出求根公式：",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:2"
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "formula",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "[[asset:3]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:3"
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "其中 a ≠ 0。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:4"
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 3,
+        "asset_type": "FORMULA",
+        "path": "assets/3.xml",
+        "mime_type": "application/xml",
+        "caption": "DOCX 公式",
+        "confidence": 1.0
+      }
+    ],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 4,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    }
+  }
+}

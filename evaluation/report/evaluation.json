@@ -1,0 +1,597 @@
+{
+  "run_id": "2",
+  "plan_id": "1",
+  "parser_ver": "local",
+  "baseline_id": null,
+  "status": "DONE",
+  "failure_reason": null,
+  "metrics": [
+    {
+      "metric_code": "DIGIT_ACC",
+      "metric_value": 0.9906,
+      "unit_code": "RATIO",
+      "sample_count": 4,
+      "evidence": {
+        "numerator": 17875,
+        "denominator": 18044,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "CER_OCR",
+      "metric_value": 0.0189,
+      "unit_code": "RATIO",
+      "sample_count": 3,
+      "evidence": {
+        "numerator": 9,
+        "denominator": 477,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "READING_ORDER",
+      "metric_value": 0.9612,
+      "unit_code": "RATIO",
+      "sample_count": 16,
+      "evidence": {
+        "numerator": 545,
+        "denominator": 567,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "HEADING_TREE",
+      "metric_value": 0.9504,
+      "unit_code": "RATIO",
+      "sample_count": 14,
+      "evidence": {
+        "numerator": 134,
+        "denominator": 141,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "STRUCT_COMPLETE",
+      "metric_value": 1.0,
+      "unit_code": "RATIO",
+      "sample_count": 17,
+      "evidence": {
+        "numerator": 17,
+        "denominator": 17,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "ANCHOR_COMPLETE",
+      "metric_value": 1.0,
+      "unit_code": "RATIO",
+      "sample_count": 17,
+      "evidence": {
+        "numerator": 579,
+        "denominator": 579,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "ASSET_IMAGE",
+      "metric_value": 1.0,
+      "unit_code": "RATIO",
+      "sample_count": 4,
+      "evidence": {
+        "numerator": 6,
+        "denominator": 6,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null,
+        "missed": 0,
+        "extra": 1
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "ASSET_TABLE",
+      "metric_value": 1.0,
+      "unit_code": "RATIO",
+      "sample_count": 7,
+      "evidence": {
+        "numerator": 8,
+        "denominator": 8,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null,
+        "missed": 0,
+        "extra": null
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "ASSET_FORMULA",
+      "metric_value": 1.0,
+      "unit_code": "RATIO",
+      "sample_count": 1,
+      "evidence": {
+        "numerator": 1,
+        "denominator": 1,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null,
+        "missed": 0,
+        "extra": null
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "ASSET_LINK",
+      "metric_value": 1.0,
+      "unit_code": "RATIO",
+      "sample_count": 10,
+      "evidence": {
+        "numerator": 16,
+        "denominator": 16,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "LOWQ_RECALL",
+      "metric_value": 1.0,
+      "unit_code": "RATIO",
+      "sample_count": 1,
+      "evidence": {
+        "numerator": 2,
+        "denominator": 2,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null,
+        "missed_pages": 0,
+        "false_positive_pages": 0,
+        "precision": 1.0
+      },
+      "delta": null
+    },
+    {
+      "metric_code": "TIME_100P",
+      "metric_value": 70.231,
+      "unit_code": "SECOND",
+      "sample_count": 1,
+      "evidence": {
+        "numerator": 70.231,
+        "denominator": 1,
+        "excluded": [
+          "EDGE-EMPTY-001",
+          "ERR-CORRUPT-001",
+          "ERR-FAKE-001"
+        ],
+        "missing_reason": null,
+        "case_code": "PDF-DIG-100",
+        "elapsed_seconds": 70.231
+      },
+      "delta": null
+    }
+  ],
+  "cases": [
+    {
+      "case_code": "PDF-DIG-001",
+      "request_no": "eval-35dfac23ceb14cfe8a755291",
+      "rev_no": 1,
+      "verdict": "FAIL",
+      "detail": {
+        "format": "pdf_digital",
+        "cer": 0.175,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": [
+          "DIGIT_ACC",
+          "READING_ORDER"
+        ]
+      }
+    },
+    {
+      "case_code": "PDF-DIG-002",
+      "request_no": "eval-a0955e24255a4d65b49b15af",
+      "rev_no": 1,
+      "verdict": "FAIL",
+      "detail": {
+        "format": "pdf_digital",
+        "cer": 0.0309,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 1,
+        "failed_metrics": [
+          "DIGIT_ACC",
+          "READING_ORDER",
+          "HEADING_TREE"
+        ]
+      }
+    },
+    {
+      "case_code": "PDF-DIG-003",
+      "request_no": "eval-c9afda1b39f647d6b96e967e",
+      "rev_no": 1,
+      "verdict": "FAIL",
+      "detail": {
+        "format": "pdf_digital",
+        "cer": 0.4068,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": [
+          "DIGIT_ACC"
+        ]
+      }
+    },
+    {
+      "case_code": "PDF-DIG-100",
+      "request_no": "eval-06f7c85c482e47fe907db20b",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "pdf_digital",
+        "cer": 0.001,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "PDF-SCAN-001",
+      "request_no": "eval-c05bf98733d04df9a28edb91",
+      "rev_no": 1,
+      "verdict": "FAIL",
+      "detail": {
+        "format": "pdf_scan",
+        "cer": 0.0211,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": [
+          "HEADING_TREE"
+        ]
+      }
+    },
+    {
+      "case_code": "PDF-SCAN-002",
+      "request_no": "eval-dd1c3310038c4b43b52a0476",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "pdf_scan",
+        "cer": 0.028,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "PDF-MIX-001",
+      "request_no": "eval-0661b7927ace4bcb928a0781",
+      "rev_no": 1,
+      "verdict": "FAIL",
+      "detail": {
+        "format": "pdf_mixed",
+        "cer": 0.0062,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": [
+          "HEADING_TREE"
+        ]
+      }
+    },
+    {
+      "case_code": "IMG-IMG-001",
+      "request_no": "eval-c2376c4955304903b0604808",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "image",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "DOC-DOCX-001",
+      "request_no": "eval-a37c6adf77644234bd0788b5",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "docx",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "DOC-FORMULA-001",
+      "request_no": "eval-986cb2b6248449deaeedb237",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "docx",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "DOC-DOC-001",
+      "request_no": "eval-9246d951dc344907ab5bf8db",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "docx",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "PPT-PPTX-001",
+      "request_no": "eval-0e0362179d3e40609bff6a06",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "pptx",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "XLS-XLSX-001",
+      "request_no": "eval-ce76b05364db48b3a227ff98",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "xlsx",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "CSV-CSV-001",
+      "request_no": "eval-0f29e4befe3d4997b2b067cf",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "csv",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "HTM-HTML-001",
+      "request_no": "eval-924c6fb6fc9a43d3aaba27cd",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "html",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "TXT-TXT-001",
+      "request_no": "eval-e5518e329b974962a03cd3d8",
+      "rev_no": 1,
+      "verdict": "FAIL",
+      "detail": {
+        "format": "txt",
+        "cer": 0.2037,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": [
+          "READING_ORDER"
+        ]
+      }
+    },
+    {
+      "case_code": "MD-MD-001",
+      "request_no": "eval-ec35195ae0ba49fda9415e26",
+      "rev_no": 1,
+      "verdict": "FAIL",
+      "detail": {
+        "format": "md",
+        "cer": 0.5031,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": [
+          "READING_ORDER"
+        ]
+      }
+    },
+    {
+      "case_code": "ERR-CORRUPT-001",
+      "request_no": "",
+      "rev_no": null,
+      "verdict": "ERROR",
+      "detail": {
+        "reason": "parse_failed",
+        "error_code": "UNSUPPORTED_FORMAT"
+      }
+    },
+    {
+      "case_code": "ERR-FAKE-001",
+      "request_no": "",
+      "rev_no": null,
+      "verdict": "ERROR",
+      "detail": {
+        "reason": "parse_failed",
+        "error_code": "UNSUPPORTED_FORMAT"
+      }
+    },
+    {
+      "case_code": "EDGE-EMPTY-001",
+      "request_no": "",
+      "rev_no": null,
+      "verdict": "ERROR",
+      "detail": {
+        "reason": "parse_failed",
+        "error_code": "EMPTY_FILE"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "case_code": "CSV-CSV-001",
+  "request_no": "eval-0f29e4befe3d4997b2b067cf",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T17:53:15+08:00",
+  "finished_at": "2026-12-24T17:53:19+08:00",
+  "elapsed_seconds": 4.048,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-0f29e4befe3d4997b2b067cf",
+    "schema_ver": "1.0",
+    "page_count": null,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "table",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "[[asset:1]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "GRID",
+            "cell_range": "A1:E9"
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 1,
+        "asset_type": "TABLE",
+        "path": "assets/1.csv",
+        "mime_type": "text/csv",
+        "caption": "CSV 表格",
+        "confidence": 1.0
+      }
+    ],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 1,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    }
+  }
+}

@@ -265,6 +265,16 @@ def ann_docx() -> None:
     write("DOC-DOCX-001", "docx", "NATIVE", None, _docx_blocks())
 
 
+def ann_formula() -> None:
+    blocks = [
+        blk("heading", "公式样例：一元二次方程", 1, None),
+        blk("paragraph", "下面给出求根公式：", None, 1),
+        blk("formula", "[[asset:3]]", None, 1),
+        blk("paragraph", "其中 a ≠ 0。", None, 1),
+    ]
+    write("DOC-FORMULA-001", "docx", "NATIVE", None, blocks)
+
+
 def ann_doc() -> None:
     write("DOC-DOC-001", "docx", "NATIVE", None, _docx_blocks())
 
@@ -315,6 +325,7 @@ def main() -> None:
     ann_dig_003()
     ann_dig_100()
     ann_docx()
+    ann_formula()
     ann_doc()
     ann_pptx()
     ann_xlsx()

@@ -5,6 +5,7 @@ import base64
 import csv
 import io
 import logging
+import math
 import mimetypes
 import os
 import re
@@ -1262,12 +1263,112 @@ class DocumentParsingSkills:
 
 
 
+    def _score_orientation(self, pil_image: Image.Image) -> tuple[float, float, int, float]:
+        """用 RapidOCR 评估当前方向的文本可读性，返回 (综合分, 平均置信度, 有效字数, 横向框占比)"""
+        engine = self._get_rapidocr()
+        result = engine(pil_image)
+        txts = getattr(result, "txts", None) or ()
+        scores = getattr(result, "scores", None) or ()
+        boxes = getattr(result, "boxes", None)
+        if boxes is None:
+            boxes = ()
+        if not txts or not scores:
+            return 0.0, 0.0, 0, 0.0
+
+        total_chars = 0
+        horiz_chars = 0
+        conf_sum = 0.0
+        conf_count = 0
+        for txt, score, box in zip(txts, scores, boxes):
+            cleaned = re.sub(r"\s+", "", str(txt))
+            if not cleaned:
+                continue
+            chars = len(cleaned)
+            total_chars += chars
+            conf_sum += float(score) * chars
+            conf_count += chars
+            try:
+                xs = [float(p[0]) for p in box]
+                ys = [float(p[1]) for p in box]
+                bw = max(xs) - min(xs)
+                bh = max(ys) - min(ys)
+                if bw >= bh * 0.85 or chars <= 2:
+                    horiz_chars += chars
+            except (TypeError, ValueError, IndexError):
+                horiz_chars += chars
+
+        if total_chars == 0 or conf_count == 0:
+            return 0.0, 0.0, 0, 0.0
+        mean_conf = conf_sum / conf_count
+        horiz_ratio = horiz_chars / total_chars
+        composite = mean_conf * math.log1p(total_chars) * (0.35 + 0.65 * horiz_ratio)
+        return composite, mean_conf, total_chars, horiz_ratio
+
+    def _detect_page_rotation(self, pil_image: Image.Image, *, hint: int = 0) -> int:
+        """检测 90°/180°/270° 大角度倒置或横向错置页，返回需要逆时针旋转的角度（PIL.rotate）"""
+        try:
+            probe = pil_image.convert("RGB")
+            max_side = max(probe.size)
+            if max_side > 960:
+                scale = 960.0 / max_side
+                probe = probe.resize(
+                    (max(1, int(probe.width * scale)), max(1, int(probe.height * scale))),
+                    Image.Resampling.BILINEAR,
+                )
+
+            base_score, base_conf, base_chars, base_horiz = self._score_orientation(probe)
+            # 正常正向页快速放行，不增加额外开销
+            if base_chars >= 12 and base_conf >= 0.78 and base_horiz >= 0.70:
+                return 0
+
+            candidates = [90, 270, 180]
+            if hint in candidates:
+                candidates.remove(hint)
+                candidates.insert(0, hint)
+
+            best_angle = 0
+            best_score = base_score
+            best_conf = base_conf
+            best_chars = base_chars
+            best_horiz = base_horiz
+
+            for angle in candidates:
+                rotated = probe.rotate(angle, expand=True)
+                score, conf, chars, horiz = self._score_orientation(rotated)
+                if score > best_score:
+                    best_angle = angle
+                    best_score = score
+                    best_conf = conf
+                    best_chars = chars
+                    best_horiz = horiz
+                if (
+                    best_angle != 0
+                    and best_chars >= 16
+                    and best_conf >= 0.85
+                    and best_horiz >= 0.75
+                    and best_score >= base_score * 1.35
+                ):
+                    break
+
+            if (
+                best_angle != 0
+                and best_chars >= 6
+                and best_conf >= 0.65
+                and best_horiz >= 0.55
+                and best_score >= max(base_score * 1.25, base_score + 0.35)
+            ):
+                return best_angle
+            return 0
+        except Exception:
+            return 0
+
     def _page_ocr_details(
         self,
         source: Path,
         pages: list[int],
         *,
         enhance: bool = False,
+        rotations: dict[int, int] | None = None,
     ) -> tuple[
         dict[int, float],
         dict[int, list[tuple[float, float, float, float, float]]],
@@ -1284,6 +1385,9 @@ class DocumentParsingSkills:
 
             def collect(page_no: int, pil_image: Image.Image) -> None:
                 raw_rgb = pil_image.convert("RGB")
+                angle = (rotations or {}).get(page_no, 0)
+                if angle:
+                    raw_rgb = raw_rgb.rotate(angle, expand=True)
                 warning = _page_image_quality_warning(raw_rgb)
                 if warning:
                     warnings_by_page[page_no] = warning
@@ -1347,7 +1451,11 @@ class DocumentParsingSkills:
         return scores_by_page
 
     def _render_preview_fallback(
-        self, source: Path, pages: list[int]
+        self,
+        source: Path,
+        pages: list[int],
+        *,
+        rotations: dict[int, int] | None = None,
     ) -> dict[int, bytes]:
         previews: dict[int, bytes] = {}
         try:
@@ -1356,7 +1464,11 @@ class DocumentParsingSkills:
             if _detect_image_format(head) is not None:
                 if 1 in pages:
                     with Image.open(source) as image:
-                        previews[1] = _encode_preview_png(image)
+                        pil = image.convert("RGB")
+                        angle = (rotations or {}).get(1, 0)
+                        if angle:
+                            pil = pil.rotate(angle, expand=True)
+                        previews[1] = _encode_preview_png(pil)
                 return previews
             if head.startswith(PDF_MAGIC):
                 pdf = pdfium.PdfDocument(str(source))
@@ -1364,6 +1476,9 @@ class DocumentParsingSkills:
                     for page_no in pages:
                         if 1 <= page_no <= len(pdf):
                             pil = pdf[page_no - 1].render(scale=1.5).to_pil()
+                            angle = (rotations or {}).get(page_no, 0)
+                            if angle:
+                                pil = pil.rotate(angle, expand=True)
                             previews[page_no] = _encode_preview_png(pil)
                 finally:
                     pdf.close()
@@ -1372,62 +1487,85 @@ class DocumentParsingSkills:
         return previews
 
     def _prepare_docling_input(
-        self, source: Path, pages: list[int], *, enhance: bool
-    ) -> tuple[Path, Path | None, tuple[int, int] | None]:
+        self, source: Path, pages: list[int], *, ocr: bool = False, enhance: bool
+    ) -> tuple[Path, Path | None, tuple[int, int] | None, dict[int, int]]:
         with source.open("rb") as stream:
             head = stream.read(16)
         image_info = _detect_image_format(head)
         is_pdf = head.startswith(PDF_MAGIC)
+        rotations: dict[int, int] = {}
 
-        if enhance:
-            temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_enhance_"))
-            if image_info is not None:
-                target = temp_dir / "enhanced.png"
-                with Image.open(source) as image:
-                    enhanced = ImageOps.autocontrast(
-                        image.convert("RGB"), cutoff=1
-                    ).filter(ImageFilter.SHARPEN)
-                    enhanced.save(target, format="PNG")
-                return target, temp_dir, None
-            if is_pdf:
-                pdf = pdfium.PdfDocument(str(source))
+        if ocr and image_info is not None:
+            with Image.open(source) as image:
+                rgb = image.convert("RGB")
+                angle = self._detect_page_rotation(rgb)
+                if angle:
+                    rotations[1] = angle
+                    rgb = rgb.rotate(angle, expand=True)
+                if angle or enhance:
+                    temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_ocr_prep_"))
+                    target = temp_dir / "prepared.png"
+                    if enhance:
+                        rgb = ImageOps.autocontrast(rgb, cutoff=1).filter(
+                            ImageFilter.SHARPEN
+                        )
+                    rgb.save(target, format="PNG")
+                    return target, temp_dir, None, rotations
+
+        if ocr and is_pdf:
+            pdf = pdfium.PdfDocument(str(source))
+            rendered_pages: dict[int, Image.Image] = {}
+            angle_hint = 0
+            try:
+                scale = 2.5 if enhance else 2.0
+                for page_no in pages:
+                    if 1 <= page_no <= len(pdf):
+                        pil = pdf[page_no - 1].render(scale=scale).to_pil().convert("RGB")
+                        angle = self._detect_page_rotation(pil, hint=angle_hint)
+                        if angle:
+                            rotations[page_no] = angle
+                            angle_hint = angle
+                            pil = pil.rotate(angle, expand=True)
+                        rendered_pages[page_no] = pil
+            finally:
+                pdf.close()
+
+            if enhance or rotations:
+                temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_ocr_prep_"))
                 images: list[Image.Image] = []
-                try:
-                    for page_no in range(1, max(pages) + 1):
-                        if page_no in pages and 1 <= page_no <= len(pdf):
-                            pil = pdf[page_no - 1].render(scale=2.5).to_pil().convert("RGB")
-                            images.append(
-                                ImageOps.autocontrast(pil, cutoff=1).filter(
-                                    ImageFilter.SHARPEN
-                                )
+                for page_no in range(1, max(pages) + 1):
+                    pil = rendered_pages.get(page_no)
+                    if pil is not None:
+                        if enhance:
+                            pil = ImageOps.autocontrast(pil, cutoff=1).filter(
+                                ImageFilter.SHARPEN
                             )
-                        else:
-                            images.append(Image.new("RGB", (64, 64), "white"))
-                finally:
-                    pdf.close()
+                        images.append(pil)
+                    else:
+                        images.append(Image.new("RGB", (64, 64), "white"))
                 if images:
-                    target = temp_dir / "enhanced.pdf"
+                    target = temp_dir / "prepared.pdf"
                     images[0].save(
                         target,
                         format="PDF",
                         save_all=True,
                         append_images=images[1:],
                     )
-                    return target, temp_dir, (min(pages), max(pages))
-            shutil.rmtree(temp_dir, ignore_errors=True)
+                    return target, temp_dir, (min(pages), max(pages)), rotations
+                shutil.rmtree(temp_dir, ignore_errors=True)
 
         suffix = source.suffix.lower()
         if is_pdf and suffix != ".pdf":
             temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_input_"))
             target = temp_dir / "source.pdf"
             shutil.copyfile(source, target)
-            return target, temp_dir, (min(pages), max(pages))
+            return target, temp_dir, (min(pages), max(pages)), rotations
         if image_info is not None and suffix not in _IMAGE_SUFFIXES:
             temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_input_"))
             target = temp_dir / f"source{image_info[1]}"
             shutil.copyfile(source, target)
-            return target, temp_dir, (min(pages), max(pages))
-        return source, None, (min(pages), max(pages))
+            return target, temp_dir, (min(pages), max(pages)), rotations
+        return source, None, (min(pages), max(pages)), rotations
 
     def _parse_native(self, source: Path, pages=()) -> BatchResult:
         suffix = source.suffix.lower()
@@ -2562,8 +2700,8 @@ class DocumentParsingSkills:
         if not pages:
             raise ValueError("parse_once requires a non-empty page list")
 
-        convert_source, temp_dir, page_range = self._prepare_docling_input(
-            source, pages, enhance=enhance
+        convert_source, temp_dir, page_range, page_rotations = self._prepare_docling_input(
+            source, pages, ocr=ocr, enhance=enhance
         )
         try:
             convert_kwargs = {}
@@ -2579,7 +2717,9 @@ class DocumentParsingSkills:
 
         document = result.document
         page_confidences, page_spans, page_warnings = (
-            self._page_ocr_details(source, pages, enhance=enhance)
+            self._page_ocr_details(
+                source, pages, enhance=enhance, rotations=page_rotations
+            )
             if ocr
             else ({}, {}, {})
         )
@@ -2605,7 +2745,9 @@ class DocumentParsingSkills:
                     preview_bytes = None
             if preview_bytes is None:
                 if fallback_previews is None:
-                    fallback_previews = self._render_preview_fallback(source, pages)
+                    fallback_previews = self._render_preview_fallback(
+                        source, pages, rotations=page_rotations
+                    )
                 preview_bytes = fallback_previews.get(page_no)
 
             parts_by_page[page_no] = {

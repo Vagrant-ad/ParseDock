@@ -11,7 +11,7 @@ from app.models import Step
 from app.runs import Executor
 from .bundle import write_bundle
 from .candidate import better, directory, summary
-from .decision import plan_repairs
+from .decision import coalesce_repairs, plan_repairs
 from .model import ModelCall, anonymous_options, resolve
 from .policy import PolicyReader
 from .retry import merge_results
@@ -115,8 +115,9 @@ def workflow_nodes(skills, settings=None, current_policy=None, model_call=None):
         return {"repairs": result.repairs}, result
 
     def decide(state):
-        return {"attempt": 2, "first": state.get("candidate")}, [
-            b.model_dump(mode="json") for b in state["repairs"]
+        repairs = coalesce_repairs(state["repairs"])
+        return {"attempt": 2, "first": state.get("candidate"), "repairs": repairs}, [
+            b.model_dump(mode="json") for b in repairs
         ]
 
     def retry(state):

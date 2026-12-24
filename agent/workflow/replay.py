@@ -10,7 +10,7 @@ from langsmith import tracing_context
 
 from app.models import Diff
 from .candidate import directory
-from .decision import repair_options
+from .decision import coalesce_repairs, repair_options
 from .graph import workflow_nodes
 from .model import Response, anonymous_options, apply_choices
 from .skills import Batch, Detection, Document
@@ -118,6 +118,7 @@ def replay_model(archive, record, step, snapshot):
     if step.outcome == "OK":
         choices = Response(decisions=step.after_value).decisions
         repairs = apply_choices(repairs, conflicts, choices)
+    repairs = coalesce_repairs(repairs)
     following = steps[step.step_no]
     actual = following.after_value if following.step_code == "DECIDE" else []
     values = {"outcome": step.outcome, "choices": step.after_value}

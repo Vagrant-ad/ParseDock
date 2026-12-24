@@ -36,12 +36,17 @@ class UnreadableRun(OSError):
     pass
 
 
+class RunCancelled(Exception):
+    pass
+
+
 class RunManager:
     def __init__(self, root: Path, execute: Executor | None):
         self.root = root
         self.execute = execute
         self.records: dict[str, Execution] = {}
         self.unreadable: set[Path] = set()
+        self.cancelled: set[str] = set()
         self.lock = Lock()
         self.pool = ThreadPoolExecutor(max_workers=1)
         for path in root.glob("*/execution.json"):
@@ -68,6 +73,23 @@ class RunManager:
     def get(self, number: str):
         record = self.history(number=number)
         return record.worker if record else None
+
+    def cancel(self, number: str) -> Worker | None:
+        """协作式取消运行中的任务；终态任务幂等返回当前快照"""
+        with self.lock:
+            if self.directory(number) in self.unreadable:
+                raise UnreadableRun
+            record = self.records.get(number)
+            if record is None:
+                return None
+            if record.worker.state != "RUNNING":
+                return record.worker
+            self.cancelled.add(number)
+            worker = record.worker.model_copy(
+                update={"state": "FAILED", "error_code": "RUN_CANCELLED"}
+            )
+            self.save(record.model_copy(update={"worker": worker}))
+            return worker
 
     def history(self, *, number: str | None = None, digest: str | None = None) -> Execution | None:
         with self.lock:
@@ -131,11 +153,20 @@ class RunManager:
 
         def report(progress: int, step: Step):
             nonlocal worker
+            with self.lock:
+                if number in self.cancelled:
+                    raise RunCancelled
             if not worker.progress <= progress < 100 or step.step_no != len(worker.steps) + 1:
                 raise ValueError("步骤序号或进度异常")
             worker = Worker(progress=progress, steps=[*worker.steps, step])
             with self.lock:
+                if number in self.cancelled:
+                    raise RunCancelled
                 self.save(record.model_copy(update={"worker": worker}))
+
+        with self.lock:
+            if number in self.cancelled:
+                return
 
         raw_input = directory / "input"
         source = raw_input
@@ -156,11 +187,17 @@ class RunManager:
 
         try:
             self.execute(record.meta, source, bundle, report)
+            with self.lock:
+                if number in self.cancelled:
+                    raise RunCancelled
             if not is_zipfile(bundle):
                 raise ValueError("候选包无效")
             with bundle.open("rb") as stream:
                 record = record.model_copy(update={"bundle_digest": file_digest(stream, "sha256").hexdigest()})
             worker = Worker(state="READY", progress=100, steps=worker.steps)
+        except RunCancelled:
+            logger.info("解析任务已按请求取消 request_no=%s", number)
+            worker = worker.model_copy(update={"state": "FAILED", "error_code": "RUN_CANCELLED"})
         except Exception as exc:
             logger.error("解析执行失败 request_no=%s type=%s", number, type(exc).__name__)
             worker = worker.model_copy(update={"state": "FAILED", "error_code": "EXECUTION_FAILED"})
@@ -171,6 +208,9 @@ class RunManager:
                 except OSError:
                     pass
         with self.lock:
+            if number in self.cancelled and worker.state == "READY":
+                worker = worker.model_copy(update={"state": "FAILED", "error_code": "RUN_CANCELLED"})
+            self.cancelled.discard(number)
             try:
                 self.save(record.model_copy(update={"worker": worker}))
             except OSError:

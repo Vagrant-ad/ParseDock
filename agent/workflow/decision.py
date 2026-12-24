@@ -82,3 +82,28 @@ def repair_options(meta, attempt, actions, document, batches, issues) -> list[Op
             group.rules.append(issue["rule_code"])
         group.choices.setdefault(action, Batch(route=target, pages=pages, units=units, action=action))
     return list(groups.values())
+
+
+def coalesce_repairs(repairs: list[Batch], max_pages: int = 8) -> list[Batch]:
+    """大规模连续同策略单页重试合并为批次，避免上百页整本扫描件触发上百次单页 RETRY"""
+    single_page_count = sum(1 for b in repairs if not b.units and len(b.pages) == 1)
+    if single_page_count <= max_pages:
+        return repairs
+
+    merged: list[Batch] = []
+    for batch in repairs:
+        if (
+            merged
+            and not batch.units
+            and len(batch.pages) == 1
+            and not merged[-1].units
+            and merged[-1].route == batch.route
+            and merged[-1].action == batch.action
+            and len(merged[-1].pages) < max_pages
+            and batch.pages[0] == merged[-1].pages[-1] + 1
+        ):
+            prev = merged[-1]
+            merged[-1] = prev.model_copy(update={"pages": (*prev.pages, batch.pages[0])})
+        else:
+            merged.append(batch)
+    return merged

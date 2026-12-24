@@ -97,6 +97,11 @@ def worker(request: Request, r: str):
     return request.app.state.runs.get(r) or error(404, "RUN_NOT_FOUND", "运行不存在", r)
 
 
+@router.post("/runs/{r}/cancel", response_model=Worker)
+def cancel(request: Request, r: str):
+    return request.app.state.runs.cancel(r) or error(404, "RUN_NOT_FOUND", "运行不存在", r)
+
+
 @router.get("/runs/{r}/bundle")
 def bundle(request: Request, r: str):
     runs = request.app.state.runs

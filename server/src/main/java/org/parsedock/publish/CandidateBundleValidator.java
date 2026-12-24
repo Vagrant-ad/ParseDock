@@ -39,6 +39,8 @@ public class CandidateBundleValidator {
         "heading", "paragraph", "list", "code",
         "image", "table", "formula"
     );
+    private static final Pattern ASSET_PLACEHOLDER =
+        Pattern.compile("^\\[\\[asset:\\d+]]$");
     private static final Set<String> ASSET_BLOCK_TYPES =
         Set.of("image", "table", "formula");
     private static final Set<String> ASSET_TYPES =
@@ -275,7 +277,7 @@ public class CandidateBundleValidator {
                     .equals(block.text())) {
                     throw invalid(errorCode);
                 }
-            } else if (block.text().contains("[[asset:")) {
+            } else if (ASSET_PLACEHOLDER.matcher(block.text().trim()).matches()) {
                 throw invalid(errorCode);
             }
 

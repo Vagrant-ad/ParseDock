@@ -1,4 +1,4 @@
-import { DownloadIcon, PlusIcon } from "lucide-react";
+import { ArchiveIcon, DownloadIcon, EyeIcon, MoreHorizontalIcon, PlayIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, describeError, isAbortError } from "../api/client";
 import {
@@ -11,32 +11,32 @@ import {
   Tag,
 } from "../components/Common";
 import { Dialog } from "../components/Dialog";
+import { FileTypeIcon } from "../components/FileTypeIcon";
 import { useToast } from "../components/Toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import { buildQuery, useRouter, useSearchParams } from "../router";
 import type { FileInfo, Page } from "../types/api";
 import {
   ROUTE_LABELS,
-  fileExtTone,
-  fileExtension,
   formatBytes,
   formatCategory,
   saveBlob,
 } from "../utils/format";
 
 const PAGE_SIZE = 100;
-
-function extClass(ext: string): string {
-  const tone = fileExtTone(ext);
-  if (tone === "pdf") return "ext pdf";
-  if (tone === "sheet") return "ext sheet";
-  return "ext";
-}
 
 export function DocsPage() {
   const { navigate } = useRouter();
@@ -102,11 +102,15 @@ export function DocsPage() {
     setError(null);
   };
 
-  const formatOptions = useMemo(() => {
-    const set = new Set<string>();
-    data?.items.forEach((item) => set.add(item.format_code));
-    return Array.from(set).sort();
+  const formatCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    data?.items.forEach((item) => {
+      map.set(item.format_code, (map.get(item.format_code) ?? 0) + 1);
+    });
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [data]);
+
+  const formatOptions = useMemo(() => formatCounts.map(([code]) => code).sort(), [formatCounts]);
 
   const filtered = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -201,56 +205,89 @@ export function DocsPage() {
           </TableHeader>
           <TableBody>
             {filtered.map((file) => {
-              const ext = fileExtension(file.file_name);
               return (
                 <TableRow key={file.file_id}>
                   <TableCell>
-                    <span className="file">
-                      <span className={extClass(ext)}>{ext.slice(0, 4)}</span>
-                      <b title={file.file_name}>{file.file_name}</b>
+                    <button
+                      type="button"
+                      className="file group max-w-full border-0 bg-transparent p-0 text-left"
+                      onClick={() => setDetail(file)}
+                      title={`查看《${file.file_name}》详情`}
+                    >
+                      <FileTypeIcon filename={file.file_name} formatCode={file.format_code} size="md" />
+                      <b className="group-hover:text-primary transition-colors">{file.file_name}</b>
+                    </button>
+                  </TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[11.5px] font-medium text-secondary-foreground">
+                      {file.format_code}
                     </span>
                   </TableCell>
-                  <TableCell>{file.format_code}</TableCell>
-                  <TableCell>{formatBytes(file.size_bytes)}</TableCell>
-                  <TableCell>{formatCategory(file.format_code)}</TableCell>
+                  <TableCell className="tabular-nums text-muted-foreground">{formatBytes(file.size_bytes)}</TableCell>
+                  <TableCell className="text-muted-foreground">{formatCategory(file.format_code)}</TableCell>
                   <TableCell>
-                    <div className="rowActions">
-                      <Button type="button" variant="link" size="sm" className="h-auto px-1.5 py-0.5" onClick={() => setDetail(file)}>
-                        详情
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        className="h-auto px-1.5 py-0.5"
-                        loading={downloadingId === file.file_id}
-                        onClick={() => void handleDownload(file)}
-                      >
-                        下载原件
-                      </Button>
+                    <div className="rowActions flex-nowrap">
                       {!archived && (
                         <Button
                           type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto px-1.5 py-0.5"
+                          variant="secondary"
+                          size="xs"
+                          className="h-7 gap-1 rounded-[6px] bg-accent px-2.5 text-[12.5px] font-medium text-primary hover:bg-primary hover:text-primary-foreground"
                           onClick={() => navigate(`/new?file=${file.file_id}`)}
                         >
+                          <PlayIcon className="size-3" aria-hidden="true" />
                           发起解析
                         </Button>
                       )}
                       <Button
                         type="button"
-                        variant="link"
-                        size="sm"
-                        className="h-auto px-1.5 py-0.5"
-                        onClick={() => {
-                          setArchiveError(null);
-                          setArchiveTarget(file);
-                        }}
+                        variant="ghost"
+                        size="xs"
+                        className="h-7 gap-1 px-2 text-[12.5px] text-muted-foreground hover:text-foreground"
+                        loading={downloadingId === file.file_id}
+                        onClick={() => void handleDownload(file)}
                       >
-                        {archived ? "恢复" : "归档"}
+                        <DownloadIcon className="size-3.5" aria-hidden="true" />
+                        下载
                       </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            className="size-7 text-muted-foreground hover:text-foreground"
+                            aria-label={`文档《${file.file_name}》更多操作`}
+                          >
+                            <MoreHorizontalIcon aria-hidden="true" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-[148px]">
+                          <DropdownMenuItem onSelect={() => setDetail(file)}>
+                            <EyeIcon className="size-3.5" aria-hidden="true" />
+                            查看详情
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setArchiveError(null);
+                              setArchiveTarget(file);
+                            }}
+                          >
+                            {archived ? (
+                              <>
+                                <RotateCcwIcon className="size-3.5" aria-hidden="true" />
+                                恢复文档
+                              </>
+                            ) : (
+                              <>
+                                <ArchiveIcon className="size-3.5" aria-hidden="true" />
+                                归档文档
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -325,8 +362,48 @@ export function DocsPage() {
           >
             重置
           </Button>
-          <small className="end muted">共 {data ? data.total : "—"} 条</small>
+          <small className="end muted tabular-nums">共 {data ? data.total : "—"} 条</small>
         </div>
+        {data && formatCounts.length > 1 && (
+          <div
+            className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-table-header/60 px-[18px] py-2"
+            role="group"
+            aria-label="按格式快捷筛选"
+          >
+            <button
+              type="button"
+              onClick={() => setFormatFilter("")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] transition-colors",
+                !formatFilter
+                  ? "border-primary/35 bg-accent font-medium text-primary"
+                  : "border-transparent bg-card text-muted-foreground hover:border-border hover:text-foreground",
+              )}
+            >
+              <span>全部</span>
+              <span className="tabular-nums opacity-75">{data.items.length}</span>
+            </button>
+            {formatCounts.map(([code, count]) => {
+              const active = formatFilter === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setFormatFilter(active ? "" : code)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] transition-colors",
+                    active
+                      ? "border-primary/35 bg-accent font-medium text-primary"
+                      : "border-transparent bg-card text-muted-foreground hover:border-border hover:text-foreground",
+                  )}
+                >
+                  <span className="font-mono text-[11.5px]">{code}</span>
+                  <span className="tabular-nums opacity-75">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         {renderTable()}
       </Card>
 

@@ -171,7 +171,9 @@ def test_parse_docx_formula(tmp_path):
     validate_document(document, tmp_path, page_count=0)
     assert skills.validate(document) is True
     assert document.assets[0]["asset_type"] == "FORMULA"
-    assert document.assets[0]["path"] == "assets/3.xml"
+    assert document.assets[0]["path"] == "assets/3.tex"
+    assert document.assets[0]["mime_type"] == "text/latex"
+    assert (tmp_path / "assets/3.tex").read_text("utf-8").strip() != ""
 
 
 def test_parse_html_image(tmp_path):
@@ -862,5 +864,83 @@ def test_merge_page_text_items_and_low_quality_warning(tmp_path):
     )
     quality = skills.assess(doc)
     assert any(issue["rule_code"] == "LOW_OCR" and issue["severity"] == "WARN" for issue in quality["issues"])
+
+
+def test_pptx_vector_diagram_clustering_and_crop():
+    from PIL import Image
+    from skills.document import _cluster_pptx_vector_diagrams, _crop_png_region
+
+    # 右侧坐标系（6 条相连线段）应聚成一个示意图；左侧单条分割线与 2 条标注箭头不应被误判为示意图
+    primitives = [
+        [0.55, 0.20, 0.558, 0.72],
+        [0.55, 0.71, 0.94, 0.718],
+        [0.57, 0.35, 0.81, 0.71],
+        [0.64, 0.23, 0.648, 0.72],
+        [0.61, 0.40, 0.645, 0.408],
+        [0.65, 0.22, 0.76, 0.40],
+        # 左侧独立分割线（仅 1 条）
+        [0.01, 0.42, 0.42, 0.428],
+    ]
+    clusters = _cluster_pptx_vector_diagrams(primitives)
+    assert len(clusters) == 1
+    assert clusters[0][0] >= 0.54 and clusters[0][2] <= 0.95
+
+    # 带圆圈节点的有向图（如 A-B-C-H-D-E）：通过 bridge_nodes 连通整张图而不被节点隔断
+    graph_lines = [
+        [0.82, 0.27, 0.83, 0.37],
+        [0.74, 0.44, 0.80, 0.52],
+        [0.84, 0.44, 0.94, 0.53],
+        [0.74, 0.59, 0.80, 0.70],
+        [0.84, 0.58, 0.94, 0.70],
+        [0.82, 0.77, 0.83, 0.88],
+    ]
+    graph_nodes = [
+        [0.80, 0.20, 0.85, 0.27],
+        [0.80, 0.38, 0.85, 0.45],
+        [0.72, 0.52, 0.77, 0.59],
+        [0.94, 0.52, 0.99, 0.59],
+        [0.80, 0.69, 0.85, 0.77],
+        [0.80, 0.88, 0.85, 0.95],
+    ]
+    graph_clusters = _cluster_pptx_vector_diagrams(graph_lines, bridge_nodes=graph_nodes)
+    assert len(graph_clusters) == 1
+    assert graph_clusters[0][1] <= 0.21 and graph_clusters[0][3] >= 0.94
+
+    buf = io.BytesIO()
+    Image.new("RGB", (400, 300), "white").save(buf, format="PNG")
+    cropped = _crop_png_region(buf.getvalue(), clusters[0])
+    assert cropped is not None
+    assert cropped.startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_parse_markdown_gfm_table_formula_and_prose_placeholder(tmp_path):
+    md_file = tmp_path / "spec.md"
+    md_file.write_text(
+        "# 分工表\n\n"
+        "| 成员 | 职责 |\n"
+        "|---|---|\n"
+        "| 成员A | 架构与编排 |\n"
+        "| 成员B | Java 后端 |\n\n"
+        "$$\n"
+        "\\sum_{i=1}^{n} x_i = 1\n"
+        "$$\n\n"
+        "正文中说明占位符格式如 `[[asset:3]]` 不应被误拦。\n",
+        encoding="utf-8",
+    )
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(md_file, Batch(route="NATIVE", pages=()))
+    items = result.parts[0]["items"]
+    assert [it["kind"] for it in items] == ["heading", "table", "formula", "paragraph"]
+    assert items[1]["anchors"][0]["node_path"] == "line:3-6"
+    assert items[2]["asset"]["mime_type"] == "text/latex"
+
+    out_dir = tmp_path / "bundle"
+    out_dir.mkdir()
+    doc = skills.assemble([result], out_dir)
+    validate_document(doc, out_dir, page_count=0)
+    assert skills.validate(doc) is True
+    assert "成员A,架构与编排" in (out_dir / "assets/2.csv").read_text("utf-8")
+
+
 
 

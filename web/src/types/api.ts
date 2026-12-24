@@ -1,4 +1,5 @@
 export type Role = "USER" | "ADMIN";
+export type AccessLevel = "full" | "location" | "denied";
 export type RouteCode = "AUTO" | "TEXT" | "OCR" | "MIXED" | "NATIVE";
 export type RunStatus = "QUEUED" | "RUNNING" | "DONE" | "WARNED" | "FAILED";
 export type ModelMode = "OFF" | "LOCAL" | "EXTERNAL";
@@ -90,12 +91,15 @@ export interface Run {
   progress: number;
   error_code: string | null;
   archived?: boolean;
+  access_level?: AccessLevel;
 }
 
 export interface Revision {
   rev_no: number;
   published_at: string;
+  page_count?: number;
   restored_from: number | null;
+  access_level?: AccessLevel;
 }
 
 export interface Step {

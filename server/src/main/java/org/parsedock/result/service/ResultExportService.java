@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -39,6 +40,7 @@ public class ResultExportService {
     private static final Pattern SAFE_FILE_NAME = Pattern.compile(
         "^[A-Za-z0-9_-]+\\.[A-Za-z0-9]+$"
     );
+    private static final long MAX_INLINE_ASSET_BYTES = 512L * 1024L;
     private static final MediaType EXPORT_MEDIA_TYPE =
         MediaType.APPLICATION_OCTET_STREAM;
 
@@ -119,9 +121,6 @@ public class ResultExportService {
         List<StepResponse> stepResponses
     ) {
         byte[] ir = json(context.document());
-        byte[] body = bodyRenderer
-            .render(context.blocks(), context.assets())
-            .getBytes(StandardCharsets.UTF_8);
         byte[] quality = json(context.quality());
         byte[] steps = json(stepResponses);
 
@@ -131,9 +130,8 @@ public class ResultExportService {
         );
         List<VerifiedAsset> verifiedAssets =
             new ArrayList<>(assets.size());
-        Map<String, String> manifestFiles = new LinkedHashMap<>();
-        manifestFiles.put("ir.json", sha256Hex(ir));
-        manifestFiles.put("body.md", sha256Hex(body));
+        Map<Integer, byte[]> inlineAssetBytes = new LinkedHashMap<>();
+        Map<String, String> assetDigests = new LinkedHashMap<>();
         for (AssetEntity asset : assets) {
             if (!SAFE_FILE_NAME.matcher(asset.getFileName()).matches()) {
                 throw exportIntegrity();
@@ -150,12 +148,28 @@ public class ResultExportService {
                 throw exportIntegrity();
             }
             String path = "assets/" + asset.getFileName();
-            if (manifestFiles.containsKey(path)) {
+            if (assetDigests.containsKey(path)) {
                 throw exportIntegrity();
             }
-            manifestFiles.put(path, verified.sha256Hex());
+            assetDigests.put(path, verified.sha256Hex());
             verifiedAssets.add(new VerifiedAsset(asset, verified));
+
+            if (shouldInlineForMarkdown(asset, verified.sizeBytes())) {
+                inlineAssetBytes.put(
+                    asset.getBlockNo(),
+                    readVerifiedBytes(asset, verified, context.job().getRequestNo())
+                );
+            }
         }
+
+        byte[] body = bodyRenderer
+            .render(context.blocks(), context.assets(), inlineAssetBytes)
+            .getBytes(StandardCharsets.UTF_8);
+
+        Map<String, String> manifestFiles = new LinkedHashMap<>();
+        manifestFiles.put("ir.json", sha256Hex(ir));
+        manifestFiles.put("body.md", sha256Hex(body));
+        manifestFiles.putAll(assetDigests);
         manifestFiles.put("quality.json", sha256Hex(quality));
         manifestFiles.put("steps.json", sha256Hex(steps));
 
@@ -173,6 +187,36 @@ public class ResultExportService {
             manifestBytes,
             List.copyOf(verifiedAssets)
         );
+    }
+
+    private boolean shouldInlineForMarkdown(AssetEntity asset, long sizeBytes) {
+        if (sizeBytes <= 0 || sizeBytes > MAX_INLINE_ASSET_BYTES) {
+            return false;
+        }
+        String type = asset.getAssetType();
+        return "TABLE".equals(type) || "FORMULA".equals(type);
+    }
+
+    private byte[] readVerifiedBytes(
+        AssetEntity asset,
+        StoredObjectReader.VerifiedObject verified,
+        String requestNo
+    ) {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream(
+            (int) Math.min(verified.sizeBytes(), MAX_INLINE_ASSET_BYTES)
+        );
+        try {
+            storedObjectReader.writeVerifiedTo(
+                verified.objectKey(),
+                requestNo,
+                asset.getSha256(),
+                verified.sizeBytes(),
+                buffer
+            );
+            return buffer.toByteArray();
+        } catch (StoredObjectException | IOException ex) {
+            throw exportIntegrity();
+        }
     }
 
     private byte[] json(Object value) {

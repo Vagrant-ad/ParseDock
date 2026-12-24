@@ -50,6 +50,7 @@ export type Query =
 export interface Client {
   getResult(requestNo: string, revNo: number, signal?: AbortSignal): Promise<IR>;
   getPreview(requestNo: string, revNo: number, query: Query, signal?: AbortSignal): Promise<Blob>;
+  downloadOriginal?(fileId: string, signal?: AbortSignal): Promise<Blob>;
   downloadAsset(requestNo: string, revNo: number, blockNo: number, signal?: AbortSignal): Promise<Blob>;
   exportResult(requestNo: string, revNo: number, part: ExportPart, signal?: AbortSignal): Promise<Blob>;
   getLocation(requestNo: string, revNo?: number, signal?: AbortSignal): Promise<LocationResult>;
@@ -62,6 +63,8 @@ export interface Client {
 
 export interface AccessResolution {
   access: Access;
+  fileId?: string;
   filename?: string;
+  formatCode?: string;
   message?: string;
 }

@@ -89,9 +89,9 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
   const downloadAbort = useRef<AbortController | null>(null);
   const [copiedKey, setCopiedKey] = useState<string>();
   const copyTimer = useRef<number | null>(null);
-  const [imageZoom, setImageZoom] = useState(100);
+  const [imageZoom, setImageZoom] = useState<number | null>(null);
   const [bigOpen, setBigOpen] = useState(false);
-  const [bigZoom, setBigZoom] = useState(100);
+  const [bigZoom, setBigZoom] = useState<number | null>(null);
   const bigTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -164,9 +164,9 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
 
   useEffect(() => {
     setPreviewMode("table");
-    setImageZoom(100);
+    setImageZoom(null);
     setBigOpen(false);
-    setBigZoom(100);
+    setBigZoom(null);
   }, [assetKey]);
 
   useEffect(() => {
@@ -439,7 +439,7 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
                   <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[12px] font-medium text-muted-foreground">
-                        图片预览 · {imageZoom}%（相对预览区宽度）
+                        {imageZoom === null ? "图片预览 · 完整适应显示" : `图片预览 · ${imageZoom}%（手动缩放）`}
                       </span>
                       <div className="flex items-center gap-1">
                         <Button
@@ -448,21 +448,24 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
                           size="icon-xs"
                           className="size-7"
                           aria-label="缩小图片"
-                          disabled={imageZoom <= 25}
-                          onClick={() => setImageZoom((value) => Math.max(25, value - 25))}
+                          disabled={imageZoom !== null && imageZoom <= 25}
+                          onClick={() => setImageZoom((value) => Math.max(25, (value ?? 100) - 25))}
                         >
                           <MinusIcon />
                         </Button>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant={imageZoom === null ? "secondary" : "ghost"}
                           size="xs"
-                          className="h-7 min-w-[46px] px-1.5 tabular-nums"
-                          aria-label={`重置图片缩放，当前 ${imageZoom}%`}
-                          title="重置图片缩放为 100%"
-                          onClick={() => setImageZoom(100)}
+                          className={cn(
+                            "h-7 min-w-[46px] px-1.5 tabular-nums",
+                            imageZoom === null && "bg-accent text-primary hover:bg-accent",
+                          )}
+                          aria-label={imageZoom === null ? "当前为完整适应显示" : `重置为完整适应显示，当前 ${imageZoom}%`}
+                          title="点击恢复完整图片适应显示"
+                          onClick={() => setImageZoom(null)}
                         >
-                          {imageZoom}%
+                          {imageZoom === null ? "适应" : `${imageZoom}%`}
                         </Button>
                         <Button
                           type="button"
@@ -470,8 +473,8 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
                           size="icon-xs"
                           className="size-7"
                           aria-label="放大图片"
-                          disabled={imageZoom >= 300}
-                          onClick={() => setImageZoom((value) => Math.min(300, value + 25))}
+                          disabled={imageZoom !== null && imageZoom >= 300}
+                          onClick={() => setImageZoom((value) => Math.min(300, (value ?? 100) + 25))}
                         >
                           <PlusIcon />
                         </Button>
@@ -482,7 +485,7 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
                           size="xs"
                           className="h-7 gap-1 bg-card px-2 text-[11.5px]"
                           onClick={() => {
-                            setBigZoom(100);
+                            setBigZoom(null);
                             setBigOpen(true);
                           }}
                         >
@@ -491,13 +494,25 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
                         </Button>
                       </div>
                     </div>
-                    <div className="max-h-[380px] overflow-auto rounded-[8px] border border-border bg-table-header p-2.5">
+                    <div
+                      className={cn(
+                        "rounded-[8px] border border-border bg-white p-3",
+                        imageZoom === null
+                          ? "flex h-[min(460px,calc(100dvh-310px))] min-h-[260px] items-center justify-center overflow-hidden"
+                          : "max-h-[min(460px,calc(100dvh-310px))] overflow-auto",
+                      )}
+                    >
                       <img
                         src={current.url}
                         alt={assetDisplayName(activeAsset)}
                         draggable={false}
-                        className="mx-auto block h-auto max-w-none rounded-[4px]"
-                        style={{ width: `${imageZoom}%`, maxWidth: imageZoom <= 100 ? "100%" : "none" }}
+                        className={cn(
+                          "block rounded-[4px]",
+                          imageZoom === null
+                            ? "max-h-full max-w-full h-auto w-auto object-contain"
+                            : "mx-auto h-auto max-w-none",
+                        )}
+                        style={imageZoom === null ? undefined : { width: `${imageZoom}%` }}
                         onError={() => {
                           if (current.kind === "image") URL.revokeObjectURL(current.url);
                           if (assetKey) {
@@ -525,19 +540,21 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
                             variant="outline"
                             size="icon-sm"
                             aria-label="缩小大图"
-                            disabled={bigZoom <= 25}
-                            onClick={() => setBigZoom((value) => Math.max(25, value - 25))}
+                            disabled={bigZoom !== null && bigZoom <= 25}
+                            onClick={() => setBigZoom((value) => Math.max(25, (value ?? 100) - 25))}
                           >
                             <MinusIcon />
                           </Button>
-                          <span className="min-w-[52px] text-center text-[12.5px] tabular-nums">{bigZoom}%</span>
+                          <span className="min-w-[52px] text-center text-[12.5px] tabular-nums">
+                            {bigZoom === null ? "适应" : `${bigZoom}%`}
+                          </span>
                           <Button
                             type="button"
                             variant="outline"
                             size="icon-sm"
                             aria-label="放大大图"
-                            disabled={bigZoom >= 300}
-                            onClick={() => setBigZoom((value) => Math.min(300, value + 25))}
+                            disabled={bigZoom !== null && bigZoom >= 300}
+                            onClick={() => setBigZoom((value) => Math.min(300, (value ?? 100) + 25))}
                           >
                             <PlusIcon />
                           </Button>
@@ -546,9 +563,9 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
                             variant="ghost"
                             size="sm"
                             className="h-8 px-2 text-[12px]"
-                            onClick={() => setBigZoom(100)}
+                            onClick={() => setBigZoom(null)}
                           >
-                            重置
+                            完整适应
                           </Button>
                         </div>
                         <Button type="button" variant="outline" size="sm" onClick={() => setBigOpen(false)}>
@@ -557,13 +574,25 @@ export function AssetsPanel({ client, result, active, activeAssetNo, onOpenAsset
                       </div>
                     }
                   >
-                    <div className="max-h-[68vh] overflow-auto rounded-[8px] border border-border bg-table-header p-3">
+                    <div
+                      className={cn(
+                        "rounded-[8px] border border-border bg-white p-3",
+                        bigZoom === null
+                          ? "flex h-[68vh] items-center justify-center overflow-hidden"
+                          : "max-h-[68vh] overflow-auto",
+                      )}
+                    >
                       <img
                         src={current.url}
                         alt={assetDisplayName(activeAsset)}
                         draggable={false}
-                        className="mx-auto block h-auto max-w-none"
-                        style={{ width: `${bigZoom}%`, maxWidth: bigZoom <= 100 ? "100%" : "none" }}
+                        className={cn(
+                          "block",
+                          bigZoom === null
+                            ? "max-h-full max-w-full h-auto w-auto object-contain"
+                            : "mx-auto h-auto max-w-none",
+                        )}
+                        style={bigZoom === null ? undefined : { width: `${bigZoom}%` }}
                       />
                     </div>
                   </Dialog>

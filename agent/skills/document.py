@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import atexit
 import base64
 import csv
 import io
+import logging
 import mimetypes
 import os
 import re
@@ -10,10 +12,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unicodedata
 import zipfile
+from collections import OrderedDict
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
+
+LOGGER = logging.getLogger(__name__)
 
 # 避免 Windows 下 huggingface_hub 的 xet 传输在无代理/弱网环境挂起
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
@@ -434,7 +440,9 @@ def _garbled_ratio(text: str) -> float:
     return bad / len(characters)
 
 
-def _convert_legacy_office(source: Path, target_suffix: str) -> tuple[Path, Path]:
+def _convert_legacy_office(
+    source: Path, target_suffix: str, *, shapes_dir: Path | None = None
+) -> tuple[Path, Path]:
     source = source.resolve()
     temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_legacy_"))
     target = temp_dir / f"{source.stem}{target_suffix}"
@@ -446,17 +454,20 @@ def _convert_legacy_office(source: Path, target_suffix: str) -> tuple[Path, Path
         if not existing_path
         else f"{agent_dir}{os.pathsep}{existing_path}"
     )
+    command = [
+        sys.executable,
+        "-m",
+        "skills.legacy_office",
+        str(source),
+        str(target),
+    ]
+    if shapes_dir is not None:
+        command.append(str(shapes_dir))
     result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "skills.legacy_office",
-            str(source),
-            str(target),
-        ],
+        command,
         capture_output=True,
         text=True,
-        timeout=120,
+        timeout=180,
         check=False,
         env=environment,
     )
@@ -493,6 +504,8 @@ def _shape_bbox(
     scale_y: float = 1.0,
     offset_x: float = 0.0,
     offset_y: float = 0.0,
+    *,
+    allow_degenerate: bool = False,
 ) -> list[float] | None:
     left = shape.left
     top = shape.top
@@ -504,13 +517,334 @@ def _shape_bbox(
     top = float(top) * scale_y + offset_y
     shape_width = float(shape_width) * scale_x
     shape_height = float(shape_height) * scale_y
-    x1 = max(0.0, min(1.0, left / width))
-    x2 = max(0.0, min(1.0, (left + shape_width) / width))
-    y1 = max(0.0, min(1.0, top / height))
-    y2 = max(0.0, min(1.0, (top + shape_height) / height))
+    raw_x1 = left / width
+    raw_x2 = (left + shape_width) / width
+    raw_y1 = top / height
+    raw_y2 = (top + shape_height) / height
+    x1 = max(0.0, min(1.0, min(raw_x1, raw_x2)))
+    x2 = max(0.0, min(1.0, max(raw_x1, raw_x2)))
+    y1 = max(0.0, min(1.0, min(raw_y1, raw_y2)))
+    y2 = max(0.0, min(1.0, max(raw_y1, raw_y2)))
+    if allow_degenerate:
+        if x1 >= x2:
+            x1 = max(0.0, x1 - 0.004)
+            x2 = min(1.0, x2 + 0.004)
+        if y1 >= y2:
+            y1 = max(0.0, y1 - 0.004)
+            y2 = min(1.0, y2 + 0.004)
     if x1 >= x2 or y1 >= y2:
         return None
     return [round(x1, 6), round(y1, 6), round(x2, 6), round(y2, 6)]
+
+
+def _crop_png_region(
+    png_bytes: bytes | None, bbox: list[float], pad: float = 0.008
+) -> bytes | None:
+    if not png_bytes or len(bbox) != 4:
+        return None
+    try:
+        with Image.open(io.BytesIO(png_bytes)) as image:
+            img_w, img_h = image.size
+            if img_w <= 0 or img_h <= 0:
+                return None
+            x1 = max(0, int(round((bbox[0] - pad) * img_w)))
+            y1 = max(0, int(round((bbox[1] - pad) * img_h)))
+            x2 = min(img_w, int(round((bbox[2] + pad) * img_w)))
+            y2 = min(img_h, int(round((bbox[3] + pad) * img_h)))
+            if x2 - x1 < 4 or y2 - y1 < 4:
+                return None
+            cropped = image.crop((x1, y1, x2, y2))
+            buffer = io.BytesIO()
+            cropped.save(buffer, format="PNG")
+            return buffer.getvalue()
+    except Exception:
+        return None
+
+
+_WEB_SAFE_IMAGE_MIMES = {
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+}
+
+
+def _extract_ole_blip_png(
+    shape,
+    slide_part,
+    slide_png: bytes | None,
+    bbox: list[float],
+    exported_png_path: Path | None = None,
+) -> bytes | None:
+    """
+    OLE 公式/对象出图优先级：
+    1. PowerPoint COM 单对象隔离导出 PNG（shape.Export，无遮挡、无字距错位、无比例变形）；
+    2. 对象自带位图（PNG/JPEG/WEBP/GIF）无损直取；
+    3. 非 Office 环境下回退按 bbox 从高清页图裁切。
+    """
+    if exported_png_path is not None and exported_png_path.is_file():
+        try:
+            data = exported_png_path.read_bytes()
+            if data.startswith(PNG_MAGIC):
+                return data
+        except OSError:
+            pass
+
+    try:
+        rel_ids = shape._element.xpath(
+            ".//*[local-name()='blip']/@*[local-name()='embed']"
+        )
+        for rid in rel_ids:
+            related = slide_part.related_part(rid)
+            blob = getattr(related, "blob", None)
+            if not blob:
+                continue
+            mime = (
+                (getattr(related, "content_type", "") or "")
+                .split(";", 1)[0]
+                .strip()
+                .lower()
+            )
+            ext = Path(str(getattr(related, "partname", ""))).suffix.lower().lstrip(".")
+            if mime in _WEB_SAFE_IMAGE_MIMES and ext in {
+                "png",
+                "jpg",
+                "jpeg",
+                "webp",
+                "gif",
+            }:
+                if mime == "image/png":
+                    return blob
+                with Image.open(io.BytesIO(blob)) as im:
+                    buf = io.BytesIO()
+                    im.convert(
+                        "RGBA" if im.mode in {"RGBA", "LA", "P"} else "RGB"
+                    ).save(buf, format="PNG")
+                    return buf.getvalue()
+    except Exception:
+        pass
+
+    return _crop_png_region(slide_png, bbox, pad=0.006)
+
+
+def _omml_to_latex(node) -> str:
+    """将原生 OMML (m:oMath) XML 确定性转换为标准 LaTeX 表达式"""
+    local = node.tag.split("}", 1)[-1] if isinstance(node.tag, str) else ""
+
+    def child_named(parent, name: str):
+        for ch in parent:
+            if isinstance(ch.tag, str) and ch.tag.split("}", 1)[-1] == name:
+                return ch
+        return None
+
+    def children_named(parent, name: str):
+        return [
+            ch
+            for ch in parent
+            if isinstance(ch.tag, str) and ch.tag.split("}", 1)[-1] == name
+        ]
+
+    def attr_val(el) -> str | None:
+        if el is None:
+            return None
+        for k, v in el.attrib.items():
+            if k.split("}", 1)[-1] == "val":
+                return v
+        return None
+
+    def join_children(parent) -> str:
+        return "".join(_omml_to_latex(ch) for ch in parent)
+
+    if local == "t":
+        return node.text or ""
+    if local in {"rPr", "ctrlPr", "fPr", "dPr", "naryPr", "radPr", "mPr", "eqArrPr"}:
+        return ""
+    if local == "f":
+        num = child_named(node, "num")
+        den = child_named(node, "den")
+        return f"\\frac{{{join_children(num) if num is not None else ''}}}{{{join_children(den) if den is not None else ''}}}"
+    if local == "sSup":
+        e = child_named(node, "e")
+        sup = child_named(node, "sup")
+        return f"{{{join_children(e) if e is not None else ''}}}^{{{join_children(sup) if sup is not None else ''}}}"
+    if local == "sSub":
+        e = child_named(node, "e")
+        sub = child_named(node, "sub")
+        return f"{{{join_children(e) if e is not None else ''}}}_{{{join_children(sub) if sub is not None else ''}}}"
+    if local == "sSubSup":
+        e = child_named(node, "e")
+        sub = child_named(node, "sub")
+        sup = child_named(node, "sup")
+        return (
+            f"{{{join_children(e) if e is not None else ''}}}"
+            f"_{{{join_children(sub) if sub is not None else ''}}}"
+            f"^{{{join_children(sup) if sup is not None else ''}}}"
+        )
+    if local == "rad":
+        deg = child_named(node, "deg")
+        e = child_named(node, "e")
+        deg_text = join_children(deg).strip() if deg is not None else ""
+        inner = join_children(e) if e is not None else ""
+        return f"\\sqrt[{deg_text}]{{{inner}}}" if deg_text else f"\\sqrt{{{inner}}}"
+    if local == "nary":
+        pr = child_named(node, "naryPr")
+        chr_val = attr_val(child_named(pr, "chr")) if pr is not None else None
+        op_map = {"∑": "\\sum", "∏": "\\prod", "∫": "\\int", "∬": "\\iint", "∮": "\\oint"}
+        op = op_map.get(chr_val or "∑", chr_val or "\\sum")
+        sub = child_named(node, "sub")
+        sup = child_named(node, "sup")
+        e = child_named(node, "e")
+        sub_s = join_children(sub).strip() if sub is not None else ""
+        sup_s = join_children(sup).strip() if sup is not None else ""
+        parts = [op]
+        if sub_s:
+            parts.append(f"_{{{sub_s}}}")
+        if sup_s:
+            parts.append(f"^{{{sup_s}}}")
+        if e is not None:
+            parts.append(f" {join_children(e)}")
+        return "".join(parts)
+    if local == "d":
+        pr = child_named(node, "dPr")
+        beg = (attr_val(child_named(pr, "begChr")) if pr is not None else None) or "("
+        end = (attr_val(child_named(pr, "endChr")) if pr is not None else None) or ")"
+        items = [join_children(e) for e in children_named(node, "e")]
+        return f"\\left{beg}{', '.join(items)}\\right{end}"
+    if local == "m":
+        rows = []
+        for mr in children_named(node, "mr"):
+            cells = [join_children(e).strip() for e in children_named(mr, "e")]
+            rows.append(" & ".join(cells))
+        return "\\begin{matrix}" + " \\\\ ".join(rows) + "\\end{matrix}"
+    return join_children(node)
+
+
+def _normalize_pptx_picture(
+    blob: bytes,
+    content_type: str,
+    extension: str,
+    slide_png: bytes | None,
+    bbox: list[float],
+) -> tuple[bytes, str, str]:
+    mime = (content_type or "").split(";", 1)[0].strip().lower()
+    if mime in _WEB_SAFE_IMAGE_MIMES and extension in {"png", "jpg", "jpeg", "webp", "gif"}:
+        return blob, mime, extension
+    if extension not in {"wmf", "emf"} and "wmf" not in mime and "emf" not in mime:
+        try:
+            with Image.open(io.BytesIO(blob)) as image:
+                buffer = io.BytesIO()
+                image.convert(
+                    "RGBA" if image.mode in {"RGBA", "LA", "P"} else "RGB"
+                ).save(buffer, format="PNG")
+                return buffer.getvalue(), "image/png", "png"
+        except Exception:
+            pass
+    cropped = _crop_png_region(slide_png, bbox, pad=0.004)
+    if cropped:
+        return cropped, "image/png", "png"
+    return blob, mime or "image/png", extension or "png"
+
+
+def _boxes_overlap_with_margin(
+    a: list[float], b: list[float], margin: float
+) -> bool:
+    return (
+        a[0] - margin <= b[2]
+        and b[0] - margin <= a[2]
+        and a[1] - margin <= b[3]
+        and b[1] - margin <= a[3]
+    )
+
+
+def _union_bbox(boxes: list[list[float]]) -> list[float]:
+    return [
+        round(min(box[0] for box in boxes), 6),
+        round(min(box[1] for box in boxes), 6),
+        round(max(box[2] for box in boxes), 6),
+        round(max(box[3] for box in boxes), 6),
+    ]
+
+
+def _cluster_pptx_vector_diagrams(
+    primitives: list[list[float]],
+    *,
+    bridge_nodes: list[list[float]] | None = None,
+    margin: float = 0.035,
+    min_count: int = 4,
+) -> list[list[float]]:
+    """
+    聚类示意图：将相连的矢量线/曲线/空几何形状（primitives）与图节点（bridge_nodes，如流程图方框、
+    有向图圆圈节点 A/B/C/D/E/H）共同构建连通分量；每个有效示意图分量仍要求包含至少 min_count 个矢量原语。
+    """
+    n_prim = len(primitives)
+    if n_prim < min_count:
+        return []
+    all_boxes = list(primitives) + list(bridge_nodes or [])
+    total = len(all_boxes)
+    parent = list(range(total))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+
+    for i in range(total):
+        for j in range(i + 1, total):
+            # 两个纯节点之间仅当至少一方连接过矢量线才合并，避免普通文本形状彼此黏连
+            if i >= n_prim and j >= n_prim:
+                continue
+            if _boxes_overlap_with_margin(all_boxes[i], all_boxes[j], margin):
+                union(i, j)
+
+    groups: dict[int, tuple[int, list[list[float]]]] = {}
+    for idx, box in enumerate(all_boxes):
+        root = find(idx)
+        prim_cnt, boxes = groups.get(root, (0, []))
+        if idx < n_prim:
+            prim_cnt += 1
+        boxes.append(box)
+        groups[root] = (prim_cnt, boxes)
+
+    clusters: list[list[float]] = []
+    for prim_cnt, boxes in groups.values():
+        if prim_cnt < min_count:
+            continue
+        merged = _union_bbox(boxes)
+        w = merged[2] - merged[0]
+        h = merged[3] - merged[1]
+        if w >= 0.12 and h >= 0.12 and w * h >= 0.025:
+            clusters.append(merged)
+    return clusters
+
+
+def _is_ole_formula_shape(shape) -> bool:
+    try:
+        for ole in shape._element.xpath(".//*[local-name()='oleObj']"):
+            prog = (ole.get("progId") or "").lower()
+            name = (ole.get("name") or "").lower()
+            if any(
+                token in prog or token in name
+                for token in ("equation", "math", "dsmt", "formula")
+            ):
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def _center_inside(bbox: list[float], container: list[float], margin: float) -> bool:
+    cx = (bbox[0] + bbox[2]) / 2.0
+    cy = (bbox[1] + bbox[3]) / 2.0
+    return (
+        container[0] - margin <= cx <= container[2] + margin
+        and container[1] - margin <= cy <= container[3] + margin
+    )
 
 
 def _iter_pptx_shapes(shapes, scale_x=1.0, scale_y=1.0, offset_x=0.0, offset_y=0.0):
@@ -553,6 +887,44 @@ def _read_text(source: Path) -> str:
     raise ValueError("unable to decode text file")
 
 
+_MD_TABLE_SEP_RE = re.compile(
+    r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$"
+)
+_MD_SINGLE_COL_SEP_RE = re.compile(r"^\s*\|\s*:?-{3,}:?\s*\|\s*$")
+_MD_HR_RE = re.compile(r"^\s*(?:[-*_]\s*){3,}$")
+_ASSET_PLACEHOLDER_RE = re.compile(r"^\[\[asset:\d+\]\]$")
+
+
+def _is_md_table_sep(line: str) -> bool:
+    return bool(_MD_TABLE_SEP_RE.match(line) or _MD_SINGLE_COL_SEP_RE.match(line))
+
+
+def _split_md_table_row(line: str) -> list[str]:
+    stripped = line.strip()
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|") and not stripped.endswith(r"\|"):
+        stripped = stripped[:-1]
+    cells: list[str] = []
+    buf: list[str] = []
+    escaped = False
+    for ch in stripped:
+        if escaped:
+            buf.append(ch)
+            escaped = False
+        elif ch == "\\":
+            escaped = True
+        elif ch == "|":
+            cells.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+    if escaped:
+        buf.append("\\")
+    cells.append("".join(buf).strip())
+    return cells
+
+
 def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
     lines = text.splitlines()
     items: list[dict] = []
@@ -560,26 +932,39 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
     paragraph_start: int | None = None
     list_items: list[str] = []
     list_start: int | None = None
+    quote_lines: list[str] = []
+    quote_start: int | None = None
     code_lines: list[str] = []
     code_start: int | None = None
-    in_code = False
+    code_fence: str | None = None
+    math_lines: list[str] = []
+    math_start: int | None = None
+    in_math = False
 
-    def add(kind: str, value: str, level: int | None, start: int, end: int) -> None:
-        items.append(
-            {
-                "kind": kind,
-                "text": value,
-                "level": level,
-                "confidence": 1.0,
-                "anchors": [
-                    {
-                        "part_no": 1,
-                        "kind": "NODE",
-                        "node_path": f"line:{start}-{end}",
-                    }
-                ],
-            }
-        )
+    def add(
+        kind: str,
+        value: str,
+        level: int | None,
+        start: int,
+        end: int,
+        asset: dict | None = None,
+    ) -> None:
+        item: dict[str, Any] = {
+            "kind": kind,
+            "text": value,
+            "level": level,
+            "confidence": 1.0,
+            "anchors": [
+                {
+                    "part_no": 1,
+                    "kind": "NODE",
+                    "node_path": f"line:{start}-{end}",
+                }
+            ],
+        }
+        if asset is not None:
+            item["asset"] = asset
+        items.append(item)
 
     def flush_paragraph(end: int) -> None:
         nonlocal paragraph, paragraph_start
@@ -595,30 +980,148 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
             list_items = []
             list_start = None
 
-    for line_no, line in enumerate(lines, start=1):
-        if markdown and in_code:
-            if line.strip().startswith("```"):
+    def flush_quote(end: int) -> None:
+        nonlocal quote_lines, quote_start
+        if quote_lines:
+            add("paragraph", "\n".join(quote_lines), None, quote_start, end)
+            quote_lines = []
+            quote_start = None
+
+    idx = 0
+    total = len(lines)
+    while idx < total:
+        line_no = idx + 1
+        line = lines[idx]
+        stripped = line.strip()
+
+        if markdown and code_fence is not None:
+            if stripped.startswith(code_fence) and stripped.strip(code_fence[0]).strip() == "":
                 if code_lines:
                     add("code", "\n".join(code_lines), None, code_start, line_no - 1)
                 code_lines = []
                 code_start = None
-                in_code = False
+                code_fence = None
             else:
                 code_lines.append(line)
+            idx += 1
             continue
 
-        if markdown and line.strip().startswith("```"):
-            flush_paragraph(line_no - 1)
-            flush_list(line_no - 1)
-            in_code = True
-            code_start = line_no + 1
+        if markdown and in_math:
+            if stripped == "$$":
+                expr = "\n".join(math_lines).strip()
+                if expr:
+                    add(
+                        "formula",
+                        "",
+                        None,
+                        math_start,
+                        line_no,
+                        asset={
+                            "data": expr.encode("utf-8"),
+                            "mime_type": "text/latex",
+                            "extension": "tex",
+                            "caption": "Markdown 公式",
+                            "confidence": 1.0,
+                        },
+                    )
+                math_lines = []
+                math_start = None
+                in_math = False
+            else:
+                math_lines.append(line)
+            idx += 1
             continue
 
         if markdown:
+            fence_match = re.match(r"^(`{3,}|~{3,})", stripped)
+            if fence_match:
+                flush_paragraph(line_no - 1)
+                flush_list(line_no - 1)
+                flush_quote(line_no - 1)
+                code_fence = fence_match.group(1)
+                code_start = line_no + 1
+                idx += 1
+                continue
+
+            if stripped.startswith("$$"):
+                flush_paragraph(line_no - 1)
+                flush_list(line_no - 1)
+                flush_quote(line_no - 1)
+                if stripped.endswith("$$") and len(stripped) > 4:
+                    expr = stripped[2:-2].strip()
+                    if expr:
+                        add(
+                            "formula",
+                            "",
+                            None,
+                            line_no,
+                            line_no,
+                            asset={
+                                "data": expr.encode("utf-8"),
+                                "mime_type": "text/latex",
+                                "extension": "tex",
+                                "caption": "Markdown 公式",
+                                "confidence": 1.0,
+                            },
+                        )
+                else:
+                    in_math = True
+                    math_start = line_no
+                    rest = stripped[2:].strip()
+                    if rest:
+                        math_lines.append(rest)
+                idx += 1
+                continue
+
+            # GFM 管道表格：表头行 + 分隔行 + 数据行 -> 转为 IR table 块与 CSV 资产
+            if (
+                "|" in line
+                and idx + 1 < total
+                and _is_md_table_sep(lines[idx + 1])
+            ):
+                flush_paragraph(line_no - 1)
+                flush_list(line_no - 1)
+                flush_quote(line_no - 1)
+                table_start = line_no
+                rows = [_split_md_table_row(line)]
+                cursor = idx + 2
+                while cursor < total:
+                    candidate = lines[cursor]
+                    if not candidate.strip() or "|" not in candidate:
+                        break
+                    if re.match(r"^(#{1,6}\s+|`{3,}|~{3,})", candidate.strip()):
+                        break
+                    rows.append(_split_md_table_row(candidate))
+                    cursor += 1
+                col_count = max((len(r) for r in rows), default=0)
+                if col_count > 0:
+                    buffer = io.StringIO(newline="")
+                    writer = csv.writer(buffer, lineterminator="\n")
+                    for row in rows:
+                        padded = row + [""] * (col_count - len(row))
+                        writer.writerow(padded[:col_count])
+                    add(
+                        "table",
+                        "",
+                        None,
+                        table_start,
+                        cursor,
+                        asset={
+                            "data": buffer.getvalue().encode("utf-8"),
+                            "mime_type": "text/csv",
+                            "extension": "csv",
+                            "caption": "Markdown 表格",
+                            "confidence": 1.0,
+                        },
+                    )
+                idx = cursor
+                continue
+
             heading = re.match(r"^(#{1,6})\s+(.*)$", line)
             if heading:
                 flush_paragraph(line_no - 1)
                 flush_list(line_no - 1)
+                flush_quote(line_no - 1)
                 add(
                     "heading",
                     heading.group(2).strip(),
@@ -626,28 +1129,70 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
                     line_no,
                     line_no,
                 )
+                idx += 1
                 continue
+
+            if _MD_HR_RE.match(line):
+                flush_paragraph(line_no - 1)
+                flush_list(line_no - 1)
+                flush_quote(line_no - 1)
+                idx += 1
+                continue
+
+            quote_match = re.match(r"^\s*>\s?(.*)$", line)
+            if quote_match:
+                flush_paragraph(line_no - 1)
+                flush_list(line_no - 1)
+                if quote_start is None:
+                    quote_start = line_no
+                quote_lines.append(quote_match.group(1).strip())
+                idx += 1
+                continue
+            flush_quote(line_no - 1)
+
             if re.match(r"^\s*(?:[-*+]|\d+\.)\s+", line):
                 flush_paragraph(line_no - 1)
                 if list_start is None:
                     list_start = line_no
-                list_items.append(line.strip())
+                list_items.append(stripped)
+                idx += 1
                 continue
             flush_list(line_no - 1)
 
-        if not line.strip():
+        if not stripped:
             flush_paragraph(line_no - 1)
             flush_list(line_no - 1)
+            flush_quote(line_no - 1)
+            idx += 1
             continue
 
         if paragraph_start is None:
             paragraph_start = line_no
-        paragraph.append(line.strip())
+        paragraph.append(stripped)
+        idx += 1
 
-    flush_paragraph(len(lines))
-    flush_list(len(lines))
-    if in_code and code_lines:
-        add("code", "\n".join(code_lines), None, code_start, len(lines))
+    flush_paragraph(total)
+    flush_list(total)
+    flush_quote(total)
+    if code_fence is not None and code_lines:
+        add("code", "\n".join(code_lines), None, code_start, total)
+    if in_math and math_lines:
+        expr = "\n".join(math_lines).strip()
+        if expr:
+            add(
+                "formula",
+                "",
+                None,
+                math_start,
+                total,
+                asset={
+                    "data": expr.encode("utf-8"),
+                    "mime_type": "text/latex",
+                    "extension": "tex",
+                    "caption": "Markdown 公式",
+                    "confidence": 1.0,
+                },
+            )
     return items
 
 
@@ -661,6 +1206,18 @@ class DocumentParsingSkills:
     def __init__(self) -> None:
         self._converters: dict[bool, DocumentConverter] = {}
         self._rapidocr: RapidOCR | None = None
+        self._pptx_pdf_lock = threading.Lock()
+        self._pptx_pdf_cache: OrderedDict[
+            tuple[str, int, int], tuple[Path, Path, Path]
+        ] = OrderedDict()
+        atexit.register(self._cleanup_pptx_pdf_cache)
+
+    def _cleanup_pptx_pdf_cache(self) -> None:
+        with self._pptx_pdf_lock:
+            entries = list(self._pptx_pdf_cache.values())
+            self._pptx_pdf_cache.clear()
+        for _, _, temp_dir in entries:
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
     def _get_converter(self, ocr: bool) -> DocumentConverter:
         if ocr not in self._converters:
@@ -1004,8 +1561,25 @@ class DocumentParsingSkills:
                     )
 
                 for formula in element._p.xpath(".//m:oMath"):
-                    from lxml import etree
+                    latex_expr = _omml_to_latex(formula).strip()
+                    if latex_expr:
+                        formula_asset = {
+                            "data": latex_expr.encode("utf-8"),
+                            "mime_type": "text/latex",
+                            "extension": "tex",
+                            "caption": "DOCX 公式",
+                            "confidence": 1.0,
+                        }
+                    else:
+                        from lxml import etree
 
+                        formula_asset = {
+                            "data": etree.tostring(formula, encoding="utf-8"),
+                            "mime_type": "application/xml",
+                            "extension": "xml",
+                            "caption": "DOCX 公式",
+                            "confidence": 1.0,
+                        }
                     items.append(
                         {
                             "kind": "formula",
@@ -1019,13 +1593,7 @@ class DocumentParsingSkills:
                                     "node_path": node_path,
                                 }
                             ],
-                            "asset": {
-                                "data": etree.tostring(formula, encoding="utf-8"),
-                                "mime_type": "application/xml",
-                                "extension": "xml",
-                                "caption": "DOCX 公式",
-                                "confidence": 1.0,
-                            },
+                            "asset": formula_asset,
                         }
                     )
             elif isinstance(element, Table):
@@ -1248,7 +1816,17 @@ class DocumentParsingSkills:
                 buffer = io.StringIO(newline="")
                 writer = csv.writer(buffer, lineterminator="\n")
                 for row in sheet.iter_rows(values_only=True):
-                    writer.writerow(["" if value is None else value for value in row])
+                    cleaned_row = []
+                    for value in row:
+                        if value is None:
+                            cleaned_row.append("")
+                        elif isinstance(value, str):
+                            cleaned_row.append(
+                                re.sub(r"_x000D_(?:\r?\n)?", "\n", value).replace("\r", "\n")
+                            )
+                        else:
+                            cleaned_row.append(value)
+                    writer.writerow(cleaned_row)
                 data = buffer.getvalue().encode("utf-8")
 
                 items.append(
@@ -1287,6 +1865,68 @@ class DocumentParsingSkills:
             used_ocr=False,
         )
 
+    def _get_pptx_office_bundle(self, source: Path) -> tuple[Path, Path] | None:
+        resolved = source.resolve()
+        try:
+            stat = resolved.stat()
+        except OSError:
+            return None
+        cache_key = (str(resolved), stat.st_mtime_ns, stat.st_size)
+
+        with self._pptx_pdf_lock:
+            cached = self._pptx_pdf_cache.get(cache_key)
+            if cached is not None and cached[0].is_file():
+                self._pptx_pdf_cache.move_to_end(cache_key)
+                return cached[0], cached[1]
+
+        staged_dir: Path | None = None
+        convert_input = resolved
+        shapes_dir = Path(tempfile.mkdtemp(prefix="parsedock_pptx_shapes_"))
+        try:
+            if resolved.suffix.lower() not in {".ppt", ".pptx"}:
+                staged_dir = Path(tempfile.mkdtemp(prefix="parsedock_pptx_src_"))
+                convert_input = staged_dir / f"{resolved.stem}.pptx"
+                shutil.copy2(resolved, convert_input)
+            pdf_path, pdf_dir = _convert_legacy_office(
+                convert_input, ".pdf", shapes_dir=shapes_dir
+            )
+            final_shapes_dir = pdf_dir / "ole_shapes"
+            if shapes_dir.is_dir():
+                shutil.move(str(shapes_dir), str(final_shapes_dir))
+            else:
+                final_shapes_dir.mkdir(parents=True, exist_ok=True)
+        except Exception as error:
+            LOGGER.warning("PPTX 预览导出失败 (%s): %s", source.name, error)
+            shutil.rmtree(shapes_dir, ignore_errors=True)
+            return None
+        finally:
+            if staged_dir is not None:
+                shutil.rmtree(staged_dir, ignore_errors=True)
+
+        evicted: list[Path] = []
+        with self._pptx_pdf_lock:
+            old = self._pptx_pdf_cache.pop(cache_key, None)
+            if old is not None:
+                evicted.append(old[2])
+            self._pptx_pdf_cache[cache_key] = (pdf_path, final_shapes_dir, pdf_dir)
+            while len(self._pptx_pdf_cache) > 2:
+                _, (_, _, old_dir) = self._pptx_pdf_cache.popitem(last=False)
+                evicted.append(old_dir)
+        for old_dir in evicted:
+            shutil.rmtree(old_dir, ignore_errors=True)
+        return pdf_path, final_shapes_dir
+
+    def _render_pptx_previews(
+        self, source: Path, pages: list[int]
+    ) -> tuple[dict[int, bytes], Path | None]:
+        if not pages or os.environ.get("PARSEDOCK_SKIP_OFFICE_PREVIEW") == "1":
+            return {}, None
+        bundle = self._get_pptx_office_bundle(source)
+        if bundle is None:
+            return {}, None
+        pdf_path, shapes_dir = bundle
+        return self._render_preview_fallback(pdf_path, pages), shapes_dir
+
     def _parse_pptx(self, source: Path, pages=()) -> BatchResult:
         from pptx import Presentation
         from pptx.enum.shapes import MSO_SHAPE_TYPE, PP_PLACEHOLDER
@@ -1294,16 +1934,162 @@ class DocumentParsingSkills:
         presentation = Presentation(str(source))
         slides = list(presentation.slides)
         target_pages = list(pages) if pages else list(range(1, len(slides) + 1))
+        slide_previews, ole_shapes_dir = self._render_pptx_previews(
+            source, target_pages
+        )
         width = float(presentation.slide_width)
         height = float(presentation.slide_height)
+        ignored_placeholders = {
+            PP_PLACEHOLDER.DATE,
+            PP_PLACEHOLDER.SLIDE_NUMBER,
+            PP_PLACEHOLDER.FOOTER,
+            PP_PLACEHOLDER.HEADER,
+        }
         parts: list[dict] = []
 
         for page_no in target_pages:
             slide = slides[page_no - 1]
-            items: list[dict] = []
-            for shape, scale_x, scale_y, offset_x, offset_y in _iter_pptx_shapes(
-                slide.shapes
+            slide_png = slide_previews.get(page_no)
+            shapes = list(_iter_pptx_shapes(slide.shapes))
+
+            # 第一遍：识别由多个矢量线条/自由曲线/空几何框及紧凑图节点（如 A/B/C/D/E/H）组成的示意图区域
+            vector_primitives: list[list[float]] = []
+            bridge_nodes: list[list[float]] = []
+            for shape, scale_x, scale_y, offset_x, offset_y in shapes:
+                if getattr(shape, "is_placeholder", False):
+                    continue
+                is_vector = shape.shape_type in {
+                    MSO_SHAPE_TYPE.LINE,
+                    MSO_SHAPE_TYPE.FREEFORM,
+                } or (
+                    shape.shape_type == MSO_SHAPE_TYPE.AUTO_SHAPE
+                    and (
+                        not getattr(shape, "has_text_frame", False)
+                        or not shape.text_frame.text.strip()
+                    )
+                )
+                if is_vector:
+                    raw_box = _shape_bbox(
+                        shape,
+                        width,
+                        height,
+                        scale_x,
+                        scale_y,
+                        offset_x,
+                        offset_y,
+                        allow_degenerate=True,
+                    )
+                    if raw_box is not None:
+                        vector_primitives.append(raw_box)
+                    continue
+                if shape.shape_type == MSO_SHAPE_TYPE.AUTO_SHAPE and getattr(
+                    shape, "has_text_frame", False
+                ):
+                    txt = shape.text_frame.text.strip()
+                    if txt and "\n" not in txt and len(txt) <= 12:
+                        node_box = _shape_bbox(
+                            shape, width, height, scale_x, scale_y, offset_x, offset_y
+                        )
+                        if (
+                            node_box is not None
+                            and (node_box[2] - node_box[0])
+                            * (node_box[3] - node_box[1])
+                            < 0.04
+                        ):
+                            bridge_nodes.append(node_box)
+
+            diagram_boxes = (
+                _cluster_pptx_vector_diagrams(
+                    vector_primitives, bridge_nodes=bridge_nodes
+                )
+                if slide_png is not None
+                else []
+            )
+            diagram_expanded = [list(box) for box in diagram_boxes]
+            absorbed_indices: set[int] = set()
+
+            # 吸收落入示意图包围框内的短坐标/图节点标签与紧凑曲线公式标注
+            if diagram_boxes:
+                for idx, (shape, scale_x, scale_y, offset_x, offset_y) in enumerate(
+                    shapes
+                ):
+                    if getattr(shape, "is_placeholder", False):
+                        continue
+                    bbox = _shape_bbox(
+                        shape, width, height, scale_x, scale_y, offset_x, offset_y
+                    )
+                    if bbox is None:
+                        continue
+                    is_short_label = False
+                    if getattr(shape, "has_text_frame", False) and not getattr(
+                        shape, "has_table", False
+                    ):
+                        txt = shape.text_frame.text.strip()
+                        if txt and "\n" not in txt and len(txt) <= 12:
+                            is_short_label = True
+                    is_compact_ole = (
+                        shape.shape_type
+                        in {
+                            MSO_SHAPE_TYPE.EMBEDDED_OLE_OBJECT,
+                            MSO_SHAPE_TYPE.LINKED_OLE_OBJECT,
+                        }
+                        and (bbox[2] - bbox[0]) < 0.20
+                    )
+                    if not (is_short_label or is_compact_ole):
+                        continue
+                    for d_idx, d_box in enumerate(diagram_boxes):
+                        if _center_inside(bbox, d_box, margin=0.05):
+                            absorbed_indices.add(idx)
+                            diagram_expanded[d_idx] = _union_bbox(
+                                [diagram_expanded[d_idx], bbox]
+                            )
+                            break
+
+            sortable_items: list[tuple[tuple[int, int, float, int], dict]] = []
+            seq = 0
+
+            for d_box in diagram_expanded:
+                cropped = _crop_png_region(slide_png, d_box, pad=0.012)
+                if not cropped:
+                    continue
+                seq += 1
+                sortable_items.append(
+                    (
+                        (1, int(round(d_box[1] / 0.04)), d_box[0], seq),
+                        {
+                            "kind": "image",
+                            "text": "",
+                            "level": None,
+                            "confidence": 1.0,
+                            "anchors": [
+                                {
+                                    "part_no": 1,
+                                    "kind": "PAGE",
+                                    "page_no": page_no,
+                                    "bbox": d_box,
+                                }
+                            ],
+                            "asset": {
+                                "data": cropped,
+                                "mime_type": "image/png",
+                                "extension": "png",
+                                "caption": f"第 {page_no} 页示意图",
+                                "confidence": 1.0,
+                            },
+                        },
+                    )
+                )
+
+            for idx, (shape, scale_x, scale_y, offset_x, offset_y) in enumerate(
+                shapes
             ):
+                if idx in absorbed_indices:
+                    continue
+                if (
+                    getattr(shape, "is_placeholder", False)
+                    and shape.placeholder_format.type in ignored_placeholders
+                ):
+                    continue
                 bbox = _shape_bbox(
                     shape,
                     width,
@@ -1327,21 +2113,25 @@ class DocumentParsingSkills:
                     writer = csv.writer(buffer, lineterminator="\n")
                     for row in shape.table.rows:
                         writer.writerow([cell.text.strip() for cell in row.cells])
-                    items.append(
-                        {
-                            "kind": "table",
-                            "text": "",
-                            "level": None,
-                            "confidence": 1.0,
-                            "anchors": [anchor],
-                            "asset": {
-                                "data": buffer.getvalue().encode("utf-8"),
-                                "mime_type": "text/csv",
-                                "extension": "csv",
-                                "caption": f"第 {page_no} 页表格",
+                    seq += 1
+                    sortable_items.append(
+                        (
+                            (1, int(round(bbox[1] / 0.04)), bbox[0], seq),
+                            {
+                                "kind": "table",
+                                "text": "",
+                                "level": None,
                                 "confidence": 1.0,
+                                "anchors": [anchor],
+                                "asset": {
+                                    "data": buffer.getvalue().encode("utf-8"),
+                                    "mime_type": "text/csv",
+                                    "extension": "csv",
+                                    "caption": f"第 {page_no} 页表格",
+                                    "confidence": 1.0,
+                                },
                             },
-                        }
+                        )
                     )
                     continue
 
@@ -1364,84 +2154,208 @@ class DocumentParsingSkills:
                                 else values[index]
                             )
                         writer.writerow(row)
-                    items.append(
-                        {
-                            "kind": "table",
-                            "text": "",
-                            "level": None,
-                            "confidence": 1.0,
-                            "anchors": [anchor],
-                            "asset": {
-                                "data": buffer.getvalue().encode("utf-8"),
-                                "mime_type": "text/csv",
-                                "extension": "csv",
-                                "caption": f"第 {page_no} 页图表",
+                    seq += 1
+                    sortable_items.append(
+                        (
+                            (1, int(round(bbox[1] / 0.04)), bbox[0], seq),
+                            {
+                                "kind": "table",
+                                "text": "",
+                                "level": None,
                                 "confidence": 1.0,
+                                "anchors": [anchor],
+                                "asset": {
+                                    "data": buffer.getvalue().encode("utf-8"),
+                                    "mime_type": "text/csv",
+                                    "extension": "csv",
+                                    "caption": f"第 {page_no} 页图表",
+                                    "confidence": 1.0,
+                                },
                             },
-                        }
+                        )
+                    )
+                    continue
+
+                if shape.shape_type in {
+                    MSO_SHAPE_TYPE.EMBEDDED_OLE_OBJECT,
+                    MSO_SHAPE_TYPE.LINKED_OLE_OBJECT,
+                }:
+                    exported_png = (
+                        ole_shapes_dir / f"{page_no}_{shape.shape_id}.png"
+                        if ole_shapes_dir is not None
+                        else None
+                    )
+                    ole_png = _extract_ole_blip_png(
+                        shape,
+                        slide.part,
+                        slide_png,
+                        bbox,
+                        exported_png_path=exported_png,
+                    )
+                    if not ole_png:
+                        continue
+                    is_formula = _is_ole_formula_shape(shape)
+                    seq += 1
+                    sortable_items.append(
+                        (
+                            (1, int(round(bbox[1] / 0.04)), bbox[0], seq),
+                            {
+                                "kind": "formula" if is_formula else "image",
+                                "text": "",
+                                "level": None,
+                                "confidence": 1.0,
+                                "anchors": [anchor],
+                                "asset": {
+                                    "data": ole_png,
+                                    "mime_type": "image/png",
+                                    "extension": "png",
+                                    "caption": (
+                                        f"第 {page_no} 页公式"
+                                        if is_formula
+                                        else f"第 {page_no} 页嵌入对象"
+                                    ),
+                                    "confidence": 1.0,
+                                },
+                            },
+                        )
                     )
                     continue
 
                 if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
                     image = shape.image
                     extension = (getattr(image, "ext", "png") or "png").lower()
-                    items.append(
-                        {
-                            "kind": "image",
-                            "text": "",
-                            "level": None,
-                            "confidence": 1.0,
-                            "anchors": [anchor],
-                            "asset": {
-                                "data": image.blob,
-                                "mime_type": getattr(
-                                    image, "content_type", "image/png"
-                                ),
-                                "extension": extension,
-                                "caption": f"第 {page_no} 页图片",
+                    pic_bytes, pic_mime, pic_ext = _normalize_pptx_picture(
+                        image.blob,
+                        getattr(image, "content_type", "image/png"),
+                        extension,
+                        slide_png,
+                        bbox,
+                    )
+                    seq += 1
+                    sortable_items.append(
+                        (
+                            (1, int(round(bbox[1] / 0.04)), bbox[0], seq),
+                            {
+                                "kind": "image",
+                                "text": "",
+                                "level": None,
                                 "confidence": 1.0,
+                                "anchors": [anchor],
+                                "asset": {
+                                    "data": pic_bytes,
+                                    "mime_type": pic_mime,
+                                    "extension": pic_ext,
+                                    "caption": f"第 {page_no} 页图片",
+                                    "confidence": 1.0,
+                                },
                             },
-                        }
+                        )
                     )
                     continue
 
                 if getattr(shape, "has_text_frame", False):
+                    omml_nodes = shape._element.xpath(".//*[local-name()='oMath']")
                     text = shape.text_frame.text.strip()
-                    if not text:
-                        continue
-                    is_title = (
-                        getattr(shape, "is_placeholder", False)
-                        and shape.placeholder_format.type
-                        in {PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE}
-                    )
-                    if not is_title and "\n" not in text and len(text) <= 40:
-                        first_para = shape.text_frame.paragraphs[0] if shape.text_frame.paragraphs else None
-                        font_pt = None
-                        if first_para is not None:
-                            if first_para.font.size is not None:
-                                font_pt = first_para.font.size.pt
-                            elif first_para.runs and first_para.runs[0].font.size is not None:
-                                font_pt = first_para.runs[0].font.size.pt
-                        if font_pt is not None and font_pt >= 28.0:
-                            is_title = True
-                    items.append(
-                        {
-                            "kind": "heading" if is_title else "paragraph",
-                            "text": text,
-                            "level": 1 if is_title else None,
-                            "confidence": 1.0,
-                            "anchors": [anchor],
-                        }
-                    )
+                    if text:
+                        is_title = (
+                            getattr(shape, "is_placeholder", False)
+                            and shape.placeholder_format.type
+                            in {PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE}
+                        )
+                        if not is_title and "\n" not in text and len(text) <= 40:
+                            first_para = (
+                                shape.text_frame.paragraphs[0]
+                                if shape.text_frame.paragraphs
+                                else None
+                            )
+                            font_pt = None
+                            if first_para is not None:
+                                if first_para.font.size is not None:
+                                    font_pt = first_para.font.size.pt
+                                elif (
+                                    first_para.runs
+                                    and first_para.runs[0].font.size is not None
+                                ):
+                                    font_pt = first_para.runs[0].font.size.pt
+                            if font_pt is not None and font_pt >= 28.0:
+                                is_title = True
+                        seq += 1
+                        sortable_items.append(
+                            (
+                                (
+                                    0 if is_title else 1,
+                                    int(round(bbox[1] / 0.04)),
+                                    bbox[0],
+                                    seq,
+                                ),
+                                {
+                                    "kind": "heading" if is_title else "paragraph",
+                                    "text": text,
+                                    "level": 1 if is_title else None,
+                                    "confidence": 1.0,
+                                    "anchors": [anchor],
+                                },
+                            )
+                        )
+                    elif omml_nodes:
+                        latex_expr = _omml_to_latex(omml_nodes[0]).strip()
+                        if latex_expr:
+                            asset_payload = {
+                                "data": latex_expr.encode("utf-8"),
+                                "mime_type": "text/latex",
+                                "extension": "tex",
+                                "caption": f"第 {page_no} 页公式",
+                                "confidence": 1.0,
+                            }
+                        else:
+                            cropped = _crop_png_region(slide_png, bbox, pad=0.008)
+                            if cropped:
+                                asset_payload = {
+                                    "data": cropped,
+                                    "mime_type": "image/png",
+                                    "extension": "png",
+                                    "caption": f"第 {page_no} 页公式",
+                                    "confidence": 1.0,
+                                }
+                            else:
+                                from lxml import etree
 
-            parts.append(
-                {
-                    "page_no": page_no,
-                    "width": width,
-                    "height": height,
-                    "items": items,
-                }
-            )
+                                asset_payload = {
+                                    "data": etree.tostring(
+                                        omml_nodes[0], encoding="utf-8"
+                                    ),
+                                    "mime_type": "application/xml",
+                                    "extension": "xml",
+                                    "caption": f"第 {page_no} 页公式",
+                                    "confidence": 1.0,
+                                }
+                        seq += 1
+                        sortable_items.append(
+                            (
+                                (1, int(round(bbox[1] / 0.04)), bbox[0], seq),
+                                {
+                                    "kind": "formula",
+                                    "text": "",
+                                    "level": None,
+                                    "confidence": 1.0,
+                                    "anchors": [anchor],
+                                    "asset": asset_payload,
+                                },
+                            )
+                        )
+
+            sortable_items.sort(key=lambda pair: pair[0])
+            items = [item for _, item in sortable_items]
+
+            part_payload: dict[str, Any] = {
+                "page_no": page_no,
+                "width": width,
+                "height": height,
+                "items": items,
+            }
+            if slide_png:
+                part_payload["preview"] = slide_png
+            parts.append(part_payload)
 
         if not parts:
             raise ValueError("no PPTX slides")
@@ -2022,6 +2936,9 @@ class DocumentParsingSkills:
                             }
                         )
                         text = f"[[asset:{block_no}]]"
+                    elif _ASSET_PLACEHOLDER_RE.fullmatch(text.strip()):
+                        # 原文若字面包含独立 [[asset:N]]，用行内代码标记避免与 IR 资产占位符冲突
+                        text = f"`{text.strip()}`"
 
                     anchors = [dict(anchor) for anchor in item.get("anchors", [])]
                     unit_pages = sorted(
@@ -2303,7 +3220,7 @@ class DocumentParsingSkills:
                     if block["text"] != f"[[asset:{block_no}]]":
                         return False
                     asset_blocks.add(block_no)
-                elif "[[asset:" in block["text"]:
+                elif _ASSET_PLACEHOLDER_RE.fullmatch(block["text"].strip()):
                     return False
 
             if set(asset_by_block) != asset_blocks:

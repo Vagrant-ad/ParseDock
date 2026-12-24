@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  DownloadIcon,
   EyeIcon,
   EyeOffIcon,
   FrameIcon,
@@ -15,6 +16,16 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { saveBlob } from "@/utils/format";
+import { ContinuousPageStream, type ScrollJumpRequest } from "./ContinuousPageStream";
+import { OriginalDocumentView } from "./OriginalDocumentView";
+import {
+  detectOriginalFormat,
+  isLegacyBinaryFormat,
+  parseGridPreviewDocument,
+  parseOriginalDocument,
+  type ParsedOriginalDoc,
+} from "./originalDoc";
 import {
   bboxRect,
   BLOCK_TYPE_LABELS,
@@ -49,9 +60,18 @@ type Fragment =
   | { key: string; status: "ready"; kind: "text"; text: string }
   | { key: string; status: "error"; message: string };
 
+type OriginalState =
+  | { key: string; status: "loading" }
+  | { key: string; status: "ready"; doc: ParsedOriginalDoc }
+  | { key: string; status: "server-png" }
+  | { key: string; status: "fallback"; reason: string };
+
 interface Props {
   client: Client;
   result: IR;
+  fileId?: string;
+  filename?: string;
+  formatCode?: string;
   /** 当前复核内容块；锚点缺失时仍应显示具体块的上下文 */
   blockNo?: number;
   selection?: Selection;
@@ -65,20 +85,27 @@ function partShortLabel(anchor: Anchor): string {
   return "工作表";
 }
 
-export function Preview({ client, result, blockNo, selection, onSelect, className }: Props) {
+export function Preview({ client, result, fileId, filename, formatCode, blockNo, selection, onSelect, className }: Props) {
   const [fragment, setFragment] = useState<Fragment>();
+  const [originalState, setOriginalState] = useState<OriginalState>();
+  const [downloadingOriginal, setDownloadingOriginal] = useState(false);
   const [attempt, retry] = useState(0);
   const [imageMeta, setImageMeta] = useState<{ key: string; width: number; height: number }>();
   const [imageReadyKey, setImageReadyKey] = useState<string>();
   const [zoomMode, setZoomMode] = useState<ZoomMode>("fit-width");
   const [manualZoom, setManualZoom] = useState(100);
   const [showBoxes, setShowBoxes] = useState(true);
+  const [mdViewMode, setMdViewMode] = useState<"rendered" | "source">("rendered");
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [browse, setBrowse] = useState<{ anchorSig: string; page: number }>();
+  const [streamNatural, setStreamNatural] = useState<{ key: string; width: number; height: number }>();
+  const [jumpRequest, setJumpRequest] = useState<ScrollJumpRequest | null>(null);
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
   const lastLoadedQuery = useRef<string | undefined>(undefined);
+  const jumpNonce = useRef(0);
+  const leftSelectKeyRef = useRef<string | null>(null);
   const reduceMotion = useReducedMotion();
 
   const match = findSelection(result, selection);
@@ -106,9 +133,81 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
   const problemRef = useRef(queryProblem);
   problemRef.current = queryProblem;
 
+  const originalFormat = useMemo(() => detectOriginalFormat(filename, formatCode), [filename, formatCode]);
+  const legacyBinary = useMemo(() => isLegacyBinaryFormat(filename, formatCode), [filename, formatCode]);
+  const originalKey =
+    originalFormat && fileId && client.downloadOriginal
+      ? `${result.request_no}#${result.rev_no}:${fileId}:${originalFormat}`
+      : "";
+
+  useEffect(() => {
+    if (!originalKey || !originalFormat || !fileId || !client.downloadOriginal) {
+      setOriginalState(undefined);
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    setOriginalState({ key: originalKey, status: "loading" });
+
+    (async () => {
+      // PPTX 优先检查后端是否已产出高保真页图（previews/{page}.png），有则直接走连续页图流
+      if (originalFormat === "pptx") {
+        try {
+          const probeBlob = await client.getPreview(result.request_no, result.rev_no, { page_no: 1 }, signal);
+          const probeBytes = new Uint8Array(await probeBlob.arrayBuffer());
+          if (signal.aborted) return;
+          if (decodePreviewBlob(probeBytes).kind === "png") {
+            setOriginalState({ key: originalKey, status: "server-png" });
+            return;
+          }
+        } catch (error) {
+          if (signal.aborted || (error as { name?: string } | null)?.name === "AbortError") return;
+        }
+      }
+      const blob = await client.downloadOriginal!(fileId, signal);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      if (signal.aborted) return;
+      const parsed = await parseOriginalDocument(bytes, originalFormat);
+      if (signal.aborted) return;
+      setOriginalState({ key: originalKey, status: "ready", doc: parsed });
+    })().catch((error) => {
+      if (signal.aborted || (error as { name?: string } | null)?.name === "AbortError") return;
+      setOriginalState({
+        key: originalKey,
+        status: "fallback",
+        reason: previewErrorMessage(error),
+      });
+    });
+
+    return () => controller.abort();
+  }, [client, fileId, originalFormat, originalKey, result.request_no, result.rev_no, attempt]);
+
+  const activeOriginal =
+    originalKey && originalState && originalState.key === originalKey ? originalState : undefined;
+  const originalDoc = activeOriginal?.status === "ready" ? activeOriginal.doc : undefined;
+  const waitingForOriginal = Boolean(originalKey) && (!activeOriginal || activeOriginal.status === "loading");
+  const pageNav =
+    anchor?.kind === "PAGE" && currentPage !== undefined ? pageNavigation(result, currentPage) : undefined;
+  // 保持连续页图流的页码数组引用稳定，避免滚动翻页时重建 IntersectionObserver
+  const streamPagesKey = pageNav ? pageNav.pages.join(",") : "";
+  const streamPages = useMemo(
+    () => (streamPagesKey ? streamPagesKey.split(",").map(Number) : []),
+    [streamPagesKey],
+  );
+  const usePageStream = Boolean(
+    anchor?.kind === "PAGE" &&
+      !queryProblem &&
+      !waitingForOriginal &&
+      !originalDoc &&
+      streamPages.length > 1,
+  );
+  const shouldFetchFragment =
+    !usePageStream &&
+    (!originalKey || activeOriginal?.status === "fallback" || activeOriginal?.status === "server-png");
+
   useEffect(() => {
     const activeQuery = queryRef.current;
-    if (!viewKey || problemRef.current || !activeQuery) {
+    if (!shouldFetchFragment || !viewKey || problemRef.current || !activeQuery) {
       setFragment(undefined);
       return;
     }
@@ -150,7 +249,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [client, result.request_no, result.rev_no, viewKey, attempt]);
+  }, [client, result.request_no, result.rev_no, viewKey, attempt, shouldFetchFragment]);
 
   useEffect(() => {
     const element = canvasRef.current;
@@ -168,32 +267,76 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
     return () => observer.disconnect();
   }, []);
 
-  const current = anchor && !queryProblem && fragment && fragment.key === viewKey ? fragment : undefined;
+  const docKey = `${result.request_no}#${result.rev_no}`;
+  const current =
+    shouldFetchFragment && anchor && !queryProblem && fragment && fragment.key === viewKey ? fragment : undefined;
   const ready = current?.status === "ready" ? current : undefined;
   const errorMessage = current?.status === "error" ? current.message : undefined;
-  const natural = ready?.kind === "png" && imageMeta && imageMeta.key === viewKey ? imageMeta : undefined;
+  const allGridSheetNames = useMemo(() => {
+    const names: string[] = [];
+    for (const item of result.blocks) {
+      for (const a of item.anchors) {
+        if (a.kind === "GRID" && a.sheet_name && !names.includes(a.sheet_name)) {
+          names.push(a.sheet_name);
+        }
+      }
+    }
+    return names;
+  }, [result.blocks]);
+  // .xls 等旧版表格无法在浏览器直接解包原件，但后端已返回当前工作表 CSV；将其还原为带列头与合并单元格的电子表格视图
+  const fallbackGridDoc = useMemo(() => {
+    if (originalDoc || ready?.kind !== "text" || anchor?.kind !== "GRID") return undefined;
+    return parseGridPreviewDocument(ready.text, anchor.sheet_name, asset?.caption, allGridSheetNames) ?? undefined;
+  }, [originalDoc, ready, anchor, asset?.caption, allGridSheetNames]);
+  const effectiveOriginalDoc = originalDoc ?? fallbackGridDoc;
+  const natural =
+    effectiveOriginalDoc?.kind === "pptx"
+      ? { key: originalKey, width: effectiveOriginalDoc.widthPx, height: effectiveOriginalDoc.heightPx }
+      : usePageStream && streamNatural && streamNatural.key === docKey
+        ? streamNatural
+        : ready?.kind === "png" && imageMeta && imageMeta.key === viewKey
+          ? imageMeta
+          : undefined;
 
   const availableWidth = Math.max((canvasSize.width || 600) - 48, 240);
   const availableHeight = Math.max((canvasSize.height || 560) - 64, 200);
   const textWidth = textBaseWidth(availableWidth);
+  const isImageLike = Boolean(effectiveOriginalDoc?.kind === "pptx" || usePageStream || ready?.kind === "png");
+  const isTextLike = Boolean((effectiveOriginalDoc && effectiveOriginalDoc.kind !== "pptx") || ready?.kind === "text");
+  const hasVisualReady = Boolean(effectiveOriginalDoc || usePageStream || ready);
+
   let effectiveZoom = 100;
-  if (ready?.kind === "png" && natural) {
+  if (isImageLike && natural) {
     effectiveZoom =
       zoomMode === "manual"
         ? clampNumber(manualZoom, IMAGE_MIN_ZOOM, IMAGE_MAX_ZOOM)
         : fitImageZoom(zoomMode, natural.width, natural.height, availableWidth, availableHeight);
-  } else if (ready?.kind === "text") {
+  } else if (isTextLike) {
     effectiveZoom =
       zoomMode === "manual" ? clampNumber(manualZoom, TEXT_MIN_ZOOM, TEXT_MAX_ZOOM) : 100;
   }
-  const minZoom = ready?.kind === "text" ? TEXT_MIN_ZOOM : IMAGE_MIN_ZOOM;
-  const maxZoom = ready?.kind === "text" ? TEXT_MAX_ZOOM : IMAGE_MAX_ZOOM;
+  const minZoom = isTextLike ? TEXT_MIN_ZOOM : IMAGE_MIN_ZOOM;
+  const maxZoom = isTextLike ? TEXT_MAX_ZOOM : IMAGE_MAX_ZOOM;
   const roundedZoom = Math.round(effectiveZoom);
-  const isImage = ready?.kind === "png";
-  const readyForLayout = Boolean(ready) && (ready?.kind === "text" || (natural && imageReadyKey === viewKey));
+  const isImage = isImageLike;
+  const readyForLayout =
+    Boolean(effectiveOriginalDoc) ||
+    usePageStream ||
+    (Boolean(ready) && (ready?.kind === "text" || (natural && imageReadyKey === viewKey)));
 
-  const pageNav =
-    anchor?.kind === "PAGE" && currentPage !== undefined ? pageNavigation(result, currentPage) : undefined;
+  async function handleDownloadOriginal() {
+    if (!fileId || !client.downloadOriginal || downloadingOriginal) return;
+    setDownloadingOriginal(true);
+    try {
+      const blob = await client.downloadOriginal(fileId);
+      saveBlob(blob, filename || `original-${fileId}`);
+    } catch {
+      // 下载失败时不破坏当前预览状态
+    } finally {
+      setDownloadingOriginal(false);
+    }
+  }
+
   const parts = block ? sortedAnchors(block) : [];
   const partIndex = anchor ? parts.findIndex((item) => item.part_no === anchor.part_no) : -1;
   const awayFromSelection =
@@ -215,14 +358,44 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
       : undefined;
 
   const selectionSignature = anchor && block ? `${viewKey}|${block.block_no}|${anchor.part_no}` : "";
+  const isContinuousStream = usePageStream || originalDoc?.kind === "pptx";
+  const lastSelectionAnchorSig = useRef<string>("");
+  const currentSelKey = selection ? `${selection.blockNo}:${selection.partNo}` : "";
+  const selectedFromLeft = Boolean(currentSelKey && leftSelectKeyRef.current === currentSelKey);
+
+  const handleSelectFromLeft = useCallback(
+    (next: Selection, options?: { reveal?: boolean; showBlocks?: boolean }) => {
+      leftSelectKeyRef.current = `${next.blockNo}:${next.partNo}`;
+      onSelect(next, options);
+    },
+    [onSelect],
+  );
+
+  // 右侧或其他外部来源更新选区后清除左栏抑制标记
   useEffect(() => {
-    if (!readyForLayout) return;
+    if (leftSelectKeyRef.current && leftSelectKeyRef.current !== currentSelKey) {
+      leftSelectKeyRef.current = null;
+    }
+  }, [currentSelKey]);
+
+  useEffect(() => {
+    if (!isContinuousStream || anchor?.kind !== "PAGE") return;
+    if (lastSelectionAnchorSig.current === anchorSig) return;
+    lastSelectionAnchorSig.current = anchorSig;
+    if (selectedFromLeft) return;
+    jumpNonce.current += 1;
+    setJumpRequest({ page: anchor.page_no, nonce: jumpNonce.current, focusSelection: true });
+  }, [isContinuousStream, anchor, anchorSig, selectedFromLeft]);
+
+  useEffect(() => {
+    if (!readyForLayout || isContinuousStream || originalDoc) return;
     const canvas = canvasRef.current;
     const isNewQuery = lastLoadedQuery.current !== viewKey;
     if (canvas && isNewQuery) {
       canvas.scrollTo({ top: 0, left: 0, behavior: "auto" });
       lastLoadedQuery.current = viewKey;
     }
+    if (selectedFromLeft) return;
     const target = selectedRef.current;
     if (target) {
       target.scrollIntoView({
@@ -231,11 +404,29 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
         behavior: reduceMotion ? "auto" : "smooth",
       });
     }
-  }, [readyForLayout, viewKey, selectionSignature, reduceMotion, natural?.width, natural?.height]);
+  }, [readyForLayout, isContinuousStream, originalDoc, viewKey, selectionSignature, selectedFromLeft, reduceMotion, natural?.width, natural?.height]);
 
-  function goToPage(pageNo: number | undefined) {
+  const handleVisiblePageChange = useCallback(
+    (pageNo: number) => {
+      setBrowse((prev) => (prev && prev.anchorSig === anchorSig && prev.page === pageNo ? prev : { anchorSig, page: pageNo }));
+    },
+    [anchorSig],
+  );
+
+  const handleFirstNaturalSize = useCallback(
+    (size: { width: number; height: number }) => {
+      setStreamNatural({ key: docKey, width: size.width, height: size.height });
+    },
+    [docKey],
+  );
+
+  function goToPage(pageNo: number | undefined, focusSelection = false) {
     if (pageNo === undefined || !anchor) return;
     setBrowse({ anchorSig, page: pageNo });
+    if (isContinuousStream) {
+      jumpNonce.current += 1;
+      setJumpRequest({ page: pageNo, nonce: jumpNonce.current, focusSelection });
+    }
   }
 
   function resetZoom() {
@@ -251,7 +442,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
   // 支持在原文画布上通过 Ctrl + 滚轮缩放，以及 [ / ] 切换已知锚点页
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !ready) return;
+    if (!canvas || !hasVisualReady) return;
     const onWheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
@@ -264,7 +455,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
     };
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => canvas.removeEventListener("wheel", onWheel);
-  }, [ready, zoomMode, effectiveZoom, minZoom, maxZoom]);
+  }, [hasVisualReady, zoomMode, effectiveZoom, minZoom, maxZoom]);
 
   useEffect(() => {
     if (!pageNav || !anchor) return;
@@ -283,15 +474,15 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
       }
       if (event.key === "[" && pageNav.prev !== undefined) {
         event.preventDefault();
-        setBrowse({ anchorSig, page: pageNav.prev });
+        goToPage(pageNav.prev);
       } else if (event.key === "]" && pageNav.next !== undefined) {
         event.preventDefault();
-        setBrowse({ anchorSig, page: pageNav.next });
+        goToPage(pageNav.next);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pageNav, anchor, anchorSig]);
+  }, [pageNav, anchor, anchorSig, isContinuousStream]);
 
   function handleImageError() {
     if (fragment && fragment.key === viewKey && fragment.status === "ready" && fragment.kind === "png") {
@@ -318,6 +509,40 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
     >
       <div className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-border px-4 [scrollbar-width:none]">
         <b className="mr-auto shrink-0 text-sm">原文</b>
+        {originalDoc?.kind === "text" && originalDoc.isMarkdown && (
+          <div
+            className="mr-1 flex shrink-0 items-center rounded-[6px] border border-border bg-table-header p-0.5"
+            role="group"
+            aria-label="切换 Markdown 视图"
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className={cn(
+                "h-6 rounded-[4px] px-2 text-[11.5px]",
+                mdViewMode === "rendered" && "bg-surface font-medium text-primary shadow-xs hover:bg-surface",
+              )}
+              aria-pressed={mdViewMode === "rendered"}
+              onClick={() => setMdViewMode("rendered")}
+            >
+              渲染
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className={cn(
+                "h-6 rounded-[4px] px-2 text-[11.5px]",
+                mdViewMode === "source" && "bg-surface font-medium text-primary shadow-xs hover:bg-surface",
+              )}
+              aria-pressed={mdViewMode === "source"}
+              onClick={() => setMdViewMode("source")}
+            >
+              源码
+            </Button>
+          </div>
+        )}
         {anchor && pageNav && currentPage !== undefined && (
           <>
             <Button
@@ -378,18 +603,32 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
             </span>
           </Badge>
         )}
-        {ready?.kind === "png" && (
+        {(ready?.kind === "png" || usePageStream || Boolean(originalDoc)) && (
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
             className={cn("shrink-0", showBoxes && "bg-accent text-primary hover:bg-accent hover:text-primary")}
-            aria-label={showBoxes ? "隐藏全部定位框" : "显示全部定位框"}
+            aria-label={showBoxes ? "隐藏原文定位高亮" : "显示原文定位高亮"}
             aria-pressed={showBoxes}
-            title={showBoxes ? "隐藏全部来源定位框" : "显示全部来源定位框"}
+            title={showBoxes ? "隐藏原文定位高亮" : "显示原文定位高亮"}
             onClick={() => setShowBoxes((value) => !value)}
           >
             {showBoxes ? <EyeIcon aria-hidden="true" /> : <EyeOffIcon aria-hidden="true" />}
+          </Button>
+        )}
+        {fileId && client.downloadOriginal && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0"
+            aria-label="下载原始文档"
+            title={filename ? `下载原件：${filename}` : "下载原始文档"}
+            disabled={downloadingOriginal}
+            onClick={() => void handleDownloadOriginal()}
+          >
+            <DownloadIcon aria-hidden="true" />
           </Button>
         )}
         <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
@@ -399,12 +638,12 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
           size="icon-sm"
           className={cn(
             "shrink-0",
-            ready && zoomMode === "fit-width" && "bg-accent text-primary hover:bg-accent hover:text-primary",
+            hasVisualReady && zoomMode === "fit-width" && "bg-accent text-primary hover:bg-accent hover:text-primary",
           )}
           aria-label="适应宽度"
-          aria-pressed={ready ? zoomMode === "fit-width" : undefined}
+          aria-pressed={hasVisualReady ? zoomMode === "fit-width" : undefined}
           title={isImage ? "适应宽度（相对原图尺寸缩放）" : "适应宽度（100% 基准阅读布局）"}
-          disabled={!ready}
+          disabled={!hasVisualReady}
           onClick={() => setZoomMode("fit-width")}
         >
           <MoveHorizontalIcon />
@@ -419,7 +658,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
           )}
           aria-label="适应页面"
           aria-pressed={isImage ? zoomMode === "fit-page" : undefined}
-          title={isImage ? "适应页面（同时适配高度与宽度）" : "文本预览没有固定页面尺寸，无法适应整页"}
+          title={isImage ? "适应页面（同时适配高度与宽度）" : "流式文档没有固定页面尺寸，无法适应整页"}
           disabled={!isImage}
           onClick={() => setZoomMode("fit-page")}
         >
@@ -431,7 +670,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
           size="icon-sm"
           className="shrink-0"
           aria-label="缩小"
-          disabled={!ready || effectiveZoom <= minZoom + 0.01}
+          disabled={!hasVisualReady || effectiveZoom <= minZoom + 0.01}
           onClick={() => zoomBy(-ZOOM_STEP)}
         >
           <MinusIcon />
@@ -447,7 +686,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
               ? `100% 表示预览图原始像素尺寸${natural ? `（${natural.width}×${natural.height}px）` : ""}；点击复位为适应宽度`
               : "100% 表示基准阅读布局；点击复位为适应宽度"
           }
-          disabled={!ready}
+          disabled={!hasVisualReady}
           onClick={resetZoom}
         >
           {roundedZoom}%
@@ -458,7 +697,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
           size="icon-sm"
           className="shrink-0"
           aria-label="放大"
-          disabled={!ready || effectiveZoom >= maxZoom - 0.01}
+          disabled={!hasVisualReady || effectiveZoom >= maxZoom - 0.01}
           onClick={() => zoomBy(ZOOM_STEP)}
         >
           <PlusIcon />
@@ -499,7 +738,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
             variant="outline"
             size="xs"
             className="h-6 shrink-0 px-2 text-[11px]"
-            onClick={() => setBrowse({ anchorSig, page: anchor.page_no })}
+            onClick={() => goToPage(anchor.page_no, true)}
           >
             回到第 {anchor.page_no} 页
           </Button>
@@ -511,10 +750,50 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
         className="wb-canvas"
         role="region"
         aria-label="原文预览区域"
-        aria-busy={!!anchor && !queryProblem && !current}
+        aria-busy={waitingForOriginal || (!!anchor && !queryProblem && shouldFetchFragment && !current)}
         tabIndex={0}
       >
-        {!anchor ? (
+        {waitingForOriginal ? (
+          <div role="status" className="mx-auto flex max-w-[520px] items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+            <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
+            正在加载完整原文…
+          </div>
+        ) : effectiveOriginalDoc ? (
+          <OriginalDocumentView
+            doc={effectiveOriginalDoc}
+            result={result}
+            anchor={anchor}
+            block={block}
+            selection={selection}
+            currentPage={currentPage}
+            zoomPercent={effectiveZoom}
+            baseWidth={textWidth}
+            showBoxes={showBoxes}
+            mdViewMode={mdViewMode}
+            suppressAutoScroll={selectedFromLeft}
+            scrollRootRef={canvasRef}
+            jumpRequest={jumpRequest}
+            onVisiblePageChange={handleVisiblePageChange}
+            onSelect={handleSelectFromLeft}
+          />
+        ) : usePageStream && streamPages.length > 0 ? (
+          <ContinuousPageStream
+            client={client}
+            result={result}
+            pages={streamPages}
+            anchor={anchor}
+            selection={selection}
+            zoomPercent={effectiveZoom}
+            fallbackWidth={textWidth}
+            showBoxes={showBoxes}
+            suppressAutoScroll={selectedFromLeft}
+            scrollRootRef={canvasRef}
+            jumpRequest={jumpRequest}
+            onSelect={handleSelectFromLeft}
+            onVisiblePageChange={handleVisiblePageChange}
+            onFirstNaturalSize={handleFirstNaturalSize}
+          />
+        ) : !anchor ? (
           <p className="mx-auto max-w-[560px] rounded-[8px] border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
             {block
               ? `内容块 #${block.block_no} 缺少来源锚点，无法加载原文预览。可在右侧查看内容块或资产。`
@@ -549,6 +828,22 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
           </div>
         ) : (
           <>
+            {legacyBinary && fileId && client.downloadOriginal && (
+              <div className="mx-auto mb-3 flex max-w-[720px] flex-wrap items-center justify-between gap-2 rounded-[7px] border border-border bg-card px-3 py-2 text-[12.5px] text-muted-foreground">
+                <span>旧版二进制文档暂不支持浏览器整篇渲染，当前显示该锚点的预览片段。</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  className="h-6 gap-1 px-2 text-[11.5px]"
+                  disabled={downloadingOriginal}
+                  onClick={() => void handleDownloadOriginal()}
+                >
+                  <DownloadIcon className="size-3" aria-hidden="true" />
+                  下载原件
+                </Button>
+              </div>
+            )}
             {awayFromSelection && anchor.kind === "PAGE" && (
               <p className="mx-auto mb-3 max-w-[720px] rounded-[7px] border border-border bg-card px-3 py-2 text-[12.5px] text-muted-foreground">
                 正在浏览第 {currentPage} 页；当前复核对象仍为内容块 #{block?.block_no} · 片段 {anchor.part_no}（来源第 {anchor.page_no} 页）。
@@ -604,7 +899,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
                         width: `${rect.width}%`,
                         height: `${rect.height}%`,
                       }}
-                      onClick={() => onSelect(entry.selection, { reveal: true, showBlocks: true })}
+                      onClick={() => handleSelectFromLeft(entry.selection, { reveal: true, showBlocks: true })}
                     />
                   );
                 })}
@@ -654,7 +949,7 @@ export function Preview({ client, result, blockNo, selection, onSelect, classNam
                         variant={isSelected ? "default" : "outline"}
                         size="sm"
                         aria-pressed={isSelected}
-                        onClick={() => onSelect(entry.selection, { reveal: true, showBlocks: true })}
+                        onClick={() => handleSelectFromLeft(entry.selection, { reveal: true, showBlocks: true })}
                       >
                         #{entry.block.block_no} · 片段 {entry.anchor.part_no}
                       </Button>

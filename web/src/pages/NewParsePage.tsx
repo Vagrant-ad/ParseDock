@@ -1,19 +1,26 @@
-import { UploadIcon } from "lucide-react";
+import {
+  CheckCircle2Icon,
+  Code2Icon,
+  FileTextIcon,
+  LayersIcon,
+  ScanTextIcon,
+  SparklesIcon,
+  UploadCloudIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { ApiError, api, describeError, isAbortError } from "../api/client";
 import { Content, InlineError, Notice, PageIntro } from "../components/Common";
+import { FileTypeIcon } from "../components/FileTypeIcon";
 import { useToast } from "../components/Toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { useRouter, useSearchParams } from "../router";
 import type { FileInfo, RouteCode } from "../types/api";
 import {
   ROUTE_LABELS,
   createIdempotencyKey,
-  fileExtTone,
   fileExtension,
   formatBytes,
   formatCategory,
@@ -23,6 +30,32 @@ const ACCEPT_EXTENSIONS =
   ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.html,.htm,.txt,.md,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp";
 
 const ROUTE_ORDER: RouteCode[] = ["AUTO", "TEXT", "OCR", "MIXED", "NATIVE"];
+
+const ROUTE_META: Record<RouteCode, { title: string; desc: string }> = {
+  AUTO: { title: "自动选择", desc: "按文件格式与文本层探测结果自动路由" },
+  TEXT: { title: "文本层解析", desc: "直接抽取数字 PDF 内嵌文本与版面坐标" },
+  OCR: { title: "本地 OCR", desc: "对扫描件或纯图页执行离线版面识别" },
+  MIXED: { title: "混合解析", desc: "文本层与局部 OCR 结合，兼顾图文混排" },
+  NATIVE: { title: "原生结构解析", desc: "直接解析 Office、Markdown、HTML 与表格原生结构" },
+};
+
+const SUPPORTED_FORMAT_PILLS = [
+  { label: "PDF", dot: "bg-red-500" },
+  { label: "Word", dot: "bg-blue-600" },
+  { label: "PPT", dot: "bg-orange-500" },
+  { label: "Excel / CSV", dot: "bg-emerald-600" },
+  { label: "Markdown", dot: "bg-indigo-600" },
+  { label: "HTML / 文本", dot: "bg-slate-500" },
+  { label: "图片", dot: "bg-violet-600" },
+];
+
+function RouteIcon({ route, className }: { route: RouteCode; className?: string }) {
+  if (route === "AUTO") return <SparklesIcon className={className} aria-hidden="true" />;
+  if (route === "TEXT") return <FileTextIcon className={className} aria-hidden="true" />;
+  if (route === "OCR") return <ScanTextIcon className={className} aria-hidden="true" />;
+  if (route === "MIXED") return <LayersIcon className={className} aria-hidden="true" />;
+  return <Code2Icon className={className} aria-hidden="true" />;
+}
 
 function isPdfFile(file: FileInfo): boolean {
   return file.format_code.toUpperCase().includes("PDF") || fileExtension(file.file_name).toUpperCase() === "PDF";
@@ -218,8 +251,6 @@ export function NewParsePage() {
       );
     }
     if (selected) {
-      const ext = fileExtension(selected.file_name);
-      const tone = fileExtTone(ext);
       return (
         <div
           onDragOver={
@@ -232,25 +263,30 @@ export function NewParsePage() {
           }
           onDragLeave={!isReparse ? () => setDragOver(false) : undefined}
           onDrop={!isReparse ? handleDrop : undefined}
-          className={dragOver ? "rounded-[10px] ring-2 ring-primary/40 ring-offset-2" : undefined}
+          className={cn(
+            "mt-3.5 rounded-xl border border-primary/25 bg-gradient-to-br from-accent/65 via-card to-card p-4 transition-shadow",
+            dragOver && "ring-2 ring-primary/40 ring-offset-2",
+          )}
         >
-          <div className="entry flex flex-wrap items-center justify-between gap-2.5">
-            <span className="file">
-              <span className={`ext ${tone === "pdf" ? "pdf" : tone === "sheet" ? "sheet" : ""}`}>
-                {ext.slice(0, 4)}
-              </span>
-              <span>
-                <b title={selected.file_name}>{selected.file_name}</b>
-                <small className="block">{formatBytes(selected.size_bytes)}</small>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="file min-w-0 flex-1">
+              <FileTypeIcon filename={selected.file_name} formatCode={selected.format_code} size="lg" />
+              <span className="min-w-0">
+                <b className="block truncate text-[14.5px]" title={selected.file_name}>
+                  {selected.file_name}
+                </b>
+                <small className="mt-0.5 block tabular-nums text-muted-foreground">
+                  {formatBytes(selected.size_bytes)} · 已完成预检
+                </small>
               </span>
             </span>
             {!isReparse && (
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <Button
                   type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto px-1.5 py-0.5"
+                  variant="outline"
+                  size="xs"
+                  className="h-7 px-2.5 text-[12px]"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={submitting}
                 >
@@ -258,9 +294,9 @@ export function NewParsePage() {
                 </Button>
                 <Button
                   type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto px-1.5 py-0.5 text-muted-foreground"
+                  variant="ghost"
+                  size="xs"
+                  className="h-7 px-2 text-[12px] text-muted-foreground hover:text-foreground"
                   onClick={() => {
                     setSelected(null);
                     setRouteChoice("AUTO");
@@ -273,14 +309,23 @@ export function NewParsePage() {
               </div>
             )}
           </div>
-          <Notice tone="info" className="my-3">
-            格式　{selected.format_code}
-            <br />
-            推荐路线　{ROUTE_LABELS[selected.route_code] || selected.route_code}
-            <br />
-            定位方式　{formatCategory(selected.format_code)}
-          </Notice>
-          <p className="muted">
+          <div className="mt-3.5 grid grid-cols-3 gap-2.5 rounded-lg border border-border/80 bg-surface/90 px-3 py-2.5 text-[12.5px]">
+            <div>
+              <span className="block text-[11px] text-muted-foreground">识别格式</span>
+              <span className="mt-0.5 block font-mono font-semibold text-foreground">{selected.format_code}</span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-muted-foreground">推荐路线</span>
+              <span className="mt-0.5 block font-medium text-primary">
+                {ROUTE_LABELS[selected.route_code] || selected.route_code}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-muted-foreground">来源定位</span>
+              <span className="mt-0.5 block font-medium text-foreground">{formatCategory(selected.format_code)}</span>
+            </div>
+          </div>
+          <p className="mt-3 text-[12.5px] text-muted-foreground">
             {isReparse
               ? `沿用任务 #${reparseTaskId} 的原件，不修改文档库；本次提交会新建一次运行并保留历史版本。`
               : "原件已存入文档库，可在文档库查看、下载或归档。"}
@@ -297,7 +342,12 @@ export function NewParsePage() {
     }
     return (
       <div
-        className={`drop ${dragOver ? "on" : ""}`}
+        className={cn(
+          "mt-3.5 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-all",
+          dragOver
+            ? "border-primary bg-accent/80 shadow-[0_0_0_4px_rgba(35,91,202,0.12)]"
+            : "border-border bg-table-header/60 hover:border-primary/45 hover:bg-accent/35",
+        )}
         onDragOver={(event) => {
           event.preventDefault();
           setDragOver(true);
@@ -305,14 +355,29 @@ export function NewParsePage() {
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
       >
-        <UploadIcon className="mx-auto mb-2.5 size-9 text-primary" aria-hidden="true" />
-        <h3>拖放文件到这里</h3>
-        <p>
-          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+        <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl border border-primary/20 bg-surface text-primary shadow-[0_4px_14px_-6px_rgba(35,91,202,0.3)]">
+          <UploadCloudIcon className="size-6" aria-hidden="true" />
+        </div>
+        <h3 className="text-[15px] font-semibold text-foreground">拖放文件到这里，或点击选择本地原件</h3>
+        <p className="mt-1 text-[12.5px] text-muted-foreground">
+          上传后自动探测格式、编码与文本层，并推荐最优解析策略（单次选择一个文件）
+        </p>
+        <div className="mt-4">
+          <Button type="button" variant="outline" className="bg-surface" onClick={() => fileInputRef.current?.click()}>
             选择本地文件
           </Button>
-        </p>
-        <p className="muted">支持 PDF、Office、CSV、HTML、文本、Markdown 和图片，一次选择一个文件。</p>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5" aria-label="支持的文档格式">
+          {SUPPORTED_FORMAT_PILLS.map((pill) => (
+            <span
+              key={pill.label}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-surface/90 px-2.5 py-0.5 text-[11.5px] text-muted-foreground"
+            >
+              <span className={cn("size-1.5 rounded-full", pill.dot)} aria-hidden="true" />
+              {pill.label}
+            </span>
+          ))}
+        </div>
       </div>
     );
   };
@@ -397,26 +462,43 @@ export function NewParsePage() {
                         const kw = existingQuery.trim().toLowerCase();
                         return !kw || file.file_name.toLowerCase().includes(kw);
                       })
-                      .map((file) => (
-                        <div className="entry flex flex-wrap items-center justify-between gap-2.5" key={file.file_id}>
-                          <div className="min-w-0 flex-1">
-                            <b className="block truncate" title={file.file_name}>{file.file_name}</b>
-                            <small>
-                              {file.format_code} · {formatBytes(file.size_bytes)} · {formatCategory(file.format_code)}
-                            </small>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="link"
-                            size="sm"
-                            className="h-auto shrink-0 px-1.5 py-0.5"
-                            disabled={uploading || submitting || selected?.file_id === file.file_id}
-                            onClick={() => chooseExisting(file)}
+                      .map((file) => {
+                        const isPicked = selected?.file_id === file.file_id;
+                        return (
+                          <div
+                            className={cn(
+                              "entry flex flex-wrap items-center justify-between gap-2.5 rounded-lg px-2 transition-colors",
+                              isPicked && "bg-accent/55",
+                            )}
+                            key={file.file_id}
                           >
-                            {selected?.file_id === file.file_id ? "已选择" : "选择"}
-                          </Button>
-                        </div>
-                      ))}
+                            <div className="file min-w-0 flex-1">
+                              <FileTypeIcon filename={file.file_name} formatCode={file.format_code} size="md" />
+                              <div className="min-w-0 flex-1">
+                                <b className="block truncate" title={file.file_name}>
+                                  {file.file_name}
+                                </b>
+                                <small className="tabular-nums">
+                                  {file.format_code} · {formatBytes(file.size_bytes)} · {formatCategory(file.format_code)}
+                                </small>
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              variant={isPicked ? "secondary" : "ghost"}
+                              size="xs"
+                              className={cn(
+                                "h-7 shrink-0 px-2.5 text-[12px]",
+                                isPicked ? "bg-accent font-medium text-primary" : "text-primary hover:bg-accent",
+                              )}
+                              disabled={uploading || submitting || isPicked}
+                              onClick={() => chooseExisting(file)}
+                            >
+                              {isPicked ? "已选择" : "选择"}
+                            </Button>
+                          </div>
+                        );
+                      })}
                   </div>
                 </>
               )}
@@ -426,29 +508,69 @@ export function NewParsePage() {
 
         <Card>
           <h2>解析配置</h2>
-          <Label className="my-4 flex flex-col items-stretch gap-1.5">
-            解析策略
-            <Select
-              value={routeChoice}
-              disabled={!selected || uploading || submitting}
-              onValueChange={(value) => {
-                setRouteChoice(value as RouteCode);
-                setSubmitError(null);
-              }}
+          <div className="my-4 space-y-2">
+            <div className="flex items-center justify-between text-[13px]">
+              <span className="font-medium text-foreground">解析策略</span>
+              {!selected && <span className="text-[12px] text-muted-foreground">请先选择文件</span>}
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="解析策略"
+              className="grid grid-cols-1 gap-2"
             >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="请选择解析策略" />
-              </SelectTrigger>
-              <SelectContent>
-                {availableRoutes.map((route) => (
-                  <SelectItem key={route} value={route}>
-                    {route === "AUTO" ? "自动选择" : ROUTE_LABELS[route]}
-                    {selected && route === selected.route_code ? "（推荐）" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Label>
+              {availableRoutes.map((route) => {
+                const checked = routeChoice === route;
+                const recommended = Boolean(selected && route === selected.route_code);
+                const disabled = !selected || uploading || submitting;
+                const meta = ROUTE_META[route];
+                return (
+                  <button
+                    key={route}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    disabled={disabled}
+                    onClick={() => {
+                      setRouteChoice(route);
+                      setSubmitError(null);
+                    }}
+                    className={cn(
+                      "flex items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      disabled && "cursor-not-allowed opacity-55",
+                      checked
+                        ? "border-primary/50 bg-accent/70 shadow-[0_1px_4px_rgba(35,91,202,0.1)]"
+                        : "border-border bg-surface hover:border-primary/30 hover:bg-table-header/80",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md",
+                        checked ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground",
+                      )}
+                    >
+                      <RouteIcon route={route} className="size-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <b className="text-[13.5px] font-semibold text-foreground">{meta.title}</b>
+                        {(route === "AUTO" || recommended) && (
+                          <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10.5px] font-medium text-primary">
+                            {recommended ? "匹配推荐" : "默认"}
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">
+                        {meta.desc}
+                      </span>
+                    </span>
+                    {checked && (
+                      <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <b>输出版本</b>

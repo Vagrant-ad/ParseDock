@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   AlertTriangleIcon,
   CheckIcon,
@@ -36,15 +36,20 @@ import { AssetsPanel } from "./AssetsPanel";
 import {
   ASSET_TYPE_LABELS,
   assetDisplayName,
+  assetPreviewPlan,
   BLOCK_TYPE_LABELS,
   BLOCK_TYPE_OPTIONS,
+  decodeUtf8,
+  delimiterForAsset,
   filterBlocks,
   filterIssues,
+  isAbortError,
   issueProblem,
   issueSelection,
   ISSUE_FILTER_OPTIONS,
   issuesByBlock,
   outlineInfo,
+  parseDelimitedText,
   SEVERITY_FILTER_OPTIONS,
   sortedAnchors,
   sortedBlocks,
@@ -53,7 +58,9 @@ import {
   type IssueFilter,
   type SeverityFilter,
 } from "./model";
-import type { Block, Client, IR, QualityIssue, SelectOptions, Selection, WorkbenchTab } from "./types";
+import { parseXml } from "./ooxmlZip";
+import { renderOmmlText } from "./originalDoc";
+import type { Asset, Block, Client, IR, QualityIssue, SelectOptions, Selection, WorkbenchTab } from "./types";
 
 export interface RevealTarget {
   blockNo: number;
@@ -79,6 +86,22 @@ interface ResultsProps {
 const SCROLL_PANEL =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring";
 
+const BLOCK_ACCENT_BAR: Partial<Record<Block["type"], string>> = {
+  heading: "border-l-[3px] border-l-primary/55",
+  table: "border-l-[3px] border-l-emerald-500/65",
+  formula: "border-l-[3px] border-l-indigo-500/65",
+  image: "border-l-[3px] border-l-violet-500/65",
+  code: "border-l-[3px] border-l-teal-600/60",
+};
+
+const BLOCK_BADGE_TONE: Partial<Record<Block["type"], string>> = {
+  heading: "bg-accent/80 text-primary",
+  table: "bg-emerald-50 text-emerald-700",
+  formula: "bg-indigo-50 text-indigo-700",
+  image: "bg-violet-50 text-violet-700",
+  code: "bg-teal-50 text-teal-700",
+};
+
 export function Results({
   client,
   result,
@@ -94,8 +117,14 @@ export function Results({
   className,
 }: ResultsProps) {
   const id = useId();
+  const reduceMotion = useReducedMotion();
   const { assets, quality } = result;
   const warnCount = quality.issues.filter((issue) => issue.severity === "WARN").length;
+  const resultTabs = [
+    { value: "blocks" as const, label: `内容块 ${result.blocks.length}`, warn: false },
+    { value: "assets" as const, label: `资产 ${assets.length}`, warn: false },
+    { value: "quality" as const, label: `质量 ${quality.issues.length}`, warn: warnCount > 0 },
+  ];
   return (
     <section
       aria-label="解析结果"
@@ -111,21 +140,37 @@ export function Results({
           aria-label="结果视图"
           className="h-[44px] w-full shrink-0 justify-start gap-4 rounded-none border-b border-border bg-transparent px-4 pt-0"
         >
-          <TabsTrigger value="blocks" className="h-full flex-none px-1 py-2 text-[13.5px]">
-            内容块 {result.blocks.length}
-          </TabsTrigger>
-          <TabsTrigger value="assets" className="h-full flex-none px-1 py-2 text-[13.5px]">
-            资产 {assets.length}
-          </TabsTrigger>
-          <TabsTrigger value="quality" className="h-full flex-none gap-1.5 px-1 py-2 text-[13.5px]">
-            质量 {quality.issues.length}
-            {warnCount > 0 && <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />}
-          </TabsTrigger>
+          {resultTabs.map((item) => {
+            const active = tab === item.value;
+            return (
+              <TabsTrigger
+                key={item.value}
+                value={item.value}
+                className="relative h-full flex-none gap-1.5 px-1 py-2 text-[13.5px] after:hidden"
+              >
+                <span>{item.label}</span>
+                {item.warn && <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />}
+                {active && (
+                  <motion.span
+                    layoutId="wb-results-tab-indicator"
+                    aria-hidden="true"
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 520, damping: 38 }
+                    }
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-primary"
+                  />
+                )}
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
 
         <TabsContent value="blocks" forceMount className={cn(SCROLL_PANEL, tab !== "blocks" && "hidden")}>
           <BlocksPanel
             idPrefix={id}
+            client={client}
             result={result}
             blockNo={blockNo}
             selection={selection}
@@ -182,6 +227,7 @@ function BlockTypeIcon({ type, className }: { type: Block["type"]; className?: s
 
 function BlocksPanel({
   idPrefix,
+  client,
   result,
   blockNo,
   selection,
@@ -193,6 +239,7 @@ function BlocksPanel({
   visible,
 }: {
   idPrefix: string;
+  client: Client;
   result: IR;
   blockNo?: number;
   selection?: Selection;
@@ -215,11 +262,36 @@ function BlocksPanel({
   const outline = useMemo(() => outlineInfo(result, blockNo), [result, blockNo]);
   const issueMap = useMemo(() => issuesByBlock(result), [result]);
   const assetMap = useMemo(() => new Map(result.assets.map((asset) => [asset.block_no, asset])), [result]);
+  const typeCounts = useMemo(() => {
+    const counts = new Map<BlockTypeFilter, number>([["ALL", blocks.length]]);
+    for (const block of blocks) {
+      counts.set(block.type, (counts.get(block.type) ?? 0) + 1);
+    }
+    return counts;
+  }, [blocks]);
+  const issueCounts = useMemo(() => {
+    let anyCount = 0;
+    let warnBlocks = 0;
+    let infoBlocks = 0;
+    for (const block of blocks) {
+      const list = issueMap.get(block.block_no) ?? [];
+      if (list.length) anyCount += 1;
+      if (list.some((item) => item.severity === "WARN")) warnBlocks += 1;
+      if (list.some((item) => item.severity === "INFO")) infoBlocks += 1;
+    }
+    return new Map<IssueFilter, number>([
+      ["ALL", blocks.length],
+      ["ANY", anyCount],
+      ["WARN", warnBlocks],
+      ["INFO", infoBlocks],
+    ]);
+  }, [blocks, issueMap]);
   const filtered = useMemo(
     () => filterBlocks(result, blocks, { query, type: typeFilter, issue: issueFilter }),
     [result, blocks, query, typeFilter, issueFilter],
   );
   const filtersActive = query.trim() !== "" || typeFilter !== "ALL" || issueFilter !== "ALL";
+  const lastHandledRevealNonce = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
@@ -229,17 +301,21 @@ function BlocksPanel({
 
   useEffect(() => {
     if (!reveal || !visible) return;
+    // 只处理新的显式定位请求；避免切换类型/疑点筛选时被历史 reveal 重置回全部
+    if (lastHandledRevealNonce.current === reveal.nonce) return;
     const element = document.getElementById(`${idPrefix}-block-${reveal.blockNo}`);
     if (!element) {
-      // 显式定位的目标被筛选隐藏时先恢复完整列表，避免静默跳转失败
       if (filtersActive) {
         setQuery("");
         setTypeFilter("ALL");
         setIssueFilter("ALL");
+        return;
       }
+      lastHandledRevealNonce.current = reveal.nonce;
       return;
     }
-    element.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    lastHandledRevealNonce.current = reveal.nonce;
+    element.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
     if (reveal.focus) element.focus({ preventScroll: true });
   }, [reveal, visible, idPrefix, reduceMotion, filtersActive, filtered.length]);
 
@@ -280,24 +356,44 @@ function BlocksPanel({
           <SelectTrigger size="sm" className="h-7 w-[96px] shrink-0 px-2 text-[12px]" aria-label="筛选内容类型">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent position="popper" align="start" className="min-w-[120px]">
-            {BLOCK_TYPE_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value} className="text-[12.5px]">
-                {option.label}
-              </SelectItem>
-            ))}
+          <SelectContent position="popper" align="start" className="min-w-[136px]">
+            {BLOCK_TYPE_OPTIONS.map((option) => {
+              const count = typeCounts.get(option.value) ?? 0;
+              return (
+                <SelectItem key={option.value} value={option.value} className="text-[12.5px]">
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span>{option.label}</span>
+                    {option.value !== "ALL" && (
+                      <span className={cn("tabular-nums text-[11px]", count === 0 ? "text-muted-foreground/60" : "text-muted-foreground")}>
+                        {count}
+                      </span>
+                    )}
+                  </span>
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
         <Select value={issueFilter} onValueChange={(value) => setIssueFilter(value as IssueFilter)}>
           <SelectTrigger size="sm" className="h-7 w-[100px] shrink-0 px-2 text-[12px]" aria-label="筛选质量疑点状态">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent position="popper" align="start" className="min-w-[132px]">
-            {ISSUE_FILTER_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value} className="text-[12.5px]">
-                {option.label}
-              </SelectItem>
-            ))}
+          <SelectContent position="popper" align="start" className="min-w-[148px]">
+            {ISSUE_FILTER_OPTIONS.map((option) => {
+              const count = issueCounts.get(option.value) ?? 0;
+              return (
+                <SelectItem key={option.value} value={option.value} className="text-[12.5px]">
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span>{option.label}</span>
+                    {option.value !== "ALL" && (
+                      <span className={cn("tabular-nums text-[11px]", count === 0 ? "text-muted-foreground/60" : "text-muted-foreground")}>
+                        {count}
+                      </span>
+                    )}
+                  </span>
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
         {warnCount > 0 && onJumpNextWarn && (
@@ -396,7 +492,13 @@ function BlocksPanel({
           </p>
         ) : !filtered.length ? (
           <div className="flex flex-col items-center gap-3 rounded-[8px] border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
-            <span>没有符合搜索或筛选条件的内容块。</span>
+            <span>
+              {!query.trim() && typeFilter !== "ALL" && issueFilter === "ALL"
+                ? `当前文件不包含「${BLOCK_TYPE_LABELS[typeFilter]}」类型的内容块。`
+                : !query.trim() && typeFilter === "ALL" && issueFilter !== "ALL"
+                  ? `当前文件没有「${ISSUE_FILTER_OPTIONS.find((item) => item.value === issueFilter)?.label ?? "所选"}」对应的内容块。`
+                  : "没有符合当前搜索或筛选条件的内容块。"}
+            </span>
             <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
               清除筛选条件
             </Button>
@@ -407,7 +509,11 @@ function BlocksPanel({
               const selected = block.block_no === blockNo;
               const asset = assetMap.get(block.block_no);
               const issues = issueMap.get(block.block_no) ?? [];
+              const hasWarn = issues.some((item) => item.severity === "WARN");
               const anchors = sortedAnchors(block);
+              const accentClass = hasWarn
+                ? "border-l-[3px] border-l-amber-500/80"
+                : BLOCK_ACCENT_BAR[block.type];
               return (
                 <article
                   key={block.block_no}
@@ -415,10 +521,10 @@ function BlocksPanel({
                   tabIndex={-1}
                   data-selected={selected ? "true" : undefined}
                   className={cn(
-                    "group rounded-[8px] border border-border bg-card outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+                    "group scroll-mt-[52px] rounded-[8px] border border-border bg-card outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
                     selected
                       ? "border-primary/45 bg-accent/45 shadow-[inset_3px_0_0_var(--primary)]"
-                      : "hover:border-border hover:bg-table-header/70",
+                      : cn("hover:border-border hover:bg-table-header/70", accentClass),
                   )}
                   onClick={(event) => {
                     if (event.defaultPrevented) return;
@@ -436,7 +542,10 @@ function BlocksPanel({
                         "h-6 shrink-0 gap-1 rounded-[5px] px-1.5 text-[11.5px] font-medium",
                         selected
                           ? "bg-primary text-primary-foreground hover:bg-[var(--primary-hover)] hover:text-primary-foreground"
-                          : "bg-table-header text-muted-foreground hover:bg-accent hover:text-primary",
+                          : cn(
+                              BLOCK_BADGE_TONE[block.type] ?? "bg-table-header text-muted-foreground",
+                              "hover:bg-accent hover:text-primary",
+                            ),
                       )}
                       aria-pressed={selected}
                       aria-label={`选中内容块 ${block.block_no}`}
@@ -501,7 +610,14 @@ function BlocksPanel({
                   </div>
 
                   <div className="px-3 pb-2.5 pt-1.5">
-                    <BlockBody block={block} asset={asset} onOpenAsset={onOpenAsset} />
+                    <BlockBody
+                      client={client}
+                      requestNo={result.request_no}
+                      revNo={result.rev_no}
+                      block={block}
+                      asset={asset}
+                      onOpenAsset={onOpenAsset}
+                    />
                   </div>
 
                   {anchors.length > 1 && (
@@ -548,11 +664,185 @@ function BlocksPanel({
   );
 }
 
+type InlinePreviewState =
+  | { kind: "loading" }
+  | { kind: "image"; url: string }
+  | { kind: "table"; rows: string[][] }
+  | { kind: "formula-text"; text: string }
+  | { kind: "none" };
+
+const INLINE_TABLE_MAX_ROWS = 5;
+const INLINE_TABLE_MAX_COLS = 6;
+
+function InlineAssetPreview({
+  client,
+  requestNo,
+  revNo,
+  asset,
+  blockType,
+}: {
+  client: Client;
+  requestNo: string;
+  revNo: number;
+  asset: Asset;
+  blockType: Block["type"];
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  const [preview, setPreview] = useState<InlinePreviewState>();
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "260px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [asset.block_no, requestNo, revNo]);
+
+  useEffect(() => {
+    if (!nearViewport) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let url: string | undefined;
+    setPreview({ kind: "loading" });
+
+    client
+      .downloadAsset(requestNo, revNo, asset.block_no, signal)
+      .then(async (blob) => {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        if (signal.aborted) return;
+        if (!bytes.length) {
+          setPreview({ kind: "none" });
+          return;
+        }
+        const plan = assetPreviewPlan(asset, blob.type);
+        if (plan.mode === "image") {
+          url = URL.createObjectURL(new Blob([bytes], { type: plan.mime }));
+          if (signal.aborted) {
+            URL.revokeObjectURL(url);
+            url = undefined;
+            return;
+          }
+          setPreview({ kind: "image", url });
+          return;
+        }
+        const text = decodeUtf8(bytes);
+        if (!text) {
+          setPreview({ kind: "none" });
+          return;
+        }
+        const delimiter = delimiterForAsset(asset);
+        if (delimiter) {
+          const rows = parseDelimitedText(text, delimiter);
+          setPreview(rows.length ? { kind: "table", rows } : { kind: "none" });
+          return;
+        }
+        if (blockType === "formula") {
+          const trimmed = text.trim();
+          const mime = (asset.mime_type || "").toLowerCase();
+          if (mime.includes("xml") || trimmed.startsWith("<")) {
+            const expr = renderOmmlText(parseXml(trimmed)).trim();
+            setPreview(expr ? { kind: "formula-text", text: expr } : { kind: "none" });
+            return;
+          }
+          setPreview(trimmed ? { kind: "formula-text", text: trimmed } : { kind: "none" });
+          return;
+        }
+        setPreview({ kind: "none" });
+      })
+      .catch((error) => {
+        if (signal.aborted || isAbortError(error)) return;
+        setPreview({ kind: "none" });
+      });
+
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [nearViewport, client, requestNo, revNo, asset, blockType]);
+
+  return (
+    <div ref={hostRef} className="mt-2">
+      {!preview || preview.kind === "loading" ? (
+        <div className="h-[54px] animate-pulse rounded-[5px] border border-border/60 bg-background/70" />
+      ) : preview.kind === "image" ? (
+        <div className="flex items-center justify-center rounded-[5px] border border-border/70 bg-white p-2">
+          <img
+            src={preview.url}
+            alt={assetDisplayName(asset)}
+            draggable={false}
+            className={cn(
+              "h-auto max-w-full rounded-[3px] object-contain",
+              blockType === "formula" ? "max-h-[104px]" : "max-h-[176px]",
+            )}
+          />
+        </div>
+      ) : preview.kind === "formula-text" ? (
+        <div className="overflow-x-auto rounded-[5px] border border-border/70 bg-white px-3 py-2 text-center font-serif text-[14.5px] italic leading-relaxed text-foreground">
+          {preview.text}
+        </div>
+      ) : preview.kind === "table" ? (
+        <div className="overflow-hidden rounded-[5px] border border-border/70 bg-card">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-[11.5px]">
+              <tbody>
+                {preview.rows.slice(0, INLINE_TABLE_MAX_ROWS).map((row, rIdx) => (
+                  <tr
+                    key={rIdx}
+                    className={cn(
+                      "border-b border-border/60 last:border-b-0",
+                      rIdx === 0 && "bg-table-header font-medium text-muted-foreground",
+                    )}
+                  >
+                    {row.slice(0, INLINE_TABLE_MAX_COLS).map((cell, cIdx) => (
+                      <td
+                        key={cIdx}
+                        className="max-w-[160px] truncate border-r border-border/50 px-2 py-1 last:border-r-0"
+                        title={cell}
+                      >
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {(preview.rows.length > INLINE_TABLE_MAX_ROWS ||
+            (preview.rows[0]?.length ?? 0) > INLINE_TABLE_MAX_COLS) && (
+            <div className="border-t border-border/60 bg-table-header/60 px-2 py-1 text-[11px] text-muted-foreground tabular-nums">
+              已预览前 {Math.min(preview.rows.length, INLINE_TABLE_MAX_ROWS)} 行 · 共 {preview.rows.length} 行 ×{" "}
+              {Math.max(...preview.rows.map((r) => r.length), 1)} 列
+            </div>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function BlockBody({
+  client,
+  requestNo,
+  revNo,
   block,
   asset,
   onOpenAsset,
 }: {
+  client: Client;
+  requestNo: string;
+  revNo: number;
   block: Block;
   asset: IR["assets"][number] | undefined;
   onOpenAsset: (blockNo: number) => void;
@@ -594,30 +884,39 @@ function BlockBody({
   if (block.type === "formula") {
     const bodyText = asset?.caption?.trim() || (placeholder ? `公式资产 #${block.block_no}` : block.text);
     return (
-      <div className="flex items-center gap-2.5 rounded-[6px] border border-border bg-table-header px-3 py-2.5">
-        <div className="min-w-0 flex-1 overflow-x-auto text-center font-mono text-[14px] leading-relaxed text-foreground">
-          {bodyText}
+      <div className="rounded-[6px] border border-border bg-table-header px-2.5 py-2">
+        <div className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-foreground">{bodyText}</span>
+          {asset && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              className="h-7 shrink-0 bg-card px-2 text-[12px]"
+              title="在资产页查看公式原文与下载"
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpenAsset(block.block_no);
+              }}
+            >
+              <ExternalLinkIcon aria-hidden="true" />
+              查看公式
+            </Button>
+          )}
         </div>
         {asset && (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            className="h-7 shrink-0 bg-card px-2 text-[12px]"
-            title="在资产页查看公式原文与下载"
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpenAsset(block.block_no);
-            }}
-          >
-            <ExternalLinkIcon aria-hidden="true" />
-            查看公式
-          </Button>
+          <InlineAssetPreview
+            client={client}
+            requestNo={requestNo}
+            revNo={revNo}
+            asset={asset}
+            blockType="formula"
+          />
         )}
       </div>
     );
   }
-  // 表格、图片：展示资产卡片，明确进入资产详情；关联缺失时说明原因
+  // 表格、图片：内联预览并支持一键跳转资产详情
   if (!asset) {
     return (
       <div className="rounded-[6px] border border-warning/30 bg-warning-bg px-3 py-2 text-[12.5px] text-warning">
@@ -626,30 +925,39 @@ function BlockBody({
     );
   }
   return (
-    <div className="flex items-center gap-2.5 rounded-[6px] border border-border bg-table-header px-2.5 py-2">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[6px] bg-accent text-primary">
-        <BlockTypeIcon type={block.type} className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[13.5px] font-medium text-foreground">{assetDisplayName(asset)}</p>
-        <p className="truncate text-[11.5px] text-muted-foreground">
-          {ASSET_TYPE_LABELS[asset.asset_type]}资产 · {asset.path} · {asset.mime_type || "未知类型"}
-        </p>
+    <div className="rounded-[6px] border border-border bg-table-header px-2.5 py-2">
+      <div className="flex items-center gap-2.5">
+        <span className="grid size-7 shrink-0 place-items-center rounded-[5px] bg-accent text-primary">
+          <BlockTypeIcon type={block.type} className="size-3.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-medium text-foreground">{assetDisplayName(asset)}</p>
+          <p className="truncate text-[11px] text-muted-foreground">
+            {ASSET_TYPE_LABELS[asset.asset_type]}资产 · {asset.path} · {asset.mime_type || "未知类型"}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          className="h-7 shrink-0 bg-card px-2 text-[12px]"
+          title={`在资产页查看${ASSET_TYPE_LABELS[asset.asset_type]}详情`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenAsset(block.block_no);
+          }}
+        >
+          <ExternalLinkIcon aria-hidden="true" />
+          查看{ASSET_TYPE_LABELS[asset.asset_type]}
+        </Button>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="xs"
-        className="h-7 shrink-0 bg-card px-2 text-[12px]"
-        title={`在资产页查看${ASSET_TYPE_LABELS[asset.asset_type]}详情`}
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpenAsset(block.block_no);
-        }}
-      >
-        <ExternalLinkIcon aria-hidden="true" />
-        查看{ASSET_TYPE_LABELS[asset.asset_type]}
-      </Button>
+      <InlineAssetPreview
+        client={client}
+        requestNo={requestNo}
+        revNo={revNo}
+        asset={asset}
+        blockType={block.type}
+      />
     </div>
   );
 }

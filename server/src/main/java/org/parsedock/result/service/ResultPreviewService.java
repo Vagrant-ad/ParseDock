@@ -144,6 +144,12 @@ public class ResultPreviewService {
         if (blocks.isEmpty()) {
             throw previewNotFound();
         }
+        if (blocks.size() == 1) {
+            ResultDownload assetDownload = assetPreview(context, blocks);
+            if (assetDownload != null) {
+                return assetDownload;
+            }
+        }
         return textDownload(
             "node-preview.txt",
             blockText(context, blocks)
@@ -165,42 +171,57 @@ public class ResultPreviewService {
             throw previewNotFound();
         }
 
+        ResultDownload assetDownload = assetPreview(context, blocks);
+        if (assetDownload != null) {
+            return assetDownload;
+        }
+
         AssetEntity asset = context.assets().stream()
             .filter(item -> blocks.contains(item.getBlockNo()))
             .findFirst()
             .orElse(null);
-        if (asset != null) {
-            MediaType mediaType = previewAssetMediaType(
-                asset.getMimeType()
-            );
-            if (mediaType != null) {
-                StoredObjectReader.VerifiedObject verified;
-                try {
-                    verified = storedObjectReader.verifyPublished(
-                        asset.getObjectKey(),
-                        context.job().getRequestNo(),
-                        asset.getSha256(),
-                        -1
-                    );
-                } catch (StoredObjectException ex) {
-                    throw mapStorageError(ex);
-                }
-                return objectDownload(
-                    asset.getFileName(),
-                    mediaType,
-                    verified.sizeBytes(),
-                    asset.getObjectKey(),
-                    context.job().getRequestNo()
-                );
-            }
-        }
-
         String text = blockText(context, blocks);
         if (asset != null
-            && StringUtils.hasText(asset.getCaption())) {
+            && StringUtils.hasText(asset.getCaption())
+            && !text.contains(asset.getCaption())) {
             text = asset.getCaption() + "\n\n" + text;
         }
         return textDownload("grid-preview.txt", text);
+    }
+
+    private ResultDownload assetPreview(
+        ResultQueryService.RevisionContext context,
+        Set<Integer> blocks
+    ) {
+        AssetEntity asset = context.assets().stream()
+            .filter(item -> blocks.contains(item.getBlockNo()))
+            .findFirst()
+            .orElse(null);
+        if (asset == null) {
+            return null;
+        }
+        MediaType mediaType = previewAssetMediaType(asset.getMimeType());
+        if (mediaType == null) {
+            return null;
+        }
+        StoredObjectReader.VerifiedObject verified;
+        try {
+            verified = storedObjectReader.verifyPublished(
+                asset.getObjectKey(),
+                context.job().getRequestNo(),
+                asset.getSha256(),
+                -1
+            );
+        } catch (StoredObjectException ex) {
+            throw mapStorageError(ex);
+        }
+        return objectDownload(
+            asset.getFileName(),
+            mediaType,
+            verified.sizeBytes(),
+            asset.getObjectKey(),
+            context.job().getRequestNo()
+        );
     }
 
     private StoredObjectReader.VerifiedObject verifyPreviewObject(
@@ -266,12 +287,49 @@ public class ResultPreviewService {
                 || block.getBodyText() == null) {
                 continue;
             }
+            String body = formatBlockBody(context, block);
+            if (body.isBlank()) {
+                continue;
+            }
             if (!text.isEmpty()) {
                 text.append("\n\n");
             }
-            text.append(block.getBodyText());
+            text.append(body);
         }
         return text.toString();
+    }
+
+    private String formatBlockBody(
+        ResultQueryService.RevisionContext context,
+        ContentBlockEntity block
+    ) {
+        String raw = block.getBodyText();
+        if (raw == null) {
+            return "";
+        }
+        String trimmed = raw.trim();
+        if (!trimmed.startsWith("[[asset:") || !trimmed.endsWith("]]")) {
+            return raw;
+        }
+        AssetEntity asset = context.assets().stream()
+            .filter(item -> block.getBlockNo().equals(item.getBlockNo()))
+            .findFirst()
+            .orElse(null);
+        if (asset == null) {
+            return raw;
+        }
+        String kindLabel = switch (asset.getAssetType()) {
+            case "IMAGE" -> "图片资产";
+            case "TABLE" -> "表格资产";
+            case "FORMULA" -> "公式资产";
+            default -> "资产";
+        };
+        if (StringUtils.hasText(asset.getCaption())) {
+            return "[" + kindLabel + " #" + block.getBlockNo() + " · "
+                + asset.getCaption().trim() + "]";
+        }
+        return "[" + kindLabel + " #" + block.getBlockNo() + " · "
+            + asset.getFileName() + "]";
     }
 
     private Set<Integer> blockNumbers(

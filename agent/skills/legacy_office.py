@@ -1,6 +1,7 @@
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 
@@ -76,10 +77,26 @@ def convert(source: Path, target: Path, shapes_dir: Path | None = None) -> None:
                 finally:
                     workbook.Close(False)
             elif suffix in {".pptx", ".pdf"} and source.suffix.lower() in {".ppt", ".pptx"}:
-                application = win32com.client.DispatchEx("PowerPoint.Application")
-                presentation = application.Presentations.Open(
-                    str(source), ReadOnly=True, Untitled=False, WithWindow=False
-                )
+                presentation = None
+                for attempt in range(3):
+                    if application is not None:
+                        try:
+                            application.Quit()
+                        except Exception:
+                            pass
+                        application = None
+                    try:
+                        application = win32com.client.DispatchEx(
+                            "PowerPoint.Application"
+                        )
+                        presentation = application.Presentations.Open(
+                            str(source), ReadOnly=True, Untitled=False, WithWindow=False
+                        )
+                        break
+                    except Exception:
+                        if attempt == 2:
+                            raise
+                        time.sleep(2)
                 try:
                     file_format = 32 if suffix == ".pdf" else 24
                     presentation.SaveAs(str(target), FileFormat=file_format)

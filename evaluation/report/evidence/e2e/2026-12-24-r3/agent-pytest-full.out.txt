@@ -1,0 +1,130 @@
+..............F......................................................... [ 49%]
+........................................................................ [ 98%]
+..                                                                       [100%]
+================================== FAILURES ===================================
+__________________________ test_parse_legacy_office ___________________________
+
+tmp_path = WindowsPath('C:/Users/admin/AppData/Local/Temp/pytest-of-admin/pytest-9/test_parse_legacy_office0')
+
+    def test_parse_legacy_office(tmp_path):
+        pytest.importorskip("win32com")
+        skills = DocumentParsingSkills()
+    
+        for filename, format_code in [
+            ("sample.doc", "DOC"),
+            ("sample.xls", "XLS"),
+            ("sample.ppt", "PPT"),
+        ]:
+            with (FIXTURES / filename).open("rb") as stream:
+                detection = skills.probe(stream)
+            assert detection.format_code == format_code
+            assert detection.route_code == "NATIVE"
+    
+        doc_result = skills.parse_once(
+            FIXTURES / "sample.doc",
+            Batch(route="NATIVE", pages=()),
+        )
+        assert [item["kind"] for item in doc_result.parts[0]["items"]] == [
+            "heading",
+            "paragraph",
+            "heading",
+            "list",
+            "list",
+            "table",
+        ]
+        doc_document = skills.assemble([doc_result], tmp_path / "doc")
+        validate_document(doc_document, tmp_path / "doc", page_count=0)
+        assert skills.validate(doc_document)
+    
+        xls_result = skills.parse_once(
+            FIXTURES / "sample.xls",
+            Batch(route="NATIVE", pages=()),
+        )
+        xls_document = skills.assemble([xls_result], tmp_path / "xls")
+        validate_document(xls_document, tmp_path / "xls", page_count=0)
+        assert skills.validate(xls_document)
+    
+        with (FIXTURES / "sample.ppt").open("rb") as stream:
+            ppt_detection = skills.probe(stream)
+        assert ppt_detection.page_routes == ["NATIVE", "NATIVE"]
+>       ppt_result = skills.parse_once(
+            FIXTURES / "sample.ppt",
+            Batch(route="NATIVE", pages=(1, 2)),
+        )
+
+tests\test_document_skills.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+skills\document.py:2553: in parse_once
+    return self._parse_native(source, batch.pages)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+skills\document.py:1457: in _parse_native
+    return self._parse_legacy(source, ".pptx", self._parse_pptx, pages)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+skills\document.py:1463: in _parse_legacy
+    target, temp_dir = _convert_legacy_office(source, suffix)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+source = WindowsPath('D:/Downloads/ParseDock/agent/tests/fixtures/sample.ppt')
+target_suffix = '.pptx', shapes_dir = None
+
+    def _convert_legacy_office(
+        source: Path, target_suffix: str, *, shapes_dir: Path | None = None
+    ) -> tuple[Path, Path]:
+        source = source.resolve()
+        temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_legacy_"))
+        target = temp_dir / f"{source.stem}{target_suffix}"
+        agent_dir = Path(__file__).resolve().parents[1]
+        environment = os.environ.copy()
+        existing_path = environment.get("PYTHONPATH")
+        environment["PYTHONPATH"] = (
+            str(agent_dir)
+            if not existing_path
+            else f"{agent_dir}{os.pathsep}{existing_path}"
+        )
+        command = [
+            sys.executable,
+            "-m",
+            "skills.legacy_office",
+            str(source),
+            str(target),
+        ]
+        if shapes_dir is not None:
+            command.append(str(shapes_dir))
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+            env=environment,
+        )
+        if result.returncode != 0 or not target.is_file():
+            shutil.rmtree(temp_dir, ignore_errors=True)
+            detail = (result.stderr or result.stdout or "").strip()
+>           raise RuntimeError(
+                f"legacy Office conversion failed: {detail[-500:]}"
+            )
+E           RuntimeError: legacy Office conversion failed: com_error: (-2147352567, '发生意外。', (0, 'Microsoft PowerPoint', 'Presentations.Open : Failed.', '', 0, -2147467259), None)
+
+skills\document.py:477: RuntimeError
+============================== warnings summary ===============================
+tests/test_document_skills.py::test_parse_digital_pdf_missing_text
+tests/test_document_skills.py::test_parse_cross_page_table
+tests/test_document_skills.py::test_parse_once_digital_pdf
+tests/test_document_skills.py::test_parse_once_scanned_pdf
+tests/test_document_skills.py::test_parse_once_ocr_table_csv
+tests/test_document_skills.py::test_parse_once_ocr_image
+  D:\Downloads\ParseDock\agent\.venv\Lib\site-packages\pydantic\main.py:587: DeprecationWarning: `force_full_page_ocr` is deprecated; set `mode=OcrMode.FULL_PAGE` instead.
+    return self.__pydantic_serializer__.to_json(
+
+tests/test_document_skills.py::test_parse_once_scanned_pdf
+tests/test_document_skills.py::test_parse_once_ocr_table_csv
+tests/test_document_skills.py::test_parse_once_ocr_image
+  D:\Downloads\ParseDock\agent\.venv\Lib\site-packages\docling\models\stages\ocr\rapid_ocr_model.py:686: DeprecationWarning: deprecated
+    if self.options.rec_font_path is not None:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_document_skills.py::test_parse_legacy_office - RuntimeError...
+1 failed, 145 passed, 9 warnings in 155.15s (0:02:35)

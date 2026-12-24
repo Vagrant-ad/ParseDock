@@ -1,0 +1,23 @@
+{
+  "case_code": "UI-V04",
+  "round": "R3 retest after A fix 4c857b5",
+  "candidate_commit": "a898fbd (merge origin/main 4c857b5 into test/e-junit-45-main)",
+  "tested_at": "2026-12-24",
+  "source_results": "v04-results.json",
+  "summary": {
+    "exportScopeCorrect": true,
+    "raceNoStaleOverwrite": true,
+    "otherUserDenied": true,
+    "otherUserRestrictedRequests": false,
+    "adminLocationOnly": true,
+    "adminRestrictedRequests": false,
+    "realRevisionsIdentical": true
+  },
+  "notes": {
+    "raceNoStaleOverwrite": "原始脚本用 finalUrl.endsWith('/revisions/2') 判断，但新界面会带上 ?tab=blocks&block=1&part=1 查询串，导致原始 summary 误记为 false；实际 finalUrl 路径仍为 /revisions/2，containsStaleMarker=false，标题与上下文均为 v2，判定通过。",
+    "otherUserDenied": "原始脚本仍匹配旧文案“当前账户没有查看该版本正文、原文预览、资产或导出的权限”，新界面显示“无权限 / 无法查看该解析结果 / 解析请求或版本不存在，或当前账户没有查看权限。”；实际 badge 无权限、无受限请求、未泄露正文，判定通过。",
+    "realRevisionsIdentical": "原始脚本直接比较 r1/r2 整个对象，包含必然不同的 rev_no；忽略 rev_no 后两版 blocks 文本、数量与块内容一致，判定为内容相同（真实 restore 的两版同内容限制仍在，不同内容两版本仍由故障注入验证竞态）。",
+    "admin": "管理员 e_admin 只请求 GET /v1/runs/{req} 和 GET /v1/runs/{req}/location?rev_no=1；未请求 revisions/preview/export/assets；页面显示“仅定位 / 仅定位视图”，不显示正文，判定通过，UI-H3-D01 已修复。"
+  },
+  "verdict": "PASS"
+}

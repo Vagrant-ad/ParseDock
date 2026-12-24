@@ -1,5 +1,5 @@
 {
-  "dataset_ver": "0.1.1",
+  "dataset_ver": "0.1.2",
   "status": "ready",
   "updated_at": "2026-12-24",
   "note": "20 个样本均为自造合成样本（无版权/隐私问题），由 evaluation/cases/generate_dataset.py 可复现生成，落盘于 evaluation/datasets/；DOC-DOC-001.doc 由 Word 另存为 Word 97-2003 格式；DOC-FORMULA-001.docx 含 Word 原生 OMML 公式。expected_blocks 等人工标注写入 evaluation/annotations/<case_code>.json",

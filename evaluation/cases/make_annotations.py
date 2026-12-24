@@ -222,6 +222,8 @@ def ann_dig_003() -> None:
         blk("heading", "设备巡检明细表（跨页）", 1, None),
         blk("paragraph", "下表列出本次巡检的全部设备记录，表格较长并跨越到下一页，第二页表头为续表。", None, 1),
         blk("table", "[[asset:3]]", None, 1),
+        # 源 PDF 在表格末尾有一行独立说明，原标注漏记；补为第 4 块，保留源文件中文引号
+        blk("paragraph", "说明：巡检结果记录为“需维修”的设备已登记报修。", None, 1),
     ]
     write("PDF-DIG-003", "pdf_digital", "TEXT", 2, blocks)
 

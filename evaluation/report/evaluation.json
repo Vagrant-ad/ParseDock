@@ -1,5 +1,5 @@
 {
-  "run_id": "2",
+  "run_id": "3",
   "plan_id": "1",
   "parser_ver": "local",
   "baseline_id": null,
@@ -8,12 +8,12 @@
   "metrics": [
     {
       "metric_code": "DIGIT_ACC",
-      "metric_value": 0.9906,
+      "metric_value": 0.9919,
       "unit_code": "RATIO",
       "sample_count": 4,
       "evidence": {
-        "numerator": 17875,
-        "denominator": 18044,
+        "numerator": 17921,
+        "denominator": 18068,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
@@ -42,12 +42,12 @@
     },
     {
       "metric_code": "READING_ORDER",
-      "metric_value": 0.9612,
+      "metric_value": 0.9613,
       "unit_code": "RATIO",
       "sample_count": 16,
       "evidence": {
-        "numerator": 545,
-        "denominator": 567,
+        "numerator": 546,
+        "denominator": 568,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
@@ -204,11 +204,11 @@
     },
     {
       "metric_code": "TIME_100P",
-      "metric_value": 70.231,
+      "metric_value": 70.283,
       "unit_code": "SECOND",
       "sample_count": 1,
       "evidence": {
-        "numerator": 70.231,
+        "numerator": 70.283,
         "denominator": 1,
         "excluded": [
           "EDGE-EMPTY-001",
@@ -217,7 +217,7 @@
         ],
         "missing_reason": null,
         "case_code": "PDF-DIG-100",
-        "elapsed_seconds": 70.231
+        "elapsed_seconds": 70.283
       },
       "delta": null
     }
@@ -225,7 +225,7 @@
   "cases": [
     {
       "case_code": "PDF-DIG-001",
-      "request_no": "eval-35dfac23ceb14cfe8a755291",
+      "request_no": "eval-d9ef838a4f3e40229a49fc87",
       "rev_no": 1,
       "verdict": "FAIL",
       "detail": {
@@ -247,7 +247,7 @@
     },
     {
       "case_code": "PDF-DIG-002",
-      "request_no": "eval-a0955e24255a4d65b49b15af",
+      "request_no": "eval-4c3bfa013bbe4f45af9fab4c",
       "rev_no": 1,
       "verdict": "FAIL",
       "detail": {
@@ -270,12 +270,12 @@
     },
     {
       "case_code": "PDF-DIG-003",
-      "request_no": "eval-c9afda1b39f647d6b96e967e",
+      "request_no": "eval-82b2429fcc6f4971891c4221",
       "rev_no": 1,
       "verdict": "FAIL",
       "detail": {
         "format": "pdf_digital",
-        "cer": 0.4068,
+        "cer": 0.0241,
         "structure_ok": true,
         "structure_errors": [],
         "asset_missed": {
@@ -291,7 +291,7 @@
     },
     {
       "case_code": "PDF-DIG-100",
-      "request_no": "eval-06f7c85c482e47fe907db20b",
+      "request_no": "eval-8772a40744e647ec80aa4751",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -310,7 +310,7 @@
     },
     {
       "case_code": "PDF-SCAN-001",
-      "request_no": "eval-c05bf98733d04df9a28edb91",
+      "request_no": "eval-8feca83257e74e3b86ca66f5",
       "rev_no": 1,
       "verdict": "FAIL",
       "detail": {
@@ -331,7 +331,7 @@
     },
     {
       "case_code": "PDF-SCAN-002",
-      "request_no": "eval-dd1c3310038c4b43b52a0476",
+      "request_no": "eval-b3592a9abf5b443b9b87313a",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -350,7 +350,7 @@
     },
     {
       "case_code": "PDF-MIX-001",
-      "request_no": "eval-0661b7927ace4bcb928a0781",
+      "request_no": "eval-60dfe81df7d24156b3cd183a",
       "rev_no": 1,
       "verdict": "FAIL",
       "detail": {
@@ -371,7 +371,7 @@
     },
     {
       "case_code": "IMG-IMG-001",
-      "request_no": "eval-c2376c4955304903b0604808",
+      "request_no": "eval-4cd44cffafdb4d0bb3bf3b49",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -390,7 +390,7 @@
     },
     {
       "case_code": "DOC-DOCX-001",
-      "request_no": "eval-a37c6adf77644234bd0788b5",
+      "request_no": "eval-a644713e0caa4722bb0f34f9",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -409,7 +409,7 @@
     },
     {
       "case_code": "DOC-FORMULA-001",
-      "request_no": "eval-986cb2b6248449deaeedb237",
+      "request_no": "eval-50201f1473684c07bf80c798",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -428,7 +428,7 @@
     },
     {
       "case_code": "DOC-DOC-001",
-      "request_no": "eval-9246d951dc344907ab5bf8db",
+      "request_no": "eval-f6ae7f8bc0ed42128fa37bb0",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -447,7 +447,7 @@
     },
     {
       "case_code": "PPT-PPTX-001",
-      "request_no": "eval-0e0362179d3e40609bff6a06",
+      "request_no": "eval-f7ff928d97b34a7aabed9bee",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -466,7 +466,7 @@
     },
     {
       "case_code": "XLS-XLSX-001",
-      "request_no": "eval-ce76b05364db48b3a227ff98",
+      "request_no": "eval-f82aea40ad50483aaf282367",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -485,7 +485,7 @@
     },
     {
       "case_code": "CSV-CSV-001",
-      "request_no": "eval-0f29e4befe3d4997b2b067cf",
+      "request_no": "eval-0f71ce3b72754964b54908a2",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -504,7 +504,7 @@
     },
     {
       "case_code": "HTM-HTML-001",
-      "request_no": "eval-924c6fb6fc9a43d3aaba27cd",
+      "request_no": "eval-3f9cb765da734c2496c56c0c",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -523,7 +523,7 @@
     },
     {
       "case_code": "TXT-TXT-001",
-      "request_no": "eval-e5518e329b974962a03cd3d8",
+      "request_no": "eval-925d62e2aaf94ea494cc224a",
       "rev_no": 1,
       "verdict": "FAIL",
       "detail": {
@@ -544,7 +544,7 @@
     },
     {
       "case_code": "MD-MD-001",
-      "request_no": "eval-ec35195ae0ba49fda9415e26",
+      "request_no": "eval-de8aedb54fc74a20b7a4c2c8",
       "rev_no": 1,
       "verdict": "FAIL",
       "detail": {

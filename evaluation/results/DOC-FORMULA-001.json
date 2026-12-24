@@ -1,14 +1,14 @@
 {
   "case_code": "DOC-FORMULA-001",
-  "request_no": "eval-986cb2b6248449deaeedb237",
+  "request_no": "eval-50201f1473684c07bf80c798",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T17:52:53+08:00",
-  "finished_at": "2026-12-24T17:52:57+08:00",
-  "elapsed_seconds": 4.05,
+  "accepted_at": "2026-12-24T19:08:23+08:00",
+  "finished_at": "2026-12-24T19:08:29+08:00",
+  "elapsed_seconds": 6.092,
   "error_code": null,
   "ir": {
-    "request_no": "eval-986cb2b6248449deaeedb237",
+    "request_no": "eval-50201f1473684c07bf80c798",
     "schema_ver": "1.0",
     "page_count": null,
     "blocks": [
@@ -81,8 +81,8 @@
       {
         "block_no": 3,
         "asset_type": "FORMULA",
-        "path": "assets/3.xml",
-        "mime_type": "application/xml",
+        "path": "assets/3.tex",
+        "mime_type": "text/latex",
         "caption": "DOCX 公式",
         "confidence": 1.0
       }

@@ -21,6 +21,12 @@
       "heading_level": null,
       "text": "[[asset:3]]",
       "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "说明：巡检结果记录为“需维修”的设备已登记报修。",
+      "parent": 1
     }
   ],
   "low_quality_pages": []

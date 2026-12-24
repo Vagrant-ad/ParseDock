@@ -1,8 +1,8 @@
 # E 侧 JUnit 验收测试说明（服务端）
 
 > 归属：E · 宿家铭（测试与质量评估）；被测代码：B · 都领宾（`server/`）。  
-> 状态：**2026-12-23 执行通过**：`Tests run: 44, Failures: 0, Errors: 0, Skipped: 0`（26 → 30 → 44 项；JDK 21 + MySQL 8.4.10，`AgentClient` 模拟，J-08 步骤 3 调用 Python `validate_ir.py`）。  
-> 正式记录与证据：`evaluation/report/junit-acceptance-run-2026-12-23.md`、`evaluation/report/evidence/junit/2026-12-23/`。
+> 状态：**2026-12-24 最新 main 执行通过**：`Tests run: 45, Failures: 0, Errors: 0, Skipped: 0`（2026-12-23 基线为 44 项；最新 main 在 `AccountLifecycleTest` 新增 1 个修改密码验收用例；JDK 21 + MySQL 8.4.10，`AgentClient` 模拟，J-08 步骤 3 直接调用 Python `validate_ir.py` 校验原始导出 IR）。  
+> 正式记录与证据：`evaluation/report/junit-acceptance-run-2026-12-24.md`、`evaluation/report/evidence/junit/2026-12-24/`；历史记录：`evaluation/report/junit-acceptance-run-2026-12-23.md`。
 
 ## 1. 目录结构
 
@@ -15,7 +15,7 @@ server/src/test/
     ├── support/
     │   ├── ApiTestSupport.java          # 公共夹具：HTTP/CSRF/建用户/建任务/真实发布 helper/自动清理
     │   └── CandidateBundleFixture.java  # 构造 TXT 候选包 ZIP（合法/带图/WARN/硬校验失败变体）
-    ├── AccountLifecycleTest.java        # J-01（5 个方法）
+    ├── AccountLifecycleTest.java        # J-01（6 个方法，含修改密码）
     ├── SessionInvalidationTest.java     # J-02（5 个方法）
     ├── CrossAccountDownloadTest.java    # J-03（3 个方法）
     ├── ConcurrentIdempotencyTest.java   # J-04（4 个方法，含步骤 8 自动重试沿用原请求号）
@@ -77,8 +77,8 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ## 5. 覆盖边界（如实说明）
 
-- 本轮通过 **44 项**，B 的清单 **J-01~J-10 所列步骤均已具备自动化覆盖**（含 J-04 步骤 8、J-10 全边界，以及 J-07/J-08/J-09 的步骤 4~7 等），但以下内容**仍未验证或需注意**，详细记录见 `evaluation/report/junit-acceptance-run-2026-12-23.md` 第 4/5 节：
+- 最新 `main` 通过 **45 项**，B 的清单 **J-01~J-10 所列步骤均已具备自动化覆盖**（含 J-04 步骤 8、J-10 全边界、J-07/J-08/J-09 的步骤 4~7，以及 A 新增的修改密码用例），但以下内容**仍未验证或需注意**，详细记录见 `evaluation/report/junit-acceptance-run-2026-12-24.md` 第 4 节：
   1. J-10 真实评测 worker/`evaluate.py` 执行未跑（测试配置关闭 `parsedock.evaluation.enabled`，通过 SQL 将 `eval_run` 置 DONE 并写入 `eval_metric`/`eval_case`）；
-  2. 真实 D 侧 Python Agent 端到端未覆盖（`AgentClient` 模拟，候选包由 `CandidateBundleFixture` 构造；D 的 `agent/skills/document.py` 尚未合入 `main`），真实指标与回归报告仍待 D 产物；
+  2. 真实 D 侧 Python Agent 端到端未在 JUnit 覆盖（`AgentClient` 仍为模拟，候选包由 `CandidateBundleFixture` 构造；D 的 `agent/skills/document.py` 已随 PR #15 合入 `main`，真实全链路需另测），真实指标与回归报告仍待真实端到端结果；
   3. 前端 UI 复验未在 JUnit 范围（需前端运行环境）。
-  4. **已关闭发现项（D-J08-01）**：`GET /v1/runs/{r}/revisions/1/export?part=ir` 返回的 IR 含 `page_count`，原 `contracts/ir.schema.json` 的 `IR` 定义未允许该字段；A 确认后由 E 在 PR #13（已并入 `main`）为 `contracts/ir.schema.json`、`contracts/openapi.json`、`contracts/examples.json`、`contracts/index.html` 的 `IR` / `Candidate` 契约补充可选 `page_count`（正整数或 `null`）。J-08 步骤 3 已改为直接校验原始导出 IR（不再移除 `page_count`），2026-12-23 23:27 复跑 44/44 通过。
+  4. **已关闭发现项（D-J08-01）**：`GET /v1/runs/{r}/revisions/1/export?part=ir` 返回的 IR 含 `page_count`，原 `contracts/ir.schema.json` 的 `IR` 定义未允许该字段；A 确认后由 E 在 PR #13（已并入 `main`）为 `contracts/ir.schema.json`、`contracts/openapi.json`、`contracts/examples.json`、`contracts/index.html` 的 `IR` / `Candidate` 契约补充可选 `page_count`（正整数或 `null`）。J-08 步骤 3 已改为直接校验原始导出 IR（不再移除 `page_count`）；2026-12-24 最新 main 复跑 45/45 通过。

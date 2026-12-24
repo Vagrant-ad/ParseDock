@@ -3,9 +3,9 @@
   "request_no": "",
   "rev_no": null,
   "status": "FAILED",
-  "accepted_at": "2026-12-24T16:50:28+08:00",
-  "finished_at": "2026-12-24T16:50:28+08:00",
-  "elapsed_seconds": 0.024,
+  "accepted_at": "2026-12-24T17:53:32+08:00",
+  "finished_at": "2026-12-24T17:53:32+08:00",
+  "elapsed_seconds": 0.02,
   "error_code": "UNSUPPORTED_FORMAT",
   "ir": null
 }

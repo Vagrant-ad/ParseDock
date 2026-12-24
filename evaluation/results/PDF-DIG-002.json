@@ -1,14 +1,14 @@
 {
   "case_code": "PDF-DIG-002",
-  "request_no": "eval-0920128ca604495cbb367b41",
+  "request_no": "eval-a0955e24255a4d65b49b15af",
   "rev_no": 1,
   "status": "WARNED",
-  "accepted_at": "2026-12-24T16:47:10+08:00",
-  "finished_at": "2026-12-24T16:47:21+08:00",
-  "elapsed_seconds": 10.077,
+  "accepted_at": "2026-12-24T17:49:58+08:00",
+  "finished_at": "2026-12-24T17:50:08+08:00",
+  "elapsed_seconds": 10.067,
   "error_code": null,
   "ir": {
-    "request_no": "eval-0920128ca604495cbb367b41",
+    "request_no": "eval-a0955e24255a4d65b49b15af",
     "schema_ver": "1.0",
     "page_count": 5,
     "blocks": [
@@ -40,7 +40,7 @@
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
-        "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当 分别按从上到下的顺序阅读，阅读顺序的还原是版面分 析的重要评测内容之一。",
+        "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当分别按从上到下的顺序阅读，阅读顺序的还原是版面分析的重要评测内容之一。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -62,7 +62,7 @@
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
-        "text": "本页用于测试双栏文本的阅读顺序。每个自然段独立成 块，段落之间保留适当间距，便于标注与对齐。",
+        "text": "本页用于测试双栏文本的阅读顺序。每个自然段独立成块，段落之间保留适当间距，便于标注与对齐。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -84,7 +84,7 @@
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
-        "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图 文混排。图片应外置为资产，并在正文中以占位符回链 。",
+        "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图文混排。图片应外置为资产，并在正文中以占位符回链。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -128,7 +128,7 @@
         "type": "paragraph",
         "parent_no": 5,
         "heading_level": null,
-        "text": "的特点是包含可选择的文字层，抽取时无需进行光学字 符识别，字符准确率要求达到百分之九十九以上。",
+        "text": "的特点是包含可选择的文字层，抽取时无需进行光学字符识别，字符准确率要求达到百分之九十九以上。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -172,7 +172,7 @@
         "type": "paragraph",
         "parent_no": 5,
         "heading_level": null,
-        "text": "阅读顺序正确率要求不低于百分之九十，标题树还原准 确率要求不低于百分之八十五。",
+        "text": "阅读顺序正确率要求不低于百分之九十，标题树还原准确率要求不低于百分之八十五。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -238,7 +238,7 @@
         "type": "paragraph",
         "parent_no": 10,
         "heading_level": null,
-        "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图 文混排。图片应外置为资产，并在正文中以占位符回链 。",
+        "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图文混排。图片应外置为资产，并在正文中以占位符回链。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -257,10 +257,10 @@
       {
         "block_no": 12,
         "read_order": 12,
-        "type": "heading",
-        "parent_no": null,
-        "heading_level": 1,
-        "text": "数字版",
+        "type": "paragraph",
+        "parent_no": 10,
+        "heading_level": null,
+        "text": "数字版 PDF 的特点是包含可选择的文字层，抽取时无需进行光学字符识别，字符准确率要求达到百分之九十九以上。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -270,8 +270,8 @@
             "bbox": [
               0.076183,
               0.171048,
-              0.124059,
-              0.180086
+              0.471418,
+              0.217787
             ]
           }
         ]
@@ -280,53 +280,9 @@
         "block_no": 13,
         "read_order": 13,
         "type": "paragraph",
-        "parent_no": 12,
+        "parent_no": 10,
         "heading_level": null,
-        "text": "PDF",
-        "confidence": 1.0,
-        "anchors": [
-          {
-            "part_no": 1,
-            "kind": "PAGE",
-            "page_no": 2,
-            "bbox": [
-              0.447479,
-              0.171048,
-              0.471418,
-              0.180086
-            ]
-          }
-        ]
-      },
-      {
-        "block_no": 14,
-        "read_order": 14,
-        "type": "paragraph",
-        "parent_no": 12,
-        "heading_level": null,
-        "text": "的特点是包含可选择的文字层，抽取时无需进行光学字 符识别，字符准确率要求达到百分之九十九以上。",
-        "confidence": 1.0,
-        "anchors": [
-          {
-            "part_no": 1,
-            "kind": "PAGE",
-            "page_no": 2,
-            "bbox": [
-              0.076183,
-              0.189899,
-              0.459196,
-              0.217787
-            ]
-          }
-        ]
-      },
-      {
-        "block_no": 15,
-        "read_order": 15,
-        "type": "paragraph",
-        "parent_no": 12,
-        "heading_level": null,
-        "text": "页面中的段落、标题与图片块都需要带有合法的来源锚 点，锚点坐标以页面左上角为原点并归一化到零到一之 间。",
+        "text": "页面中的段落、标题与图片块都需要带有合法的来源锚点，锚点坐标以页面左上角为原点并归一化到零到一之间。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -343,12 +299,12 @@
         ]
       },
       {
-        "block_no": 16,
-        "read_order": 16,
+        "block_no": 14,
+        "read_order": 14,
         "type": "paragraph",
-        "parent_no": 12,
+        "parent_no": 10,
         "heading_level": null,
-        "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当 分别按从上到下的顺序阅读，阅读顺序的还原是版面分 析的重要评测内容之一。",
+        "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当分别按从上到下的顺序阅读，阅读顺序的还原是版面分析的重要评测内容之一。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -365,8 +321,8 @@
         ]
       },
       {
-        "block_no": 17,
-        "read_order": 17,
+        "block_no": 15,
+        "read_order": 15,
         "type": "heading",
         "parent_no": null,
         "heading_level": 1,
@@ -387,12 +343,12 @@
         ]
       },
       {
-        "block_no": 18,
-        "read_order": 18,
+        "block_no": 16,
+        "read_order": 16,
         "type": "paragraph",
-        "parent_no": 17,
+        "parent_no": 15,
         "heading_level": null,
-        "text": "阅读顺序正确率要求不低于百分之九十，标题树还原准 确率要求不低于百分之八十五。",
+        "text": "阅读顺序正确率要求不低于百分之九十，标题树还原准确率要求不低于百分之八十五。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -409,12 +365,12 @@
         ]
       },
       {
-        "block_no": 19,
-        "read_order": 19,
+        "block_no": 17,
+        "read_order": 17,
         "type": "paragraph",
-        "parent_no": 17,
+        "parent_no": 15,
         "heading_level": null,
-        "text": "页面中的段落、标题与图片块都需要带有合法的来源锚 点，锚点坐标以页面左上角为原点并归一化到零到一之 间。",
+        "text": "页面中的段落、标题与图片块都需要带有合法的来源锚点，锚点坐标以页面左上角为原点并归一化到零到一之间。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -431,12 +387,12 @@
         ]
       },
       {
-        "block_no": 20,
-        "read_order": 20,
+        "block_no": 18,
+        "read_order": 18,
         "type": "paragraph",
-        "parent_no": 17,
+        "parent_no": 15,
         "heading_level": null,
-        "text": "本页用于测试双栏文本的阅读顺序。每个自然段独立成 块，段落之间保留适当间距，便于标注与对齐。",
+        "text": "本页用于测试双栏文本的阅读顺序。每个自然段独立成块，段落之间保留适当间距，便于标注与对齐。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -453,12 +409,12 @@
         ]
       },
       {
-        "block_no": 21,
-        "read_order": 21,
+        "block_no": 19,
+        "read_order": 19,
         "type": "paragraph",
-        "parent_no": 17,
+        "parent_no": 15,
         "heading_level": null,
-        "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图 文混排。图片应外置为资产，并在正文中以占位符回链 。",
+        "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图文混排。图片应外置为资产，并在正文中以占位符回链。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -475,8 +431,8 @@
         ]
       },
       {
-        "block_no": 22,
-        "read_order": 22,
+        "block_no": 20,
+        "read_order": 20,
         "type": "heading",
         "parent_no": null,
         "heading_level": 1,
@@ -497,12 +453,12 @@
         ]
       },
       {
-        "block_no": 23,
-        "read_order": 23,
+        "block_no": 21,
+        "read_order": 21,
         "type": "paragraph",
-        "parent_no": 22,
+        "parent_no": 20,
         "heading_level": null,
-        "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当 分别按从上到下的顺序阅读，阅读顺序的还原是版面分 析的重要评测内容之一。",
+        "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当分别按从上到下的顺序阅读，阅读顺序的还原是版面分析的重要评测内容之一。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -519,12 +475,12 @@
         ]
       },
       {
-        "block_no": 24,
-        "read_order": 24,
+        "block_no": 22,
+        "read_order": 22,
         "type": "paragraph",
-        "parent_no": 22,
+        "parent_no": 20,
         "heading_level": null,
-        "text": "本页用于测试双栏文本的阅读顺序。每个自然段独立成 块，段落之间保留适当间距，便于标注与对齐。",
+        "text": "本页用于测试双栏文本的阅读顺序。每个自然段独立成块，段落之间保留适当间距，便于标注与对齐。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -541,10 +497,10 @@
         ]
       },
       {
-        "block_no": 25,
-        "read_order": 25,
+        "block_no": 23,
+        "read_order": 23,
         "type": "paragraph",
-        "parent_no": 22,
+        "parent_no": 20,
         "heading_level": null,
         "text": "数字版",
         "confidence": 1.0,
@@ -563,12 +519,12 @@
         ]
       },
       {
-        "block_no": 26,
-        "read_order": 26,
+        "block_no": 24,
+        "read_order": 24,
         "type": "paragraph",
-        "parent_no": 22,
+        "parent_no": 20,
         "heading_level": null,
-        "text": "的特点是包含可选择的文字层，抽取时无需进行光学字 符识别，字符准确率要求达到百分之九十九以上。",
+        "text": "的特点是包含可选择的文字层，抽取时无需进行光学字符识别，字符准确率要求达到百分之九十九以上。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -585,12 +541,12 @@
         ]
       },
       {
-        "block_no": 27,
-        "read_order": 27,
+        "block_no": 25,
+        "read_order": 25,
         "type": "paragraph",
-        "parent_no": 22,
+        "parent_no": 20,
         "heading_level": null,
-        "text": "阅读顺序正确率要求不低于百分之九十，标题树还原准 确率要求不低于百分之八十五。",
+        "text": "阅读顺序正确率要求不低于百分之九十，标题树还原准确率要求不低于百分之八十五。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -607,8 +563,8 @@
         ]
       },
       {
-        "block_no": 28,
-        "read_order": 28,
+        "block_no": 26,
+        "read_order": 26,
         "type": "heading",
         "parent_no": null,
         "heading_level": 1,
@@ -629,12 +585,12 @@
         ]
       },
       {
-        "block_no": 29,
-        "read_order": 29,
+        "block_no": 27,
+        "read_order": 27,
         "type": "paragraph",
-        "parent_no": 28,
+        "parent_no": 26,
         "heading_level": null,
-        "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图 文混排。图片应外置为资产，并在正文中以占位符回链 。",
+        "text": "在双栏文档中，图片通常嵌入某一栏内，与正文形成图文混排。图片应外置为资产，并在正文中以占位符回链。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -651,12 +607,12 @@
         ]
       },
       {
-        "block_no": 30,
-        "read_order": 30,
-        "type": "heading",
-        "parent_no": null,
-        "heading_level": 1,
-        "text": "数字版",
+        "block_no": 28,
+        "read_order": 28,
+        "type": "paragraph",
+        "parent_no": 26,
+        "heading_level": null,
+        "text": "数字版 PDF 的特点是包含可选择的文字层，抽取时无需进行光学字符识别，字符准确率要求达到百分之九十九以上。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -665,64 +621,20 @@
             "page_no": 5,
             "bbox": [
               0.076183,
-              0.171048,
-              0.124059,
-              0.180086
-            ]
-          }
-        ]
-      },
-      {
-        "block_no": 31,
-        "read_order": 31,
-        "type": "paragraph",
-        "parent_no": 30,
-        "heading_level": null,
-        "text": "PDF",
-        "confidence": 1.0,
-        "anchors": [
-          {
-            "part_no": 1,
-            "kind": "PAGE",
-            "page_no": 5,
-            "bbox": [
-              0.447479,
               0.171048,
               0.471418,
-              0.180086
-            ]
-          }
-        ]
-      },
-      {
-        "block_no": 32,
-        "read_order": 32,
-        "type": "paragraph",
-        "parent_no": 30,
-        "heading_level": null,
-        "text": "的特点是包含可选择的文字层，抽取时无需进行光学字 符识别，字符准确率要求达到百分之九十九以上。",
-        "confidence": 1.0,
-        "anchors": [
-          {
-            "part_no": 1,
-            "kind": "PAGE",
-            "page_no": 5,
-            "bbox": [
-              0.076183,
-              0.189899,
-              0.459196,
               0.217787
             ]
           }
         ]
       },
       {
-        "block_no": 33,
-        "read_order": 33,
+        "block_no": 29,
+        "read_order": 29,
         "type": "paragraph",
-        "parent_no": 30,
+        "parent_no": 26,
         "heading_level": null,
-        "text": "页面中的段落、标题与图片块都需要带有合法的来源锚 点，锚点坐标以页面左上角为原点并归一化到零到一之 间。",
+        "text": "页面中的段落、标题与图片块都需要带有合法的来源锚点，锚点坐标以页面左上角为原点并归一化到零到一之间。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -739,12 +651,12 @@
         ]
       },
       {
-        "block_no": 34,
-        "read_order": 34,
+        "block_no": 30,
+        "read_order": 30,
         "type": "paragraph",
-        "parent_no": 30,
+        "parent_no": 26,
         "heading_level": null,
-        "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当 分别按从上到下的顺序阅读，阅读顺序的还原是版面分 析的重要评测内容之一。",
+        "text": "双栏排版常见于学术论文与课程报告。左栏与右栏应当分别按从上到下的顺序阅读，阅读顺序的还原是版面分析的重要评测内容之一。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -780,9 +692,9 @@
       }
     ],
     "quality": {
-      "quality_score": 0.9706,
+      "quality_score": 0.9667,
       "unit": "block",
-      "checked": 34,
+      "checked": 30,
       "warned": 1,
       "rule_ver": "1",
       "checks": {
@@ -800,7 +712,6 @@
           "reason": "图片区域检测到文字，但文本层缺失"
         }
       ]
-    },
-    "rev_no": 1
+    }
   }
 }

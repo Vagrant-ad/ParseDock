@@ -1,14 +1,14 @@
 {
   "case_code": "PDF-DIG-001",
-  "request_no": "eval-250d896b29b74303bfcb14fe",
+  "request_no": "eval-35dfac23ceb14cfe8a755291",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T16:47:02+08:00",
-  "finished_at": "2026-12-24T16:47:10+08:00",
-  "elapsed_seconds": 8.07,
+  "accepted_at": "2026-12-24T17:49:42+08:00",
+  "finished_at": "2026-12-24T17:49:58+08:00",
+  "elapsed_seconds": 16.136,
   "error_code": null,
   "ir": {
-    "request_no": "eval-250d896b29b74303bfcb14fe",
+    "request_no": "eval-35dfac23ceb14cfe8a755291",
     "schema_ver": "1.0",
     "page_count": 4,
     "blocks": [
@@ -62,7 +62,7 @@
         "type": "paragraph",
         "parent_no": 2,
         "heading_level": null,
-        "text": "本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、学生终端与空调的运 行状态。巡检时间为上午八点三十分至十一点，共检查终端设备一百二十台，网络交换机十二台 。",
+        "text": "本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、学生终端与空调的运行状态。巡检时间为上午八点三十分至十一点，共检查终端设备一百二十台，网络交换机十二台。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -150,7 +150,7 @@
         "type": "list",
         "parent_no": 6,
         "heading_level": null,
-        "text": "学生终端：逐台开机检查，登记无法开机设备五台。",
+        "text": "1. 学生终端：逐台开机检查，登记无法开机设备五台。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -172,7 +172,7 @@
         "type": "list",
         "parent_no": 6,
         "heading_level": null,
-        "text": "教师终端：全部运行正常，系统版本一致。",
+        "text": "2. 教师终端：全部运行正常，系统版本一致。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -194,7 +194,7 @@
         "type": "list",
         "parent_no": 6,
         "heading_level": null,
-        "text": "网络交换机：端口指示灯正常，连通性测试通过。",
+        "text": "3. 网络交换机：端口指示灯正常，连通性测试通过。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -216,7 +216,7 @@
         "type": "list",
         "parent_no": 6,
         "heading_level": null,
-        "text": "投影设备：四号机房投影仪亮度偏低。",
+        "text": "4. 投影设备：四号机房投影仪亮度偏低。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -238,7 +238,7 @@
         "type": "list",
         "parent_no": 6,
         "heading_level": null,
-        "text": "空调设备：运行正常，温度设置合理。",
+        "text": "5. 空调设备：运行正常，温度设置合理。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -282,7 +282,7 @@
         "type": "paragraph",
         "parent_no": 12,
         "heading_level": null,
-        "text": "三号机房有五台终端无法开机，初步判断为电源模块故障。 四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。 部分机房的网线标签脱落，需要重新粘贴标识。",
+        "text": "三号机房有五台终端无法开机，初步判断为电源模块故障。四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。部分机房的网线标签脱落，需要重新粘贴标识。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -532,7 +532,6 @@
         "links": true
       },
       "issues": []
-    },
-    "rev_no": 1
+    }
   }
 }

@@ -1,14 +1,14 @@
 {
   "case_code": "DOC-DOC-001",
-  "request_no": "eval-07f006bc33df4fec8fb7277f",
+  "request_no": "eval-9246d951dc344907ab5bf8db",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T16:49:51+08:00",
-  "finished_at": "2026-12-24T16:50:04+08:00",
-  "elapsed_seconds": 12.089,
+  "accepted_at": "2026-12-24T17:52:57+08:00",
+  "finished_at": "2026-12-24T17:53:07+08:00",
+  "elapsed_seconds": 10.08,
   "error_code": null,
   "ir": {
-    "request_no": "eval-07f006bc33df4fec8fb7277f",
+    "request_no": "eval-9246d951dc344907ab5bf8db",
     "schema_ver": "1.0",
     "page_count": null,
     "blocks": [
@@ -175,6 +175,22 @@
       {
         "block_no": 11,
         "read_order": 11,
+        "type": "image",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "[[asset:11]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:11"
+          }
+        ]
+      },
+      {
+        "block_no": 12,
+        "read_order": 12,
         "type": "paragraph",
         "parent_no": 9,
         "heading_level": null,
@@ -189,8 +205,8 @@
         ]
       },
       {
-        "block_no": 12,
-        "read_order": 12,
+        "block_no": 13,
+        "read_order": 13,
         "type": "list",
         "parent_no": 9,
         "heading_level": null,
@@ -205,8 +221,8 @@
         ]
       },
       {
-        "block_no": 13,
-        "read_order": 13,
+        "block_no": 14,
+        "read_order": 14,
         "type": "list",
         "parent_no": 9,
         "heading_level": null,
@@ -221,8 +237,8 @@
         ]
       },
       {
-        "block_no": 14,
-        "read_order": 14,
+        "block_no": 15,
+        "read_order": 15,
         "type": "list",
         "parent_no": 9,
         "heading_level": null,
@@ -237,12 +253,12 @@
         ]
       },
       {
-        "block_no": 15,
-        "read_order": 15,
+        "block_no": 16,
+        "read_order": 16,
         "type": "table",
         "parent_no": 9,
         "heading_level": null,
-        "text": "[[asset:15]]",
+        "text": "[[asset:16]]",
         "confidence": 1.0,
         "anchors": [
           {
@@ -253,8 +269,8 @@
         ]
       },
       {
-        "block_no": 16,
-        "read_order": 16,
+        "block_no": 17,
+        "read_order": 17,
         "type": "heading",
         "parent_no": 1,
         "heading_level": 2,
@@ -269,10 +285,10 @@
         ]
       },
       {
-        "block_no": 17,
-        "read_order": 17,
+        "block_no": 18,
+        "read_order": 18,
         "type": "paragraph",
-        "parent_no": 16,
+        "parent_no": 17,
         "heading_level": null,
         "text": "整体运行状况良好，建议在高峰时段关注四号机房的带宽占用。",
         "confidence": 1.0,
@@ -287,9 +303,17 @@
     ],
     "assets": [
       {
-        "block_no": 15,
+        "block_no": 11,
+        "asset_type": "IMAGE",
+        "path": "assets/11.png",
+        "mime_type": "image/png",
+        "caption": "DOCX 图片",
+        "confidence": 1.0
+      },
+      {
+        "block_no": 16,
         "asset_type": "TABLE",
-        "path": "assets/15.csv",
+        "path": "assets/16.csv",
         "mime_type": "text/csv",
         "caption": "DOCX 表格",
         "confidence": 1.0
@@ -298,7 +322,7 @@
     "quality": {
       "quality_score": 1.0,
       "unit": "block",
-      "checked": 17,
+      "checked": 18,
       "warned": 0,
       "rule_ver": "1",
       "checks": {
@@ -307,7 +331,6 @@
         "links": true
       },
       "issues": []
-    },
-    "rev_no": 1
+    }
   }
 }

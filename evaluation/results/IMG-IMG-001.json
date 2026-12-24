@@ -1,14 +1,14 @@
 {
   "case_code": "IMG-IMG-001",
-  "request_no": "eval-35e268ec3ff34f7db71fcbef",
+  "request_no": "eval-c2376c4955304903b0604808",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T16:49:35+08:00",
-  "finished_at": "2026-12-24T16:49:47+08:00",
-  "elapsed_seconds": 12.076,
+  "accepted_at": "2026-12-24T17:52:37+08:00",
+  "finished_at": "2026-12-24T17:52:49+08:00",
+  "elapsed_seconds": 12.073,
   "error_code": null,
   "ir": {
-    "request_no": "eval-35e268ec3ff34f7db71fcbef",
+    "request_no": "eval-c2376c4955304903b0604808",
     "schema_ver": "1.0",
     "page_count": 1,
     "blocks": [
@@ -40,29 +40,7 @@
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
-        "text": "各位同学：根据学校安排，本周起主馆开放时间调整为每日七",
-        "confidence": 0.9998,
-        "anchors": [
-          {
-            "part_no": 1,
-            "kind": "PAGE",
-            "page_no": 1,
-            "bbox": [
-              0.078103,
-              0.123086,
-              0.913199,
-              0.149352
-            ]
-          }
-        ]
-      },
-      {
-        "block_no": 3,
-        "read_order": 3,
-        "type": "paragraph",
-        "parent_no": 1,
-        "heading_level": null,
-        "text": "点三十分至二十二点。",
+        "text": "各位同学：根据学校安排，本周起主馆开放时间调整为每日七点三十分至二十二点。",
         "confidence": 0.9998,
         "anchors": [
           {
@@ -71,16 +49,16 @@
             "page_no": 1,
             "bbox": [
               0.077253,
-              0.157904,
-              0.372043,
+              0.123086,
+              0.913199,
               0.187225
             ]
           }
         ]
       },
       {
-        "block_no": 4,
-        "read_order": 4,
+        "block_no": 3,
+        "read_order": 3,
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
@@ -101,12 +79,12 @@
         ]
       },
       {
-        "block_no": 5,
-        "read_order": 5,
+        "block_no": 4,
+        "read_order": 4,
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
-        "text": "请自觉保持安静， 离开时带走个人物品。",
+        "text": "请自觉保持安静，离开时带走个人物品。",
         "confidence": 0.9999,
         "anchors": [
           {
@@ -123,8 +101,8 @@
         ]
       },
       {
-        "block_no": 6,
-        "read_order": 6,
+        "block_no": 5,
+        "read_order": 5,
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
@@ -145,8 +123,8 @@
         ]
       },
       {
-        "block_no": 7,
-        "read_order": 7,
+        "block_no": 6,
+        "read_order": 6,
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
@@ -171,7 +149,7 @@
     "quality": {
       "quality_score": 1.0,
       "unit": "block",
-      "checked": 7,
+      "checked": 6,
       "warned": 0,
       "rule_ver": "1",
       "checks": {
@@ -180,7 +158,6 @@
         "links": true
       },
       "issues": []
-    },
-    "rev_no": 1
+    }
   }
 }

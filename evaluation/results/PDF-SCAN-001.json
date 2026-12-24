@@ -1,14 +1,14 @@
 {
   "case_code": "PDF-SCAN-001",
-  "request_no": "eval-187fb64189a64a39be873e68",
+  "request_no": "eval-c05bf98733d04df9a28edb91",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T16:48:39+08:00",
-  "finished_at": "2026-12-24T16:49:11+08:00",
-  "elapsed_seconds": 32.139,
+  "accepted_at": "2026-12-24T17:51:29+08:00",
+  "finished_at": "2026-12-24T17:51:59+08:00",
+  "elapsed_seconds": 30.132,
   "error_code": null,
   "ir": {
-    "request_no": "eval-187fb64189a64a39be873e68",
+    "request_no": "eval-c05bf98733d04df9a28edb91",
     "schema_ver": "1.0",
     "page_count": 3,
     "blocks": [
@@ -62,7 +62,7 @@
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
-        "text": "共检查终端设备一百二十台， 网络交换机十二台， 投影设备六 台。",
+        "text": "共检查终端设备一百二十台，网络交换机十二台，投影设备六台。",
         "confidence": 0.9988,
         "anchors": [
           {
@@ -172,7 +172,7 @@
         "type": "heading",
         "parent_no": null,
         "heading_level": 1,
-        "text": "第三页： 处理建议与结论",
+        "text": "第三页：处理建议与结论",
         "confidence": 0.9998,
         "anchors": [
           {
@@ -194,7 +194,7 @@
         "type": "paragraph",
         "parent_no": 8,
         "heading_level": null,
-        "text": "三号机房有五台终端无法开机， 初步判断为电源模块故障， 已 登记报修。",
+        "text": "三号机房有五台终端无法开机，初步判断为电源模块故障，已登记报修。",
         "confidence": 0.9999,
         "anchors": [
           {
@@ -299,7 +299,6 @@
         "links": true
       },
       "issues": []
-    },
-    "rev_no": 1
+    }
   }
 }

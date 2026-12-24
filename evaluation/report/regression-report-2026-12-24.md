@@ -1,5 +1,7 @@
 # ParseDock 回归评测报告（R1 · 2026-12-24）
 
+> **历史记录说明**：本文件为 R1 结果（19 例 + 补公式样本）。D 修复后已出 R2 复测，见 `regression-report-2026-12-24-r2.md`；当前 `evaluation/results/` 与 `evaluation/report/evaluation.json` 已更新为 R2（run_id=2）。
+
 ## 0. 报告信息
 
 | 字段 | 内容 |

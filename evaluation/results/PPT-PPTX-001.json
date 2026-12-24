@@ -1,23 +1,23 @@
 {
   "case_code": "PPT-PPTX-001",
-  "request_no": "eval-bc2ade786c204b8797812372",
+  "request_no": "eval-0e0362179d3e40609bff6a06",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T16:50:04+08:00",
-  "finished_at": "2026-12-24T16:50:08+08:00",
-  "elapsed_seconds": 4.06,
+  "accepted_at": "2026-12-24T17:53:07+08:00",
+  "finished_at": "2026-12-24T17:53:11+08:00",
+  "elapsed_seconds": 4.053,
   "error_code": null,
   "ir": {
-    "request_no": "eval-bc2ade786c204b8797812372",
+    "request_no": "eval-0e0362179d3e40609bff6a06",
     "schema_ver": "1.0",
     "page_count": 6,
     "blocks": [
       {
         "block_no": 1,
         "read_order": 1,
-        "type": "paragraph",
+        "type": "heading",
         "parent_no": null,
-        "heading_level": null,
+        "heading_level": 1,
         "text": "ParseDock 项目汇报",
         "confidence": 1.0,
         "anchors": [
@@ -38,7 +38,7 @@
         "block_no": 2,
         "read_order": 2,
         "type": "paragraph",
-        "parent_no": null,
+        "parent_no": 1,
         "heading_level": null,
         "text": "第 3 组  2026 年 12 月",
         "confidence": 1.0,
@@ -59,9 +59,9 @@
       {
         "block_no": 3,
         "read_order": 3,
-        "type": "paragraph",
+        "type": "heading",
         "parent_no": null,
-        "heading_level": null,
+        "heading_level": 1,
         "text": "目录",
         "confidence": 1.0,
         "anchors": [
@@ -82,7 +82,7 @@
         "block_no": 4,
         "read_order": 4,
         "type": "paragraph",
-        "parent_no": null,
+        "parent_no": 3,
         "heading_level": null,
         "text": "一、项目背景\n二、总体架构\n三、进度安排\n四、下一步计划",
         "confidence": 1.0,
@@ -103,9 +103,9 @@
       {
         "block_no": 5,
         "read_order": 5,
-        "type": "paragraph",
+        "type": "heading",
         "parent_no": null,
-        "heading_level": null,
+        "heading_level": 1,
         "text": "内容页 1：模块说明",
         "confidence": 1.0,
         "anchors": [
@@ -126,7 +126,7 @@
         "block_no": 6,
         "read_order": 6,
         "type": "paragraph",
-        "parent_no": null,
+        "parent_no": 5,
         "heading_level": null,
         "text": "这是第 1 张内容页的正文。\n说明模块的职责与接口边界。\n列出主要输入、输出与约束条件。",
         "confidence": 1.0,
@@ -148,7 +148,7 @@
         "block_no": 7,
         "read_order": 7,
         "type": "image",
-        "parent_no": null,
+        "parent_no": 5,
         "heading_level": null,
         "text": "[[asset:7]]",
         "confidence": 1.0,
@@ -169,9 +169,9 @@
       {
         "block_no": 8,
         "read_order": 8,
-        "type": "paragraph",
+        "type": "heading",
         "parent_no": null,
-        "heading_level": null,
+        "heading_level": 1,
         "text": "内容页 2：模块说明",
         "confidence": 1.0,
         "anchors": [
@@ -192,7 +192,7 @@
         "block_no": 9,
         "read_order": 9,
         "type": "paragraph",
-        "parent_no": null,
+        "parent_no": 8,
         "heading_level": null,
         "text": "这是第 2 张内容页的正文。\n说明模块的职责与接口边界。\n列出主要输入、输出与约束条件。",
         "confidence": 1.0,
@@ -214,7 +214,7 @@
         "block_no": 10,
         "read_order": 10,
         "type": "image",
-        "parent_no": null,
+        "parent_no": 8,
         "heading_level": null,
         "text": "[[asset:10]]",
         "confidence": 1.0,
@@ -235,9 +235,9 @@
       {
         "block_no": 11,
         "read_order": 11,
-        "type": "paragraph",
+        "type": "heading",
         "parent_no": null,
-        "heading_level": null,
+        "heading_level": 1,
         "text": "内容页 3：模块说明",
         "confidence": 1.0,
         "anchors": [
@@ -258,7 +258,7 @@
         "block_no": 12,
         "read_order": 12,
         "type": "paragraph",
-        "parent_no": null,
+        "parent_no": 11,
         "heading_level": null,
         "text": "这是第 3 张内容页的正文。\n说明模块的职责与接口边界。\n列出主要输入、输出与约束条件。",
         "confidence": 1.0,
@@ -280,7 +280,7 @@
         "block_no": 13,
         "read_order": 13,
         "type": "image",
-        "parent_no": null,
+        "parent_no": 11,
         "heading_level": null,
         "text": "[[asset:13]]",
         "confidence": 1.0,
@@ -301,9 +301,9 @@
       {
         "block_no": 14,
         "read_order": 14,
-        "type": "paragraph",
+        "type": "heading",
         "parent_no": null,
-        "heading_level": null,
+        "heading_level": 1,
         "text": "谢谢观看",
         "confidence": 1.0,
         "anchors": [
@@ -324,7 +324,7 @@
         "block_no": 15,
         "read_order": 15,
         "type": "paragraph",
-        "parent_no": null,
+        "parent_no": 14,
         "heading_level": null,
         "text": "欢迎提出意见与建议",
         "confidence": 1.0,
@@ -381,7 +381,6 @@
         "links": true
       },
       "issues": []
-    },
-    "rev_no": 1
+    }
   }
 }

@@ -1,0 +1,4 @@
+UI-R4 final (HEAD 72ae8f5 / origin/main 0714f3e)
+cd D:\Downloads\ParseDock\web; npm exec -- tsc --noEmit
+exit_code: 0
+no output (type check passed)

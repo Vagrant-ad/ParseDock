@@ -1,0 +1,16 @@
+{
+  "credentials": {
+    "username": "ui_eval_my1oa66u",
+    "password": "EvalPass-2026!"
+  },
+  "register": {
+    "username": "ui_eval_my1oa66u",
+    "status": 201
+  },
+  "run": {
+    "task_id": "127",
+    "request_no": "REQ-MY1OA8NB-GGJTMWWCCA",
+    "result_url": "http://127.0.0.1:5173/tasks/127/runs/REQ-MY1OA8NB-GGJTMWWCCA/revisions/1?tab=blocks&block=1&part=1",
+    "rev_no": "1"
+  }
+}

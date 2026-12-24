@@ -1,0 +1,56 @@
+{
+  "ids": [
+    "V05 request failure state shown with retry",
+    "V05 retry recovered list from real backend",
+    "V05 non-admin /users route shows forbidden state",
+    "V05 submit pending disabled and second click does not send duplicate POST /v1/tasks",
+    "V05 account menu opened with keyboard, closed with Esc, focus returned to trigger",
+    "V05 account dialog opened via keyboard, Esc closed and returned focus"
+  ],
+  "requestError": {
+    "hasErrorHeading": true,
+    "hasRetry": true,
+    "snippet": "跳至主内容\nParseDock\n新建解析\n工作空间\n文档库\n解析任务\n原文对照\n集成与治理\n接口集成\n运行追溯\n收起侧栏\n解析工作台\n/\n解析任务\nui_eval_my1c8lbb\n普通用户\n解析任务\n查看任务状态与历史版本，重新解析或归档任务。\n新建解析\n使用中\n已归档\n全部状态\n重置\n共 — 条\n全部\n处理中\n已完成\n完成有预警\n失败\n请求异常\n服务暂时不可用\nINTERNAL_ERROR\n重试",
+    "retryRecovered": true,
+    "afterRetrySnippet": "\t状态\t版本 / 进度\t操作\n\nDOCX\nbroken-for-ui.docx\n150 B\n\t#22\tREQ-MY1COIZM-SDQ5OC0LWF\t\n失败\nEXECUTION_FAILED · EXECUTION_FAILED\n\t—\t\n查看原因\n历史\n追溯\n\n\nTXT\nTXT-TXT-001.txt\n846 B\n\t#21\tREQ-MY1CLDYI-5ICDLBV21L\t\n已完成\tv1\t\n查看结果\n历史\n追溯\n\n\nPDF\nPDF-DIG-001.pdf\n37.2 KB\n\t#20\tREQ-MY1C8NMV-0QC7I4Y0LL\t\n已完成\tv2\t\n查看结果\n历史\n追溯\n当前显示 3 条，共 3 条"
+  },
+  "forbidden": {
+    "url": "http://127.0.0.1:5173/tasks",
+    "snippet": "用户\n解析任务\n查看任务状态与历史版本，重新解析或归档任务。\n新建解析\n使用中\n已归档\n全部状态\n重置\n共 3 条\n全部\n处理中\n已完成\n完成有预警\n失败\n文档名称\t任务号\t请求编号\t状态\t版本 / 进度\t操作\n\nDOCX\nbroken-for-ui.docx\n150 B\n\t#22\tREQ-MY1COIZM-SDQ5OC0LWF\t\n失败\nEXECUTION_FAILED · EXECUTION_FAILED\n\t—\t\n查看原因\n历史\n追溯\n\n\nTXT\nTXT-TXT-001.txt\n846 B\n\t#21\tREQ-MY1CLDYI-5ICDLBV21L\t\n已完成\tv1\t\n查看结果\n历史\n追溯\n\n\nPDF\nPDF-DIG-001.pdf\n37.2 KB\n\t#20\tREQ-MY1C8NMV-0QC7I4Y0LL\t\n已完成\tv2\t\n查看结果\n历史\n追溯\n当前显示 3 条，共 3 条\n需要管理员权限。",
+    "hasForbidden": true,
+    "showsUsersTable": false
+  },
+  "submitPending": {
+    "createRequestsWhilePending": 1,
+    "submitDisabled": true,
+    "ariaBusy": "true",
+    "createRequestsTotal": 1,
+    "navigatedTo": "http://127.0.0.1:5173/tasks/125/runs/REQ-MY1O8J9J-SNT8I1ISZF"
+  },
+  "keyboard": {
+    "focusBefore": "账户菜单",
+    "menuOpened": 1,
+    "activeAfterOpen": {
+      "tag": "DIV",
+      "role": "menuitem",
+      "text": "账户设置"
+    },
+    "menuCountAfterEsc": 0,
+    "focusAfterMenuEsc": "账户菜单",
+    "activeAfterOpen2": {
+      "role": "menuitem",
+      "text": "账户设置"
+    },
+    "focusedMenuItem": "账户设置",
+    "dialogOpened": 1,
+    "dialogCountAfterEsc": 0,
+    "focusAfterDialogEsc": "账户菜单"
+  },
+  "summary": {
+    "requestErrorShownAndRecovered": true,
+    "forbiddenRoute": true,
+    "singleSubmitWhilePending": true,
+    "menuKeyboardAndEscFocus": true,
+    "dialogKeyboardAndEscFocus": true
+  }
+}

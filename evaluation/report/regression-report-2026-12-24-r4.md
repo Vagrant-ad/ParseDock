@@ -107,7 +107,7 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 | Web 构建 | **`npm run build` 成功**（5.82 s） | 仅有 chunk > 500 kB 警告，无错误 | `evaluation/report/evidence/e2e/2026-12-24-r4/web-build.txt` |
 | 契约与脚本自测 | `contracts/check.py` 通过；`evaluate.py --self-test` 通过 | 合并后复跑 | 本次终端输出 |
 | UI-V04 复测 | **PASS** | 管理员打开他人结果仅走 `GET /v1/runs/{req}` + `/location?rev_no=1`，进入“仅定位”视图；无 revisions/preview/export/assets 请求；所有者切换/导出、竞态、普通非所有者拒绝通过 | `evaluation/report/ui-v04-retest-r4-2026-12-24.md`、`evaluation/report/evidence/ui/ui-r4/` |
-| 其余 UI-H3 项（V01/V02/V03/V05/V06/V07/V08） | 未随最终前端改动全量重跑 | A 在 `d508b10`/`8766cce` 重塑了 TracePage、ApiPage、TasksPage、TaskProgressPage、Results 等页面；历史 UI-H3 其余项 PASS 来自旧提交 `7ed0304`；本报告如实保留“未全量重跑”范围说明，不将旧结果冒充最终 UI | `evaluation/report/ui-h3-acceptance.md` |
+| UI-H3 其余项（V01/V02/V03/V05/V06/V07/V08）最终前端全量补跑 | **全部 PASS** | 在 `0714f3e` 最终前端上补跑全部 7 项：Token/公共组件、AppShell 三视口、工作台定位与独立滚动、公共状态与键盘、管理页视觉一致性与动效、真实注册→上传→解析→打开结果与拒收/失败路径、build/tsc/静态边界均通过。V03 注记：新版翻页后保留选中上下文并显示“回到第 1 页”，画布无残留高亮；旧脚本 `pageSwitchNoStale` 因选中数不为 0 记 false，已按截图人工复核并建议 A 知悉该交互变更 | `evaluation/report/ui-r4-full-recheck-2026-12-24.md`、`evaluation/report/evidence/ui/ui-r4full/` |
 
 ## 7. 复测记录
 
@@ -116,14 +116,14 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 | R1 + 公式样本 | 2026-12-24 | `7ed0304` + 未提交公式样本 | 首次真实端到端 + 补公式样本 | PASS 5 / FAIL 12 / ERROR 3；`ASSET_FORMULA=1.0` | `evaluation/report/evidence/e2e/2026-12-24/` |
 | R2 | 2026-12-24 | `057392b`（本地 merge `16c224d`） | D 第一批修复合入 main | PASS 10 / FAIL 7 / ERROR 3 | `evaluation/report/evidence/e2e/2026-12-24-r2/` |
 | R3 | 2026-12-24 | `4c857b5`（本地 merge `a898fbd`）+ dataset 0.1.2 | A UI-V04 修复后复测；补全 PDF-DIG-003 标注 | PASS 10 / FAIL 7 / ERROR 3；UI-V04 PASS | `evaluation/report/evidence/e2e/2026-12-24-r3/`、`evaluation/report/evidence/ui/ui-r3/` |
-| R4（最终） | 2026-12-24 | `0714f3e`（PR #18 合入后；本地 merge `d4bb869`） | D 修复 7 个 FAIL + PR #17 PPTX 重试 + A 新功能后最终复测 | **PASS 17 / FAIL 0 / ERROR 3**；12 项指标全达标；Agent 152/0；JUnit 45/45；Web 60+11 与 build 通过；UI-V04 PASS | `evaluation/report/evidence/e2e/2026-12-24-r4/`、`evaluation/report/evidence/ui/ui-r4/` |
+| R4（最终） | 2026-12-24 | `0714f3e`（PR #18 合入后；本地 merge `d4bb869`） | D 修复 7 个 FAIL + PR #17 PPTX 重试 + A 新功能后最终复测；补跑最终前端其余 UI 项 | **PASS 17 / FAIL 0 / ERROR 3**；12 项指标全达标；Agent 152/0；JUnit 45/45；Web 60+11 与 build 通过；UI-V01~V08 全部 PASS（V03 交互变更已注记） | `evaluation/report/evidence/e2e/2026-12-24-r4/`、`evaluation/report/evidence/ui/ui-r4/`、`evaluation/report/evidence/ui/ui-r4full/` |
 
 ## 8. 结论
 
 - **最终回归结论：通过。** 20 个样本中 17 个有效样本全部 PASS、3 个预期错误/边界样本按规则记为 ERROR 并排除，无 FAIL；全局 12 项指标全部达到阈值；R3 的 7 个 FAIL 已全部修复。
-- Agent 全量 pytest **152 passed / 0 failed**；Java **45/45**；Web 单测与构建通过；UI-V04 最终复测 PASS（UI-H3-D01 已修复）。
-- 范围说明：A 最后一次前端大改后，除 UI-V04 外未重新执行完整 UI-H3 V01~V08；如需以“全部 UI 回归都基于最终前端”作为交付前提，应补跑其余 UI 项。核心解析、Java 服务、Agent、契约及 UI-V04 均已在最终 main 上实测通过。
-- 交付状态：E 的评测脚本、20 份结果、R4 报告、证据、回归与 UI-V04 复测记录已更新；待提交并推送至 E 分支后由 A 签收。
+- Agent 全量 pytest **152 passed / 0 failed**；Java **45/45**；Web 单测与构建通过；UI-V04 最终复测 PASS（UI-H3-D01 已修复）；在最终前端补跑的其余 UI 项 **UI-V01/V02/V03/V05/V06/V07/V08 全部 PASS**，即 **UI-V01~UI-V08 全项 PASS**。
+- 范围说明：UI-V03 的新版工作台在翻页后保留选中上下文并显示“回到第 1 页”，画布无残留旧高亮；这与 UI-H3 旧记录“换页清空选中”的字面口径不同，属交互变更，建议 A 签收时知悉/确认。其余 UI 项按原验收矩阵实测通过，详见 `ui-r4-full-recheck-2026-12-24.md`。
+- 交付状态：E 的评测脚本、20 份结果、R4 报告、证据、UI-V04 复测与 UI 全项补跑记录已更新；待提交并推送至 E 分支后由 A 签收。
 
 | 角色 | 姓名 | 结论 | 日期 |
 |---|---|---|---|

@@ -1,0 +1,400 @@
+browser 158.0.8127.109
+username ui_eval_my1oa66u
+CONSOLE_ERR Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE_ERR Failed to load resource: the server responded with a status of 401 (Unauthorized)
+empty-submit error: 请输入用户名。
+SCREENSHOT v05-form-empty-username.png
+empty-password error: 请输入密码。
+SCREENSHOT v05-form-empty-password.png
+register mismatch error: 两次输入的密码不一致。
+SCREENSHOT v05-form-password-mismatch.png
+register response status 201
+after-register URL http://127.0.0.1:5173/tasks
+after-register body: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析工作台
+/
+解析任务
+ui_eval_my1oa66u
+普通用户
+解析任务
+查看任务状态与历史版本，重新解析或归档任务。
+新建解析
+使用中
+已归档
+全部状态
+重置
+共 — 条
+全部
+处理中
+已完成
+完成有预警
+失败
+
+正在加载解析任务…
+SCREENSHOT v07-tasks-empty-new-user.png
+empty search contains 没有: true
+empty search body tail: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析工作台
+/
+解析任务
+ui_eval_my1oa66u
+普通用户
+解析任务
+查看任务状态与历史版本，重新解析或归档任务。
+新建解析
+使用中
+已归档
+全部状态
+重置
+共 0 条
+全部
+处理中
+已完成
+完成有预警
+失败
+
+没有符合筛选条件的任务
+
+尝试清空请求号关键词或切换状态筛选查看全部任务。
+
+重置筛选
+SCREENSHOT v05-empty-search.png
+new page text: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析任务
+/
+新建解析
+ui_eval_my1oa66u
+普通用户
+新建解析
+选择一个文件，确认解析方式后提交。
+选择原件
+
+支持 PDF、Office、CSV、HTML、文本、Markdown 和图片。
+
+拖放文件到这里，或点击选择本地原件
+
+上传后自动探测格式、编码与文本层，并推荐最优解析策略（单次选择一个文件）
+
+选择本地文件
+PDF
+Word
+PPT
+Excel / CSV
+Markdown
+HTML / 文本
+图片
+使用已有文档
+
+还没有已上传文档，可从上方选择本地文件。
+
+解析配置
+解析策略
+请先选择文件
+自动选择
+默认
+按文件格式与文本层探测结果自动路由
+文本层解析
+直接抽取数字 PDF 内嵌文本与版面坐标
+本地 OCR
+对扫描件或纯图页执行离线版面识别
+混合解析
+文本层与局部 OCR 结合，兼顾图文混排
+原生结构解析
+直接解析 Office、Markdown、HTML 与表格原生结构
+输出版本
+IR 1.0 · 资产 · 质量报告
+模型策略
+按当前生
+SCREENSHOT v07-new-parse-selected.png
+submit button disabled immediately: null
+POST /v1/tasks request count shortly after click: 1
+POST /v1/tasks 202 {"request_no":"REQ-MY1OA8NB-GGJTMWWCCA","task_id":"127","file_id":"127","rev_no":null,"status":"QUEUED","progress":0,"error_code":null,"archived":false,"access_level":"full"}
+progress URL http://127.0.0.1:5173/tasks/127/runs/REQ-MY1OA8NB-GGJTMWWCCA
+create request count so far 1
+progress page initial text: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析任务
+/
+任务详情 · REQ-MY1OA8NB-GGJTMWWCCA
+ui_eval_my1oa66u
+普通用户
+REQ-MY1OA8NB-GGJTMWWCCA
+PDF-DIG-001.pdf · 37.2 KB
+已完成
+解析已完成
+文档解析已完成
+100%
+
+已发布版本 v1 · 任务 #127 · 可进入原文对照复核结果与导出
+
+查看结果
+加工记录
+返回任务列表
+SCREENSHOT v07-progress-running.png
+terminal page text: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析任务
+/
+任务详情 · REQ-MY1OA8NB-GGJTMWWCCA
+ui_eval_my1oa66u
+普通用户
+REQ-MY1OA8NB-GGJTMWWCCA
+PDF-DIG-001.pdf · 37.2 KB
+已完成
+解析已完成
+文档解析已完成
+100%
+
+已发布版本 v1 · 任务 #127 · 可进入原文对照复核结果与导出
+
+查看结果
+加工记录
+返回任务列表
+SCREENSHOT v07-progress-done.png
+result URL http://127.0.0.1:5173/tasks/127/runs/REQ-MY1OA8NB-GGJTMWWCCA/revisions/1?tab=blocks&block=1&part=1
+result body: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析任务
+/
+原文对照 · REQ-MY1OA8NB-GGJTMWWCCA v1
+ui_eval_my1oa66u
+普通用户
+PDF
+PDF-DIG-001.pdf
+REQ-MY1OA8NB-GGJTMWWCCA
+● 已发布
+v1
+专注
+追溯
+导出
+原文
+第 1 页
+/ 共 4 页
+91%
+复核
+#1 实训室设备巡检报告 · 片段 1 · 第 1 页
+第 1 页
+/ 4
+第 2 页
+/ 4
+第 3 页
+/ 4
+第 4 页
+/ 4
+第 4 页
+内容块 25
+资产 0
+质量 0
+全部类型
+全部疑点
+大纲
+实训室设备巡检报告
+7 节
+01
+标题
+第 1 页
+置信度 100%
+实训室设备巡检报告
+02
+标题
+第 1 页
+置信度 100%
+一、巡检概况
+03
+正文
+第 1 页
+置信度 100%
+
+本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、学生终端与空调的运行状态。巡检时间为上午八点三十分至十一点，共检查终端设备一百二十台，网络交换机十二台。
+
+04
+标题
+第 1 页
+置信度 100%
+二、巡检方法
+05
+正文
+第 1 页
+置信度 100%
+
+巡检采用现场查看与工具测试相结合的方式，对每台设备的电源、网络与显示状态逐项登记。
+
+06
+标题
+第 2 页
+置信度 100%
+三、设备检查清单
+07
+列表
+第 2 页
+置信度 100%
+1. 学生终端：逐台开机检查，登记无法开机设备五台。
+08
+列表
+第 2 页
+置信度 100%
+2. 教师终端：全部运行正常，系统版本一致。
+09
+列表
+第 2 页
+置信度 100%
+3. 网络交换机：端口指示灯正常，连通性测试通过。
+10
+列表
+第 2 页
+置信度 100%
+4. 投影设备：四号机房投影仪亮度偏低。
+11
+列表
+第 2 页
+置信度 100%
+5. 空调设备：运行正常，温度设置合理。
+12
+标题
+第 2 页
+置信度 100%
+四、发现的问题
+13
+正文
+第 2 页
+置信度 100%
+
+三号机房有五台终端无法开机，初步判断为电源模块故障。
+
+14
+正文
+第 2 页
+置信度 100%
+
+四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。
+
+15
+正文
+第 2 页
+置信度 100%
+
+部分机房的网线标签脱落，需要重新粘贴标识。
+
+16
+标题
+第 3 页
+置信度 100%
+五、处理建议
+17
+正文
+第 3 页
+置信度 100%
+
+对故障终端登记报修，并在一周内完成复核。
+
+18
+正文
+第 3 页
+置信度 100%
+
+联系维修人员检查四号机房投影仪，必要时更换灯泡。
+
+19
+正文
+第 3 页
+置信度 100%
+
+补全网线标签，统一采用机房编号加端口号的命名规则。
+
+20
+正文
+第 3 页
+置信度 100%
+
+每次巡检后及时更新设备台账，保留纸质与电子记录各一份。
+
+21
+标题
+第 4 页
+置信度 100%
+六、结论
+22
+正文
+第 4 页
+置信度 100%
+
+整体运行状况良好，个别设备故障已登记，不影响正常教学安排。
+
+23
+正文
+第 4 页
+置信度 100%
+
+建议每月开展一次例行巡检，并将结果汇总归档。
+
+24
+正文
+第 4 页
+置信度 100%
+
+巡检人：实训中心值班组
+
+25
+正文
+第 4 页
+置信度 100%
+
+日期：2026 年 12 月 22 日
+SCREENSHOT v07-result-open.png

@@ -93,6 +93,54 @@
     scrollbar-gutter: stable;
   }
 
+  /* html 已通过 scrollbar-gutter: stable 固定预留滚动条槽位；阻止 Radix react-remove-scroll 叠加 margin/padding 导致整页向左漂移 */
+  body[data-scroll-locked] {
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+    --removed-body-scroll-bar-size: 0px !important;
+  }
+
+  @keyframes pd-progress-shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(220%);
+    }
+  }
+
+  @keyframes pd-progress-stripes {
+    0% {
+      background-position: 0 0;
+    }
+    100% {
+      background-position: 28px 0;
+    }
+  }
+
+  .pd-progress-shimmer {
+    animation: pd-progress-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .pd-progress-stripes {
+    background-image: repeating-linear-gradient(
+      -55deg,
+      rgba(255, 255, 255, 0.16) 0px,
+      rgba(255, 255, 255, 0.16) 7px,
+      transparent 7px,
+      transparent 14px
+    );
+    background-size: 28px 28px;
+    animation: pd-progress-stripes 0.9s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pd-progress-shimmer,
+    .pd-progress-stripes {
+      animation: none;
+    }
+  }
+
   body {
     margin: 0;
     background: var(--background);

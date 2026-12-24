@@ -45,8 +45,9 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { FileTypeIcon } from "@/components/FileTypeIcon";
 import { cn } from "@/lib/utils";
-import { fileExtTone, formatDateTime, saveBlob } from "@/utils/format";
+import { formatDateTime, saveBlob } from "@/utils/format";
 import { readLocation, readRevision } from "./access";
 import { LocationView } from "./LocationView";
 import {
@@ -86,7 +87,9 @@ import "./workbench.css";
 interface Props extends Route {
   access: Access;
   client: Client;
+  fileId?: string;
   filename?: string;
+  formatCode?: string;
   /** 宿主路由查询串，省略时读取 window.location.search */
   search?: string;
   /** denied 时的权限说明（例如无法确认权限） */
@@ -125,7 +128,9 @@ function Revision(props: Props) {
     taskId,
     revNo,
     access,
+    fileId,
     filename,
+    formatCode,
     search,
     notice,
     onOpenRevision,
@@ -437,8 +442,6 @@ function Revision(props: Props) {
 
   const warning = result ? result.quality.warned > 0 : false;
   const title = access === "full" && filename ? filename : `任务 #${taskId}`;
-  const extension = filename?.includes(".") ? filename.split(".").pop()?.toUpperCase().slice(0, 4) : undefined;
-  const extTone = extension ? fileExtTone(extension) : "default";
   const exporting = exportState?.status === "loading";
   const exportLabel = exportState
     ? EXPORT_PARTS.find((item) => item.part === exportState.part)?.label ?? exportState.part
@@ -510,16 +513,7 @@ function Revision(props: Props) {
             </Tooltip>
           )}
           {access === "full" && filename && (
-            <span
-              className={cn(
-                "wb-file",
-                extTone === "pdf" && "wb-file-pdf",
-                extTone === "sheet" && "wb-file-sheet",
-              )}
-              aria-hidden="true"
-            >
-              {extension || "FILE"}
-            </span>
+            <FileTypeIcon filename={filename} formatCode={formatCode} size="sm" />
           )}
           <b className="min-w-0 truncate text-[14.5px]" title={access === "full" ? filename : undefined}>
             {title}
@@ -930,6 +924,9 @@ function Revision(props: Props) {
             className={maximized === "right" ? "hidden" : undefined}
             client={client}
             result={result}
+            fileId={fileId}
+            filename={filename}
+            formatCode={formatCode}
             blockNo={currentBlockNo}
             selection={currentSelection}
             onSelect={handleSelectFromPreview}

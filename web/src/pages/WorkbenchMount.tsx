@@ -128,7 +128,9 @@ export function WorkbenchMount({
       revNo={revNo}
       client={api}
       access={resolution.access}
+      fileId={resolution.fileId}
       filename={resolution.filename}
+      formatCode={resolution.formatCode}
       search={search}
       notice={resolution.message}
       onOpenRevision={(nextRev) =>

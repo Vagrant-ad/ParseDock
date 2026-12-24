@@ -174,7 +174,7 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
     const timer = window.setInterval(() => {
       if (cancelled) return;
       void refreshAll(controller.signal);
-    }, 2000);
+    }, 1000);
     return () => {
       cancelled = true;
       controller.abort();

@@ -31,10 +31,11 @@ export interface HostProbe {
 }
 
 /**
- * access 未由结果接口返回，由宿主按服务端语义确认：
- * - getRun 仅对文件所有者返回成功，成功才传 full；filename 只取所有者文件列表；
- * - 管理员在 getRun 403/404 时服务端允许读取脱敏定位，传 location；
- * - 其余情况一律 denied，不猜测放行，也不读取正文、预览或资产。
+ * 按服务端 getRun 语义确认工作台访问权限：
+ * - getRun 返回 access_level === "location" 时直接进入仅定位视图，不读取文件列表、正文、预览或资产；
+ * - getRun 返回 access_level === "denied" 或非法值时一律拒绝；
+ * - 仅在 getRun 成功且 access_level 为 "full"（或兼容未返回该字段）时判定为 full，并取所有者文件元信息；
+ * - 管理员在 getRun 403/404 时仍兼容降级为 location，其余情况一律 denied。
  */
 export async function resolveWorkbenchAccess(
   client: HostProbe,
@@ -67,19 +68,37 @@ export async function resolveWorkbenchAccess(
     return { access: "denied", message: "访问地址与解析请求不匹配，无法确认查看权限。" };
   }
 
+  // 优先依据服务端返回的权威 access_level 分流，防止管理员仅定位结果被误判为 full
+  if (run.access_level === "location") {
+    return { access: "location" };
+  }
+  if (run.access_level === "denied") {
+    return { access: "denied", message: "解析请求或版本不存在，或当前账户没有查看权限。" };
+  }
+  if (run.access_level !== undefined && run.access_level !== "full") {
+    return { access: "denied", message: "暂时无法确认访问权限，请稍后重试。" };
+  }
+
   let filename: string | undefined;
+  let formatCode: string | undefined;
   try {
     const [active, archived] = await Promise.all([
       client.listFiles({ archived: false, page: 1, size: 100 }, signal),
       client.listFiles({ archived: true, page: 1, size: 100 }, signal),
     ]);
     signal.throwIfAborted();
-    filename = [...active.items, ...archived.items].find((item) => item.file_id === run.file_id)?.file_name;
+    const matched = [...active.items, ...archived.items].find((item) => item.file_id === run.file_id);
+    filename = matched?.file_name;
+    formatCode = matched?.format_code;
   } catch (error) {
-    // 文件名是可选的展示信息，读取失败不阻止已确认的所有者查看结果
+    // 文件名与格式是可选的展示信息，读取失败不阻止已确认的所有者查看结果
     if (signal.aborted) throw error;
   }
-  return filename ? { access: "full", filename } : { access: "full" };
+  const resolution: AccessResolution = { access: "full" };
+  if (run.file_id) resolution.fileId = run.file_id;
+  if (filename) resolution.filename = filename;
+  if (formatCode) resolution.formatCode = formatCode;
+  return resolution;
 }
 
 export async function readLocation(

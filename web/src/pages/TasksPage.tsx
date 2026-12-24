@@ -1,4 +1,4 @@
-import { MoreHorizontalIcon, PlusIcon } from "lucide-react";
+import { EyeIcon, HistoryIcon, MoreHorizontalIcon, PlusIcon, WaypointsIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, isAbortError } from "../api/client";
 import {
@@ -11,6 +11,7 @@ import {
   RunStatusTag,
 } from "../components/Common";
 import { Dialog } from "../components/Dialog";
+import { FileTypeIcon } from "../components/FileTypeIcon";
 import { useToast } from "../components/Toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,17 +23,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import { buildQuery, useRouter, useSearchParams } from "../router";
 import type { FileInfo, Page, Revision, Run, RunStatus } from "../types/api";
 import {
   errorCodeDescription,
   errorCodeShortLabel,
-  fileExtTone,
-  fileExtension,
   formatBytes,
   formatDateTime,
 } from "../utils/format";
@@ -192,7 +191,7 @@ export function TasksPage() {
           if (!cancelled) setData(result);
         })
         .catch(() => undefined);
-    }, 2000);
+    }, 1000);
     return () => {
       cancelled = true;
       controller.abort();
@@ -355,26 +354,23 @@ export function TasksPage() {
           <TableBody>
             {data.items.map((run) => {
               const file = fileInfo(run);
-              const ext = file ? fileExtension(file.file_name) : "DOC";
-              const tone = fileExtTone(ext);
               const active = isActiveStatus(run.status);
               const canView = isTerminalSuccess(run.status) && run.rev_no !== null;
               const rerunReason = rerunDisabledReason(run);
+              const pct = Math.max(0, Math.min(100, run.progress));
               return (
                 <TableRow key={`${run.task_id}-${run.request_no}`} className={loading ? "opacity-70" : undefined}>
                   <TableCell>
                     <span className="file">
-                      <span className={`ext ${tone === "pdf" ? "pdf" : tone === "sheet" ? "sheet" : ""}`}>
-                        {ext.slice(0, 4)}
-                      </span>
+                      <FileTypeIcon filename={file?.file_name} formatCode={file?.format_code} size="md" />
                       <span>
                         <b title={file?.file_name}>{file?.file_name || `文档 #${run.file_id}`}</b>
-                        {file && <small className="block">{formatBytes(file.size_bytes)}</small>}
+                        {file && <small className="block tabular-nums">{formatBytes(file.size_bytes)}</small>}
                       </span>
                     </span>
                   </TableCell>
-                  <TableCell>#{run.task_id}</TableCell>
-                  <TableCell className="font-mono text-[13px]">{run.request_no}</TableCell>
+                  <TableCell className="tabular-nums text-muted-foreground">#{run.task_id}</TableCell>
+                  <TableCell className="font-mono text-[12.5px] text-foreground/85">{run.request_no}</TableCell>
                   <TableCell>
                     <RunStatusTag status={run.status} />
                     {run.status === "FAILED" && run.error_code && (
@@ -385,14 +381,33 @@ export function TasksPage() {
                   </TableCell>
                   <TableCell>
                     {active ? (
-                      <>
-                        <span>{run.progress}%</span>
-                        <Progress value={run.progress} className="mt-1.5 h-1 w-[90px]" aria-label="解析进度" />
-                      </>
+                      <div className="w-[104px]">
+                        <div className="flex items-center justify-between text-[12px] tabular-nums">
+                          <span className="font-medium text-primary">{pct}%</span>
+                        </div>
+                        <div
+                          role="progressbar"
+                          aria-label="解析进度"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={pct}
+                          className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80"
+                        >
+                          <div
+                            className="h-full rounded-full transition-[width] duration-300"
+                            style={{
+                              width: `${Math.max(8, pct)}%`,
+                              background: "linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%)",
+                            }}
+                          />
+                        </div>
+                      </div>
                     ) : run.status === "FAILED" ? (
-                      "—"
+                      <span className="text-muted-foreground">—</span>
                     ) : (
-                      `v${run.rev_no ?? "—"}`
+                      <span className="inline-flex items-center rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[12px] font-medium tabular-nums text-foreground/85">
+                        v{run.rev_no ?? "—"}
+                      </span>
                     )}
                   </TableCell>
                   <TableCell>
@@ -400,19 +415,25 @@ export function TasksPage() {
                       {canView ? (
                         <Button
                           type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto px-1.5 py-0.5 font-semibold"
+                          variant="secondary"
+                          size="xs"
+                          className="h-7 gap-1 rounded-[6px] bg-accent px-2.5 text-[12.5px] font-medium text-primary hover:bg-primary hover:text-primary-foreground"
                           onClick={() => openResult(run)}
                         >
+                          <EyeIcon className="size-3.5" aria-hidden="true" />
                           查看结果
                         </Button>
                       ) : (
                         <Button
                           type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto px-1.5 py-0.5 font-semibold"
+                          variant="secondary"
+                          size="xs"
+                          className={cn(
+                            "h-7 gap-1 rounded-[6px] px-2.5 text-[12.5px] font-medium",
+                            run.status === "FAILED"
+                              ? "bg-destructive-bg text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                              : "bg-accent text-primary hover:bg-primary hover:text-primary-foreground",
+                          )}
                           onClick={() => openProgress(run)}
                         >
                           {run.status === "FAILED" ? "查看原因" : "查看进度"}
@@ -420,20 +441,22 @@ export function TasksPage() {
                       )}
                       <Button
                         type="button"
-                        variant="link"
-                        size="sm"
-                        className="h-auto px-1.5 py-0.5"
+                        variant="ghost"
+                        size="xs"
+                        className="h-7 gap-1 px-2 text-[12.5px] text-muted-foreground hover:text-foreground"
                         onClick={() => void openHistory(run)}
                       >
+                        <HistoryIcon className="size-3.5" aria-hidden="true" />
                         历史
                       </Button>
                       <Button
                         type="button"
-                        variant="link"
-                        size="sm"
-                        className="h-auto px-1.5 py-0.5"
+                        variant="ghost"
+                        size="xs"
+                        className="h-7 gap-1 px-2 text-[12.5px] text-muted-foreground hover:text-foreground"
                         onClick={() => navigate(`/trace/${encodeURIComponent(run.request_no)}`)}
                       >
+                        <WaypointsIcon className="size-3.5" aria-hidden="true" />
                         追溯
                       </Button>
                       <DropdownMenu>
@@ -537,9 +560,45 @@ export function TasksPage() {
           <Button type="button" variant="outline" disabled={!hasFilters} onClick={resetFilters}>
             重置
           </Button>
-          <small className="end muted">
+          <small className="end muted tabular-nums">
             {loading && data ? "刷新中… · " : hasActive ? "自动刷新中 · " : ""}共 {data ? data.total : "—"} 条
           </small>
+        </div>
+        <div
+          className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-table-header/60 px-[18px] py-2"
+          role="group"
+          aria-label="按状态快捷筛选"
+        >
+          {(
+            [
+              { value: "", label: "全部", dot: "bg-slate-400" },
+              { value: "RUNNING", label: "处理中", dot: "bg-primary" },
+              { value: "DONE", label: "已完成", dot: "bg-emerald-500" },
+              { value: "WARNED", label: "完成有预警", dot: "bg-amber-500" },
+              { value: "FAILED", label: "失败", dot: "bg-red-500" },
+            ] as const
+          ).map((item) => {
+            const active = statusFilter === item.value;
+            return (
+              <button
+                key={item.value || "ALL"}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(item.value as RunStatus | "");
+                  setPage(1);
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] transition-colors",
+                  active
+                    ? "border-primary/35 bg-accent font-medium text-primary"
+                    : "border-transparent bg-card text-muted-foreground hover:border-border hover:text-foreground",
+                )}
+              >
+                <span className={cn("size-1.5 rounded-full", item.dot)} aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
         {renderTable()}
       </Card>

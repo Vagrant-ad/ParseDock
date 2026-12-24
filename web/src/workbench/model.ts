@@ -565,6 +565,13 @@ export function delimiterForAsset(asset: Pick<Asset, "mime_type" | "path">): Del
 }
 
 /** 支持引号包裹、转义双引号、CRLF 与字段内换行的分隔文本解析 */
+/** 清理 Excel / OOXML 单元格中遗留的 _x000D_ 回车转义符，统一转为标准换行 */
+export function cleanSpreadsheetCell(value: string): string {
+  if (!value) return value;
+  if (!value.includes("_x000D_") && !value.includes("\r")) return value;
+  return value.replace(/_x000D_(?:\r?\n)?/g, "\n").replace(/\r\n?/g, "\n");
+}
+
 export function parseDelimitedText(text: string, delimiter: Delimiter): string[][] {
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   const rows: string[][] = [];
@@ -589,11 +596,11 @@ export function parseDelimitedText(text: string, delimiter: Delimiter): string[]
     if (char === '"' && field === "") {
       inQuotes = true;
     } else if (char === delimiter) {
-      row.push(field);
+      row.push(cleanSpreadsheetCell(field));
       field = "";
     } else if (char === "\r" || char === "\n") {
       if (char === "\r" && source[index + 1] === "\n") index += 1;
-      row.push(field);
+      row.push(cleanSpreadsheetCell(field));
       rows.push(row);
       row = [];
       field = "";
@@ -602,7 +609,7 @@ export function parseDelimitedText(text: string, delimiter: Delimiter): string[]
     }
   }
   if (field !== "" || row.length > 0) {
-    row.push(field);
+    row.push(cleanSpreadsheetCell(field));
     rows.push(row);
   }
   while (rows.length && rows[rows.length - 1].every((cell) => cell === "")) rows.pop();

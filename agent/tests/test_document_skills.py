@@ -785,3 +785,82 @@ def test_assemble_writes_preview_png(tmp_path):
     validate_document(doc, tmp_path, page_count=1)
     assert (tmp_path / "previews/1.png").read_bytes() == png
 
+
+def test_merge_page_text_items_and_low_quality_warning(tmp_path):
+    from skills.document import _clean_cjk_spacing, _merge_page_text_items
+
+    assert _clean_cjk_spacing("网络交换机十二台， 投影设备六 台。") == "网络交换机十二台，投影设备六台。"
+
+    items = [
+        {
+            "kind": "heading",
+            "text": "本页是百页性能测试件的第",
+            "level": 1,
+            "confidence": 1.0,
+            "anchors": [{"part_no": 1, "kind": "PAGE", "page_no": 1, "bbox": [0.08, 0.12, 0.29, 0.13]}],
+        },
+        {
+            "kind": "paragraph",
+            "text": "1",
+            "level": None,
+            "confidence": 1.0,
+            "anchors": [{"part_no": 1, "kind": "PAGE", "page_no": 1, "bbox": [0.91, 0.12, 0.92, 0.13]}],
+        },
+        {
+            "kind": "paragraph",
+            "text": "页。内容说明。",
+            "level": None,
+            "confidence": 1.0,
+            "anchors": [{"part_no": 1, "kind": "PAGE", "page_no": 1, "bbox": [0.08, 0.145, 0.65, 0.155]}],
+        },
+        {
+            "kind": "paragraph",
+            "text": "图书馆",
+            "level": None,
+            "confidence": 1.0,
+            "anchors": [{"part_no": 1, "kind": "PAGE", "page_no": 1, "bbox": [0.08, 0.30, 0.22, 0.33]}],
+        },
+        {
+            "kind": "paragraph",
+            "text": "2026年12月",
+            "level": None,
+            "confidence": 1.0,
+            "anchors": [{"part_no": 1, "kind": "PAGE", "page_no": 1, "bbox": [0.08, 0.34, 0.23, 0.37]}],
+        },
+    ]
+    merged = _merge_page_text_items(items)
+    assert [item["text"] for item in merged] == [
+        "本页是百页性能测试件的第 1 页。内容说明。",
+        "图书馆",
+        "2026年12月",
+    ]
+
+    skills = DocumentParsingSkills()
+    doc = skills.assemble(
+        [
+            BatchResult(
+                parts=[
+                    {
+                        "page_no": 1,
+                        "low_quality_reason": "扫描页图像质量偏低：背景噪点偏高（std=5.0）",
+                        "items": [
+                            {
+                                "kind": "paragraph",
+                                "text": "模糊文本",
+                                "level": None,
+                                "confidence": 0.95,
+                                "anchors": [{"part_no": 1, "kind": "PAGE", "page_no": 1, "bbox": [0.1, 0.1, 0.5, 0.2]}],
+                            }
+                        ],
+                    }
+                ],
+                units=("1",),
+                used_ocr=True,
+            )
+        ],
+        tmp_path,
+    )
+    quality = skills.assess(doc)
+    assert any(issue["rule_code"] == "LOW_OCR" and issue["severity"] == "WARN" for issue in quality["issues"])
+
+

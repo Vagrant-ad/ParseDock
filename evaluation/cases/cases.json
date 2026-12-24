@@ -275,6 +275,39 @@
       "status": "ready"
     },
     {
+      "case_code": "DOC-FORMULA-001",
+      "title": "Word 公式文档（OMML 公式资产与回链）",
+      "format": "docx",
+      "extension": ".docx",
+      "route": "NATIVE",
+      "priority": "P0",
+      "pages": null,
+      "features": [
+        "OMML 公式",
+        "FORMULA 资产",
+        "占位回链",
+        "NODE 锚点"
+      ],
+      "expected": "OMML 公式外置为 FORMULA 资产并在正文以 [[asset:3]] 回链",
+      "metrics": [
+        "READING_ORDER",
+        "HEADING_TREE",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE",
+        "ASSET_FORMULA",
+        "ASSET_LINK"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "heading_tree",
+        "assets"
+      ],
+      "source": "evaluation/datasets/DOC-FORMULA-001.docx",
+      "sha256": "d4d58883e208d0d21f2823841425379298caddad10c2c0e7d05d14d8a6dc7f60",
+      "status": "ready"
+    },
+    {
       "case_code": "DOC-DOC-001",
       "title": "旧二进制 Word（.doc，风险验证项）",
       "format": "docx",

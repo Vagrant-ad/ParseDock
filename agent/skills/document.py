@@ -78,6 +78,202 @@ _NATIVE_FORMAT_BY_SUFFIX = {
 }
 
 
+_CJK_CHAR_CLASS = r"\u4e00-\u9fff，。；：？！、（）《》【】“”‘’"
+_CJK_INTER_SPACE_RE = re.compile(
+    rf"(?<=[{_CJK_CHAR_CLASS}])\s+(?=[{_CJK_CHAR_CLASS}])"
+)
+_CJK_PUNCT_SPACE_RE = re.compile(
+    r"(?<=[0-9A-Za-z\u4e00-\u9fff])\s+(?=[，。；：？！、）《》】”’])"
+)
+_SENTENCE_END_CHARS = set("。！？.!?;；:：")
+_CONTINUATION_TABLE_RE = re.compile(r"续表|（续）|\(续\)|continued", re.IGNORECASE)
+
+
+def _clean_cjk_spacing(text: str) -> str:
+    cleaned = _CJK_INTER_SPACE_RE.sub("", text.strip())
+    cleaned = _CJK_PUNCT_SPACE_RE.sub("", cleaned)
+    return cleaned
+
+
+def _is_cjk(char: str) -> bool:
+    code = ord(char)
+    return 0x4E00 <= code <= 0x9FFF or char in "，。；：？！、（）《》【】“”‘’"
+
+
+def _join_inline_text(left: str, right: str) -> str:
+    left = left.rstrip()
+    right = right.lstrip()
+    if not left:
+        return _clean_cjk_spacing(right)
+    if not right:
+        return _clean_cjk_spacing(left)
+    last_ch, first_ch = left[-1], right[0]
+    if _is_cjk(last_ch) and _is_cjk(first_ch):
+        return _clean_cjk_spacing(left + right)
+    if first_ch in "，。；：？！、）《》】”’.,;:!?)]":
+        return _clean_cjk_spacing(left + right)
+    if last_ch in "（《【“‘([":
+        return _clean_cjk_spacing(left + right)
+    return _clean_cjk_spacing(f"{left} {right}")
+
+
+def _merge_page_text_items(items: list[dict]) -> list[dict]:
+    """合并同一页内被字体切换拆开的同行片段，以及未收尾的折行续段"""
+    if len(items) < 2:
+        return items
+
+    def is_single_page_text(item: dict) -> bool:
+        return (
+            item.get("kind") in {"paragraph", "heading"}
+            and "asset" not in item
+            and len(item.get("anchors") or []) == 1
+            and item["anchors"][0].get("kind") == "PAGE"
+        )
+
+    def combine(prev: dict, curr: dict) -> dict:
+        ax1, ay1, ax2, ay2 = prev["anchors"][0]["bbox"]
+        bx1, by1, bx2, by2 = curr["anchors"][0]["bbox"]
+        merged_bbox = [
+            round(min(ax1, bx1), 6),
+            round(min(ay1, by1), 6),
+            round(max(ax2, bx2), 6),
+            round(max(ay2, by2), 6),
+        ]
+        prev_conf = prev.get("confidence")
+        curr_conf = curr.get("confidence")
+        if prev_conf is not None and curr_conf is not None:
+            conf = round((float(prev_conf) + float(curr_conf)) / 2.0, 4)
+        else:
+            conf = prev_conf if prev_conf is not None else curr_conf
+        kind = "paragraph" if ("paragraph" in (prev["kind"], curr["kind"])) else prev["kind"]
+        level = None if kind == "paragraph" else prev.get("level")
+        return {
+            **prev,
+            "kind": kind,
+            "level": level,
+            "text": _join_inline_text(prev["text"], curr["text"]),
+            "confidence": conf,
+            "anchors": [{**prev["anchors"][0], "bbox": merged_bbox}],
+        }
+
+    # Pass A: 同行内联片段合并（含“前半行 + 行内数字/英文 + 折行后半段”）
+    inline_merged: list[dict] = []
+    for curr in items:
+        if inline_merged and is_single_page_text(inline_merged[-1]) and is_single_page_text(curr):
+            prev = inline_merged[-1]
+            pa = prev["anchors"][0]
+            ca = curr["anchors"][0]
+            if pa["page_no"] == ca["page_no"]:
+                ax1, ay1, ax2, ay2 = pa["bbox"]
+                bx1, by1, bx2, by2 = ca["bbox"]
+                h_a = max(1e-6, ay2 - ay1)
+                h_b = max(1e-6, by2 - by1)
+                overlap = min(ay2, by2) - max(ay1, by1)
+                same_line_right = (
+                    overlap / min(h_a, h_b) >= 0.45
+                    and bx1 >= ax2 - 0.025
+                    and bx1 - ax2 <= 0.06
+                )
+                justified_inline = (
+                    abs(ay1 - by1) <= 0.005
+                    and abs(ay2 - by2) <= 0.005
+                    and bx1 >= ax2 - 0.025
+                    and len(curr["text"]) <= 8
+                    and bool(prev["text"])
+                    and prev["text"][-1] not in _SENTENCE_END_CHARS
+                )
+                wrapped_tail = (
+                    abs(by1 - ay1) <= 0.015
+                    and by2 > ay2 + 0.008
+                    and bx1 <= ax1 + 0.03
+                    and bool(prev["text"])
+                    and prev["text"][-1] not in _SENTENCE_END_CHARS
+                )
+                if same_line_right or justified_inline or wrapped_tail:
+                    inline_merged[-1] = combine(prev, curr)
+                    continue
+        inline_merged.append(curr)
+
+    # Pass B: 同栏折行续段合并（上段到达行宽且未以句末标点收尾，紧贴下段）
+    merged: list[dict] = []
+    for curr in inline_merged:
+        if (
+            merged
+            and merged[-1].get("kind") == "paragraph"
+            and curr.get("kind") == "paragraph"
+            and is_single_page_text(merged[-1])
+            and is_single_page_text(curr)
+        ):
+            prev = merged[-1]
+            pa = prev["anchors"][0]
+            ca = curr["anchors"][0]
+            if pa["page_no"] == ca["page_no"]:
+                ax1, ay1, ax2, ay2 = pa["bbox"]
+                bx1, by1, bx2, by2 = ca["bbox"]
+                v_gap = by1 - ay2
+                if (
+                    bool(prev["text"])
+                    and prev["text"][-1] not in _SENTENCE_END_CHARS
+                    and (ax2 - ax1) >= 0.35
+                    and -0.005 <= v_gap <= 0.028
+                    and abs(bx1 - ax1) <= 0.05
+                    and bx1 < ax2
+                ):
+                    merged[-1] = combine(prev, curr)
+                    continue
+        merged.append(curr)
+    return merged
+
+
+def _page_image_quality_warning(pil_image: Image.Image) -> str | None:
+    """检测扫描页图像退化（噪点背景、严重模糊或明显倾斜）"""
+    try:
+        import cv2
+        import numpy as np
+
+        gray = np.array(pil_image.convert("L"))
+        if gray.size == 0:
+            return None
+        bg = gray[gray >= np.percentile(gray, 50)]
+        bg_std = float(bg.std()) if bg.size else 0.0
+        lap_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+
+        _, bw = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 3))
+        closed = cv2.morphologyEx(bw, cv2.MORPH_CLOSE, kernel)
+        contours, _ = cv2.findContours(
+            closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        )
+        angles: list[float] = []
+        for contour in contours:
+            if cv2.contourArea(contour) < 300:
+                continue
+            rect = cv2.minAreaRect(contour)
+            (rw, rh), angle = rect[1], rect[2]
+            if rw < rh:
+                angle -= 90.0
+            if angle < -45.0:
+                angle += 90.0
+            elif angle > 45.0:
+                angle -= 90.0
+            if abs(angle) < 25.0:
+                angles.append(angle)
+        skew = abs(float(np.median(angles))) if angles else 0.0
+
+        reasons: list[str] = []
+        if bg_std >= 2.5:
+            reasons.append(f"背景噪点偏高（std={bg_std:.1f}）")
+        if lap_var < 60.0:
+            reasons.append(f"页面清晰度偏低（var={lap_var:.1f}）")
+        if skew >= 1.5:
+            reasons.append(f"页面倾斜明显（{skew:.1f}°）")
+        if reasons:
+            return "扫描页图像质量偏低：" + "、".join(reasons)
+        return None
+    except Exception:
+        return None
+
+
 def _normalized_bbox(bbox, width: float, height: float) -> list[float]:
     x1 = max(0.0, min(1.0, bbox.l / width))
     x2 = max(0.0, min(1.0, bbox.r / width))
@@ -518,6 +714,7 @@ class DocumentParsingSkills:
     ) -> tuple[
         dict[int, float],
         dict[int, list[tuple[float, float, float, float, float]]],
+        dict[int, str],
     ]:
         try:
             with source.open("rb") as stream:
@@ -526,9 +723,14 @@ class DocumentParsingSkills:
             engine = self._get_rapidocr()
             scores_by_page: dict[int, float] = {}
             spans_by_page: dict[int, list[tuple[float, float, float, float, float]]] = {}
+            warnings_by_page: dict[int, str] = {}
 
             def collect(page_no: int, pil_image: Image.Image) -> None:
-                image = pil_image.convert("RGB")
+                raw_rgb = pil_image.convert("RGB")
+                warning = _page_image_quality_warning(raw_rgb)
+                if warning:
+                    warnings_by_page[page_no] = warning
+                image = raw_rgb
                 if enhance:
                     image = ImageOps.autocontrast(image, cutoff=1).filter(
                         ImageFilter.SHARPEN
@@ -565,7 +767,7 @@ class DocumentParsingSkills:
             if _detect_image_format(head) is not None:
                 with Image.open(source) as image:
                     collect(1, image)
-                return scores_by_page, spans_by_page
+                return scores_by_page, spans_by_page, warnings_by_page
 
             pdf = pdfium.PdfDocument(str(source))
             try:
@@ -579,12 +781,12 @@ class DocumentParsingSkills:
             finally:
                 pdf.close()
 
-            return scores_by_page, spans_by_page
+            return scores_by_page, spans_by_page, warnings_by_page
         except Exception:
-            return {}, {}
+            return {}, {}, {}
 
     def _page_confidences(self, source: Path, pages: list[int]) -> dict[int, float]:
-        scores_by_page, _ = self._page_ocr_details(source, pages)
+        scores_by_page, _, _ = self._page_ocr_details(source, pages)
         return scores_by_page
 
     def _render_preview_fallback(
@@ -759,7 +961,16 @@ class DocumentParsingSkills:
                         }
                     )
 
-                for relationship_id in element._p.xpath(".//a:blip/@r:embed"):
+                rel_ids = list(element._p.xpath(".//a:blip/@r:embed"))
+                # 旧版 .doc 经 Word COM 另存为 .docx 时，图片常位于 VML v:imagedata/@r:id
+                for img_node in element._p.xpath(".//*[local-name()='imagedata']"):
+                    rel_id = img_node.get(
+                        "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+                    )
+                    if rel_id and rel_id not in rel_ids:
+                        rel_ids.append(rel_id)
+
+                for relationship_id in rel_ids:
                     part = document.part.related_parts.get(relationship_id)
                     if part is None or not getattr(part, "blob", None):
                         continue
@@ -1203,6 +1414,16 @@ class DocumentParsingSkills:
                         and shape.placeholder_format.type
                         in {PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE}
                     )
+                    if not is_title and "\n" not in text and len(text) <= 40:
+                        first_para = shape.text_frame.paragraphs[0] if shape.text_frame.paragraphs else None
+                        font_pt = None
+                        if first_para is not None:
+                            if first_para.font.size is not None:
+                                font_pt = first_para.font.size.pt
+                            elif first_para.runs and first_para.runs[0].font.size is not None:
+                                font_pt = first_para.runs[0].font.size.pt
+                        if font_pt is not None and font_pt >= 28.0:
+                            is_title = True
                     items.append(
                         {
                             "kind": "heading" if is_title else "paragraph",
@@ -1443,10 +1664,10 @@ class DocumentParsingSkills:
                 shutil.rmtree(temp_dir, ignore_errors=True)
 
         document = result.document
-        page_confidences, page_spans = (
+        page_confidences, page_spans, page_warnings = (
             self._page_ocr_details(source, pages, enhance=enhance)
             if ocr
-            else ({}, {})
+            else ({}, {}, {})
         )
         page_texts = {page_no: "" for page_no in pages}
         for text_item in document.texts:
@@ -1479,9 +1700,14 @@ class DocumentParsingSkills:
                 "height": float(page.size.height),
                 "items": [],
                 **({"preview": preview_bytes} if preview_bytes else {}),
+                **(
+                    {"low_quality_reason": page_warnings[page_no]}
+                    if page_no in page_warnings
+                    else {}
+                ),
             }
 
-        for item, _level in document.iterate_items(traverse_pictures=True):
+        for item, _level in document.iterate_items(traverse_pictures=False):
             label = str(getattr(item, "label", "")).lower()
             if label in _SKIP_LABELS:
                 continue
@@ -1567,9 +1793,15 @@ class DocumentParsingSkills:
                 kind = _KIND_BY_LABEL.get(label)
                 if kind is None:
                     continue
-                text = str(getattr(item, "text", "")).strip()
+                raw_text = str(getattr(item, "text", "")).strip()
+                # 标题通常单行且保留有意义空格（如“第 1 页 巡检记录”），仅对正文/列表/OCR 清理折行空格
+                text = raw_text if (kind == "heading" and not ocr) else _clean_cjk_spacing(raw_text)
                 if not text:
                     continue
+                if kind == "list" and getattr(item, "enumerated", False):
+                    marker = str(getattr(item, "marker", "") or "").strip()
+                    if marker and not text.startswith(marker):
+                        text = f"{marker} {text}"
                 heading_level = None
                 if kind == "heading":
                     heading_level = int(getattr(item, "level", 1) or 1)
@@ -1716,7 +1948,7 @@ class DocumentParsingSkills:
                             )
                         ],
                     }
-                    for item in parts_by_page[page_no]["items"]
+                    for item in _merge_page_text_items(parts_by_page[page_no]["items"])
                 ],
             }
             for page_no in pages
@@ -1732,6 +1964,7 @@ class DocumentParsingSkills:
         blocks: list[dict] = []
         assets: list[dict] = []
         block_units: dict[int, tuple[str, ...]] = {}
+        low_quality_pages: dict[int, str] = {}
         heading_stack: list[tuple[int, int]] = []
         (directory / "assets").mkdir(parents=True, exist_ok=True)
 
@@ -1739,6 +1972,8 @@ class DocumentParsingSkills:
             for part in result.parts:
                 part_page = part.get("page_no")
                 page_no = int(part_page) if part_page is not None else None
+                if page_no is not None and part.get("low_quality_reason"):
+                    low_quality_pages[page_no] = str(part["low_quality_reason"])
                 preview_data = part.get("preview")
                 if isinstance(preview_data, (bytes, bytearray)) and preview_data and page_no is not None:
                     previews_dir = directory / "previews"
@@ -1812,15 +2047,27 @@ class DocumentParsingSkills:
                         }
                     )
 
+                    prev_table_idx: int | None = None
+                    continuation_idx: int | None = None
+                    if len(blocks) >= 2 and blocks[-1]["type"] == "table" and len(assets) >= 2:
+                        if blocks[-2]["type"] == "table" and assets[-2]["block_no"] == blocks[-2]["block_no"]:
+                            prev_table_idx = len(blocks) - 2
+                        elif (
+                            len(blocks) >= 3
+                            and blocks[-3]["type"] == "table"
+                            and assets[-2]["block_no"] == blocks[-3]["block_no"]
+                            and blocks[-2]["type"] in {"heading", "paragraph"}
+                            and len(blocks[-2]["text"]) <= 40
+                            and _CONTINUATION_TABLE_RE.search(blocks[-2]["text"])
+                        ):
+                            prev_table_idx = len(blocks) - 3
+                            continuation_idx = len(blocks) - 2
+
                     if (
-                        len(blocks) >= 2
-                        and blocks[-1]["type"] == "table"
-                        and blocks[-2]["type"] == "table"
-                        and len(assets) >= 2
+                        prev_table_idx is not None
                         and assets[-1]["block_no"] == block_no
-                        and assets[-2]["block_no"] == blocks[-2]["block_no"]
                     ):
-                        previous = blocks[-2]
+                        previous = blocks[prev_table_idx]
                         current = blocks[-1]
                         previous_asset = assets[-2]
                         current_asset = assets[-1]
@@ -1893,11 +2140,33 @@ class DocumentParsingSkills:
                                 blocks.pop()
                                 assets.pop()
                                 block_units.pop(current["block_no"], None)
+                                if continuation_idx is not None:
+                                    cont_block = blocks.pop()
+                                    block_units.pop(cont_block["block_no"], None)
+                                    heading_stack = [
+                                        entry
+                                        for entry in heading_stack
+                                        if entry[1] != cont_block["block_no"]
+                                    ]
+                                    if not heading_stack and previous["parent_no"] is not None:
+                                        parent_block = next(
+                                            (b for b in blocks if b["block_no"] == previous["parent_no"]),
+                                            None,
+                                        )
+                                        if parent_block and parent_block.get("heading_level"):
+                                            heading_stack.append(
+                                                (parent_block["heading_level"], parent_block["block_no"])
+                                            )
 
         if not blocks:
             raise ValueError("no blocks assembled")
 
-        return Document(blocks=blocks, assets=assets, block_units=block_units)
+        return Document(
+            blocks=blocks,
+            assets=assets,
+            block_units=block_units,
+            low_quality_pages=low_quality_pages,
+        )
 
     def validate(self, document: Document) -> bool:
         try:
@@ -2096,6 +2365,43 @@ class DocumentParsingSkills:
                         "reason": f"乱码占比 {ratio:.0%}，超过 2%",
                     }
                 )
+
+        if document.low_quality_pages:
+            warned_pages: set[int] = set()
+            by_no = {b["block_no"]: b for b in document.blocks}
+            for issue in issues:
+                if issue.get("severity") != "WARN":
+                    continue
+                bn, pn = issue.get("block_no"), issue.get("part_no")
+                blk = by_no.get(bn) if bn is not None else None
+                if blk and pn and 1 <= pn <= len(blk["anchors"]):
+                    anchor = blk["anchors"][pn - 1]
+                    if anchor.get("kind") == "PAGE":
+                        warned_pages.add(anchor["page_no"])
+
+            for page_no, reason in sorted(document.low_quality_pages.items()):
+                if page_no in warned_pages:
+                    continue
+                target = None
+                for block in document.blocks:
+                    for part_no, anchor in enumerate(block.get("anchors") or [], start=1):
+                        if anchor.get("kind") == "PAGE" and anchor.get("page_no") == page_no:
+                            target = (block["block_no"], part_no)
+                            break
+                    if target is not None:
+                        break
+                if target is not None:
+                    warned_blocks.add(target[0])
+                    issues.append(
+                        {
+                            "issue_no": len(issues) + 1,
+                            "block_no": target[0],
+                            "part_no": target[1],
+                            "rule_code": "LOW_OCR",
+                            "severity": "WARN",
+                            "reason": reason,
+                        }
+                    )
 
         warned = len(warned_blocks)
         quality_score = (

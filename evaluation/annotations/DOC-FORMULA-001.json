@@ -1,0 +1,33 @@
+{
+  "case_code": "DOC-FORMULA-001",
+  "format": "docx",
+  "route": "NATIVE",
+  "pages": null,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "text": "数学公式解析测试文档",
+      "heading_level": 1,
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "text": "下列一元二次方程求根公式用于验证公式资产外置与占位回链能力：",
+      "heading_level": null,
+      "parent": 1
+    },
+    {
+      "type": "formula",
+      "text": "[[asset:3]]",
+      "heading_level": null,
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "公式应当作为 FORMULA 资产外置，并在正文中以占位符回链。",
+      "heading_level": null,
+      "parent": 1
+    }
+  ],
+  "low_quality_pages": []
+}

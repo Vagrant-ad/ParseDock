@@ -1,0 +1,11 @@
+$ python contracts/check.py
+OK: OpenAPI examples, IR, anchors, handoffs and warning location
+exit=0
+
+$ python evaluation/scripts/validate_ir.py
+OK: contracts/examples.json ir（IR，结构/锚点/回链校验通过）
+exit=0
+
+$ python evaluation/scripts/evaluate.py --self-test
+OK: evaluate.py 自测通过（样例 IR 9 项指标达标，破坏样例判 FAIL，输出符合 Evaluation 契约）
+exit=0

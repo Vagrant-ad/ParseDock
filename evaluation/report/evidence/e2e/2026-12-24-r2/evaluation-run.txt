@@ -1,0 +1,11 @@
+命令:
+python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json --annotations evaluation/annotations --results evaluation/results --out evaluation/report/evaluation.json --parser-ver local --run-id 2 --plan-id 1
+
+输出:
+OK: 已输出 evaluation\report\evaluation.json（20 例: {'FAIL': 7, 'PASS': 10, 'ERROR': 3}）
+
+摘要:
+status=DONE, failure_reason=null
+PASS: PDF-DIG-100, PDF-SCAN-002, IMG-IMG-001, DOC-DOCX-001, DOC-FORMULA-001, DOC-DOC-001, PPT-PPTX-001, XLS-XLSX-001, CSV-CSV-001, HTM-HTML-001
+FAIL: PDF-DIG-001, PDF-DIG-002, PDF-DIG-003, PDF-SCAN-001, PDF-MIX-001, TXT-TXT-001, MD-MD-001
+ERROR: ERR-CORRUPT-001, ERR-FAKE-001, EDGE-EMPTY-001

@@ -12,6 +12,7 @@ from workflow.validation import validate_candidate, validate_document
 
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_probe_digital_pdf():
@@ -387,6 +388,28 @@ def test_parse_text_native(tmp_path):
     assert document.block_units == {1: ("file",), 2: ("file",)}
 
 
+def test_parse_txt_section_headings(tmp_path):
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(
+        FIXTURES / "sample_sections.txt",
+        Batch(route="NATIVE", pages=()),
+    )
+    assert [item["text"] for item in result.parts[0]["items"]] == [
+        "实训室设备巡检记录",
+        "一、巡检概况",
+        "本次巡检覆盖六个机房。",
+        "二、结论",
+        "整体运行正常。",
+    ]
+    assert all(
+        item["kind"] == "paragraph" for item in result.parts[0]["items"]
+    )
+
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=0)
+    assert skills.validate(document) is True
+
+
 def test_parse_markdown_native(tmp_path):
     skills = DocumentParsingSkills()
     result = skills.parse_once(
@@ -400,10 +423,11 @@ def test_parse_markdown_native(tmp_path):
         "paragraph",
         "heading",
         "list",
+        "list",
         "code",
     ]
-    assert [item["level"] for item in items] == [1, None, 2, None, None]
-    assert items[3]["text"] == "- 列表项一\n- 列表项二"
+    assert [item["level"] for item in items] == [1, None, 2, None, None, None]
+    assert [items[3]["text"], items[4]["text"]] == ["列表项一", "列表项二"]
 
     document = skills.assemble([result], tmp_path)
     validate_document(document, tmp_path, page_count=0)
@@ -452,6 +476,25 @@ def test_parse_digital_pdf_missing_text(tmp_path):
     assert skills.validate(document) is True
     quality = skills.assess(document)
     assert any(issue["rule_code"] == "MISSING_TEXT" for issue in quality["issues"])
+
+
+def test_digital_pdf_chart_not_flagged_as_missing_text(tmp_path):
+    skills = DocumentParsingSkills()
+    source = REPO_ROOT / "evaluation" / "datasets" / "PDF-DIG-002.pdf"
+    result = skills.parse_once(
+        source,
+        Batch(route="TEXT", pages=(1, 2, 3, 4, 5)),
+    )
+    document = skills.assemble([result], tmp_path)
+    validate_document(document, tmp_path, page_count=5)
+    assert skills.validate(document) is True
+
+    image_blocks = [block for block in document.blocks if block["type"] == "image"]
+    assert len(image_blocks) == 1
+    quality = skills.assess(document)
+    assert not any(
+        issue["rule_code"] == "MISSING_TEXT" for issue in quality["issues"]
+    )
 
 
 def test_parse_cross_page_table(tmp_path):

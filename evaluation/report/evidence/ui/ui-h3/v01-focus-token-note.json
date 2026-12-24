@@ -1,0 +1,26 @@
+{
+  "cssVarRing": "#7299ee",
+  "cssVarFocusRing": "",
+  "activeAtFirstTab": {
+    "tag": "BUTTON",
+    "name": null,
+    "aria": null,
+    "text": "账户登录"
+  },
+  "activeStyle": {
+    "outline": "oklab(0.69108 -0.0127273 -0.132378 / 0.5) none 1px",
+    "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(114, 153, 238) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+    "borderColor": "rgb(223, 229, 238)"
+  },
+  "inputFocus": {
+    "outline": "oklab(0.69108 -0.0127273 -0.132378 / 0.5) none 1px",
+    "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+    "borderColor": "rgb(114, 153, 238)"
+  },
+  "submitFocus": {
+    "outline": "oklab(0.69108 -0.0127273 -0.132378 / 0.5) none 1px",
+    "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+    "borderColor": "rgb(223, 229, 238)"
+  },
+  "note": "Spec token name --focus-ring is implemented as --ring with the same value #7299ee (Tailwind ring color alias)."
+}

@@ -1,0 +1,11 @@
+{
+  "case_code": "EDGE-EMPTY-001",
+  "request_no": "",
+  "rev_no": null,
+  "status": "FAILED",
+  "accepted_at": "2026-12-24T19:09:18+08:00",
+  "finished_at": "2026-12-24T19:09:18+08:00",
+  "elapsed_seconds": 0.007,
+  "error_code": "EMPTY_FILE",
+  "ir": null
+}

@@ -1,0 +1,163 @@
+{
+  "case_code": "IMG-IMG-001",
+  "request_no": "eval-4cd44cffafdb4d0bb3bf3b49",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T19:08:03+08:00",
+  "finished_at": "2026-12-24T19:08:17+08:00",
+  "elapsed_seconds": 14.084,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-4cd44cffafdb4d0bb3bf3b49",
+    "schema_ver": "1.0",
+    "page_count": 1,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "图书馆开放时间通知",
+        "confidence": 0.999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076613,
+              0.057583,
+              0.492473,
+              0.099582
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "各位同学：根据学校安排，本周起主馆开放时间调整为每日七点三十分至二十二点。",
+        "confidence": 0.9998,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.077253,
+              0.123086,
+              0.913199,
+              0.187225
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "阅览室中午不闭馆，周末开放时间与工作日一致。",
+        "confidence": 0.9997,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.074194,
+              0.205245,
+              0.743211,
+              0.238312
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "请自觉保持安静，离开时带走个人物品。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.074792,
+              0.255416,
+              0.620691,
+              0.288483
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "图书馆",
+        "confidence": 0.9992,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.075,
+              0.306157,
+              0.178763,
+              0.337894
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "2026年12月",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.072581,
+              0.341505,
+              0.236828,
+              0.373242
+            ]
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 6,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    }
+  }
+}

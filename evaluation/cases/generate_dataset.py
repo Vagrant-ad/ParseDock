@@ -325,6 +325,27 @@ def make_docx(tmp: Path) -> None:
     doc.save(str(OUT / "DOC-DOCX-001.docx"))
 
 
+def make_formula_docx() -> None:
+    """生成含 Word 原生 OMML 公式的 DOCX 样本，用于验证 ASSET_FORMULA 指标。"""
+    from docx import Document
+    from docx.oxml import parse_xml
+
+    doc = Document()
+    doc.add_heading("公式样例：一元二次方程", level=1)
+    doc.add_paragraph("下面给出求根公式：")
+    formula_paragraph = doc.add_paragraph()
+    omml = (
+        '<m:oMathPara xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">'
+        '<m:oMath>'
+        '<m:r><m:t>x = (-b &#177; &#8730;(b^2 - 4ac)) / (2a)</m:t></m:r>'
+        '</m:oMath>'
+        '</m:oMathPara>'
+    )
+    formula_paragraph._p.append(parse_xml(omml))
+    doc.add_paragraph("其中 a ≠ 0。")
+    doc.save(str(OUT / "DOC-FORMULA-001.docx"))
+
+
 def make_pptx(tmp: Path) -> None:
     from pptx import Presentation
     from pptx.util import Inches, Pt
@@ -668,6 +689,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="pd_gen_") as td:
         tmp = Path(td)
         make_docx(tmp)
+        make_formula_docx()
         make_pptx(tmp)
         make_pdf_dig_002(tmp)
         make_pdf_mix(tmp)

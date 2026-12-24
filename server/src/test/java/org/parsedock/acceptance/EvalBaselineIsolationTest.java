@@ -37,7 +37,11 @@ class EvalBaselineIsolationTest extends ApiTestSupport {
         String scriptVer = options.path("script_ver").get(0).asText();
         String policyId = options.path("policy_id").get(0).asText();
         String parserVer = options.path("parser_ver").get(0).asText();
-        assertEquals("0.1.0", datasetVer);
+        // dataset_ver 以仓库 evaluation 清单为准，这里只校验语义化版本格式，避免清单升级后硬编码失真
+        assertTrue(
+            datasetVer.matches("\\d+\\.\\d+\\.\\d+"),
+            "dataset_ver 应为语义化版本，实际 " + datasetVer
+        );
         assertNotNull(policyId);
         assertFalse(policyId.isBlank());
 

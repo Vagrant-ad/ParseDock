@@ -1,0 +1,191 @@
+{
+  "case_code": "MD-MD-001",
+  "request_no": "eval-de8aedb54fc74a20b7a4c2c8",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T19:09:14+08:00",
+  "finished_at": "2026-12-24T19:09:18+08:00",
+  "elapsed_seconds": 4.051,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-de8aedb54fc74a20b7a4c2c8",
+    "schema_ver": "1.0",
+    "page_count": null,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "ParseDock 评测说明",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:1-1"
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "本文件用于说明评测脚本的基本用法。评测前需要准备样本清单与人工标注。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:3-3"
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "heading",
+        "parent_no": 1,
+        "heading_level": 2,
+        "text": "一、准备数据",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:5-5"
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "list",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "- 样本清单：`evaluation/cases/cases.json`\n- 人工标注：`evaluation/annotations/<case_code>.json`\n- 运行结果：`evaluation/results/<case_code>.json`",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:7-9"
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "heading",
+        "parent_no": 3,
+        "heading_level": 3,
+        "text": "1.1 字段约定",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:11-11"
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "paragraph",
+        "parent_no": 5,
+        "heading_level": null,
+        "text": "人工标注中 `expected_blocks` 按阅读顺序排列。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:13-13"
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
+        "type": "heading",
+        "parent_no": 1,
+        "heading_level": 2,
+        "text": "二、运行命令",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:15-15"
+          }
+        ]
+      },
+      {
+        "block_no": 8,
+        "read_order": 8,
+        "type": "code",
+        "parent_no": 7,
+        "heading_level": null,
+        "text": "from evaluation.scripts import evaluate\n\ndef run():\n    return \"demo\"",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:18-21"
+          }
+        ]
+      },
+      {
+        "block_no": 9,
+        "read_order": 9,
+        "type": "heading",
+        "parent_no": 1,
+        "heading_level": 2,
+        "text": "三、注意事项",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:24-24"
+          }
+        ]
+      },
+      {
+        "block_no": 10,
+        "read_order": 10,
+        "type": "paragraph",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "评测结果以 PASS、FAIL、ERROR 三种判定统计。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:26-26"
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 10,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    }
+  }
+}

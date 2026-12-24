@@ -254,12 +254,12 @@
 
 ## 4. E 侧 JUnit 实现与执行结果（2026-12-23）
 
-> 执行结论：在 JDK 21 + MySQL 8.4.10 独立测试库 `parsedock_test` 下运行 `org.parsedock.acceptance.*Test`，**44 项全部通过（0 失败、0 错误、0 跳过）**（首轮 26 项 → 补齐 J-04 步骤 8 与 J-10 边界 30 项 → 补齐 J-07/J-08/J-09 边界 44 项；D-J08-01 契约经 PR #13 修正并合并后，2026-12-23 23:27 以原始导出 IR 直接校验复跑 44/44 通过）。  
-> 说明：本轮 `AgentClient` 使用 `@MockitoBean` 模拟，候选包由 `CandidateBundleFixture` 构造；J-08 步骤 3 额外调用 Python `validate_ir.py`；真实 D 侧 Python Agent 尚未合入 `main`，不代表端到端全链路已验收。正式记录与证据见 `evaluation/report/junit-acceptance-run-2026-12-23.md`、`evaluation/report/evidence/junit/2026-12-23/`，运行说明见 `server/src/test/README.md`。
+> 执行结论：在 JDK 21 + MySQL 8.4.10 独立测试库 `parsedock_test` 下运行 `org.parsedock.acceptance.*Test`，**最新 main（`8ba8f3f`，2026-12-24 15:40）45 项全部通过（0 失败、0 错误、0 跳过）**（首轮 26 项 → 30 项 → 44 项；D-J08-01 契约经 PR #13 修正并合并后以原始导出 IR 复跑 44 项通过；PR #14/#15 与 A 的集成提交后，A 在 `AccountLifecycleTest` 新增 1 个修改密码用例，最新 main 共 45 项，复跑 45/45 通过）。  
+> 说明：本轮 `AgentClient` 使用 `@MockitoBean` 模拟，候选包由 `CandidateBundleFixture` 构造；J-08 步骤 3 额外调用 Python `validate_ir.py`；D 的 `agent/skills/document.py` 已随 PR #15 合入 `main`，但 JUnit 仍不代表真实 D Agent 端到端已验收。正式记录与证据见 `evaluation/report/junit-acceptance-run-2026-12-24.md`、`evaluation/report/evidence/junit/2026-12-24/`，历史记录见 `evaluation/report/junit-acceptance-run-2026-12-23.md`，运行说明见 `server/src/test/README.md`。
 
 | 用例 | 测试类（`org.parsedock.acceptance`） | 方法数 | 结果 | 覆盖摘要 / 未覆盖说明 |
 |---|---|---:|---|---|
-| J-01 注册及停用 | `AccountLifecycleTest` | 5 | 5/5 PASS | 注册/重复拒绝/夹带 role 不提权/错密码与管理员停用/非管理员越权/LAST_ADMIN 不可停用/增加第二管理员后可停用其一 |
+| J-01 注册及停用 | `AccountLifecycleTest` | 6 | 6/6 PASS | 注册/重复拒绝/夹带 role 不提权/错密码与管理员停用/非管理员越权/LAST_ADMIN 不可停用/增加第二管理员后可停用其一；脚本更新后含修改密码用例（错误当前密码 `INVALID_PASSWORD`、新旧相同 `PASSWORD_UNCHANGED`、204、旧密码失效/新密码可登录） |
 | J-02 会话失效 | `SessionInvalidationTest` | 5 | 5/5 PASS | logout 失效、重登轮换 sessionId、CSRF 刷新、伪造 session 拒绝、停用撤销会话 |
 | J-03 跨账户下载 | `CrossAccountDownloadTest` | 3 | 3/3 PASS | 原件/文件列表/历史归属/结果详情、`revisions`、指定版本、资产、`export`、`location` 跨账户 404 且不泄露；ADMIN 仅可 `location` 且不含正文；owner 正常读取 |
 | J-04 并发幂等 | `ConcurrentIdempotencyTest` | 4 | 4/4 PASS | 8 线程同键并发仅 1 个 202+7 个 200；顺序重放与冲突；非法/缺失键 400；人工重解析新请求号可重放；**步骤 8**：Agent 可重试异常后保留原请求号，租约到期自动重试沿用原 `request_no` 续跑、生成新 `claim_token`，不新建请求号/任务且不再次 `startRun` |
@@ -269,13 +269,14 @@
 | J-08 跨版本引用 | `CrossVersionReferenceTest` | 6 | 6/6 PASS | 步骤 4/7：restore 生成 rev2（`restored_from=1`）、修改 rev2 不影响 rev1、版本列表顺序、两版本资产/定位、不存在版本 404、跨账户 404。步骤 1：重解析候选引用 rev1 才有的 `[[asset:3]]` 但自己无该资产（以及资产夹带 `rev_no=1`）均被拒 `CANDIDATE_INVALID`，不产生版本。步骤 2：quality 疑点指向不存在块号/越界 `part_no` 被拒。步骤 3：`validate_ir.py` 对合规 IR 退出 0、删资产后退出 1 且报“缺少对应资产”，与后端拒绝一致（原始导出 IR 含 `page_count`，直接校验，不再移除字段）。步骤 5：删除 rev2 的资产行后 `GET /revisions/2/assets/3` 返回 404 `ASSET_NOT_FOUND`，不回退读 rev1。步骤 6：`part=ir` 只含 rev1 正文/资产；`part=assets` 只含 rev1 的 `assets/img1.png`（不含 rev2 的 `rev2_only.png`）；`part=zip` 的 `manifest.json` 摘要逐项与 ZIP 内文件 SHA-256 自洽 |
 | J-09 并发恢复 | `ConcurrentRestoreTest` | 5 | 5/5 PASS | 步骤 1~3：双会话并发 restore 恰好 1 个 201 + 1 个 409 `REV_CONFLICT`；仅 1 条 `RESTORE` 审计步骤，块数一致。步骤 4：插入 `eval_case(run_id, case_code, job_id, rev_no=1)` 后恢复出 rev2，引用仍为 `(job_id, rev_no=1)`。步骤 5：`expected_rev=0` 返回 400/422，`expected_rev=99` 返回 409 `REV_CONFLICT`，不新增版本。步骤 6：不存在的 `source_rev=99` 返回 404 `REVISION_NOT_FOUND`、`step_no=99` 返回 404 `STEP_NOT_FOUND`，不新增版本。步骤 7：其他 USER、ADMIN（非 owner）恢复均被拒 403/404，未登录 401/403，不新增版本 |
 | J-10 评测基线隔离 | `EvalBaselineIsolationTest` | 4 | 4/4 PASS | ADMIN `/v1/eval/options`、创建方案（真实 `evaluation/` 资料）、方案列表可查；无基线 delta=null、基线 delta（RATIO `-15.0000` 百分点 / SECOND `2.500` 秒）；跨方案/未完成/不存在基线 409；非法 parser 422；缺字段/未知字段 400；方案只读（PATCH 404/405 且原方案不变、夹带 `plan_id` 400 拒绝、新建另得 `plan_id`）；后续复跑后历史 Evaluation 完整不变（含固定 `eval_case` 的 `request_no`/`rev_no`）；普通 USER 全端点 403、未登录全端点 401 |
-| **合计** | 10 个测试类 | **44** | **44/44 PASS** | 全部用例启用，无 `@Disabled` 跳过 |
+| **合计** | 10 个测试类 | **45** | **45/45 PASS** | 全部用例启用，无 `@Disabled` 跳过 |
 
 ### 缺陷与测试夹具修正
 
 - **D-J05-01**：重解析请求体夹带 `file_id` 曾返回 202 未拒绝；B 在 PR #12（`origin/main` `2a8c494`）为 `ReparseRequest` 增加 `@JsonAnySetter` + `@AssertTrue` 拒绝未知字段，本轮 J-05 复测通过。
 - **D-J08-01（已关闭）**：B 的 V6 给结果响应/导出 IR 增加 `page_count` 字段，原 `contracts/ir.schema.json` 的 `IR` 定义是 `additionalProperties:false` 且未列 `page_count`，导致原始导出交给 `evaluation/scripts/validate_ir.py` 会因 `Additional properties are not allowed ('page_count' was unexpected)` 退出 1。A 确认后由 E 在 PR #13（已并入 `main` `72e7d96`）为 `contracts/ir.schema.json`、`contracts/openapi.json`、`contracts/examples.json`、`contracts/index.html` 的 `IR` / `Candidate` 补充可选 `page_count`（正整数或 `null`）；J-08 步骤 3 已改为直接校验原始导出 IR（不再移除 `page_count`），2026-12-23 23:27 复跑 44/44 通过。
-- **T-JUNIT-01**：首轮自建 `CandidateBundleFixture` 的 NODE 锚点曾多带 `page_no`/`bbox` 等 null 字段，被严格结构校验判为 `CANDIDATE_INVALID`；修正夹具后 26/26 通过（非产品缺陷）；随后补齐 J-04 步骤 8 与 J-10 边界共 4 项、补齐 J-07/J-08/J-09 边界共 14 项，全量复跑 44/44 通过。
+- **2026-12-24 最新 main 补充**：A 在 `AccountLifecycleTest` 新增 `userCanChangePasswordAndReloginWithNewPassword`（修改密码接口 `POST /v1/me/password` 的错误码与旧密码失效验证），全量 45/45 通过。
+- **T-JUNIT-01**：首轮自建 `CandidateBundleFixture` 的 NODE 锚点曾多带 `page_no`/`bbox` 等 null 字段，被严格结构校验判为 `CANDIDATE_INVALID`；修正夹具后 26/26 通过（非产品缺陷）；随后补齐 J-04 步骤 8 与 J-10 边界共 4 项、补齐 J-07/J-08/J-09 边界共 14 项，全量复跑 44/44 通过；2026-12-24 最新 main 复跑 45/45 通过。
 - **T-JUNIT-02**：新增 J-07 硬校验测试最初误断言 `process_step` 为 0（实际上 Agent 阶段已落库 `txt_parse` 步骤），已改为断言“无发布输出步骤（`output_rev`/`snapshot_key` 均空）”；`CandidateBundleFixture` 的锚点列表不可变导致 `discontinuousAnchorParts` 报 `UnsupportedOperationException`，已改为先复制再追加。均为测试代码问题，非产品缺陷。
 
 ### 执行前提与命令

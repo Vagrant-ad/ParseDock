@@ -1,14 +1,14 @@
 {
   "case_code": "PDF-DIG-003",
-  "request_no": "eval-82b2429fcc6f4971891c4221",
+  "request_no": "eval-1a5b517cc0ac49ba917ab307",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T19:05:36+08:00",
-  "finished_at": "2026-12-24T19:05:46+08:00",
+  "accepted_at": "2026-12-24T22:28:41+08:00",
+  "finished_at": "2026-12-24T22:28:51+08:00",
   "elapsed_seconds": 10.074,
   "error_code": null,
   "ir": {
-    "request_no": "eval-82b2429fcc6f4971891c4221",
+    "request_no": "eval-1a5b517cc0ac49ba917ab307",
     "schema_ver": "1.0",
     "page_count": 2,
     "blocks": [
@@ -95,7 +95,7 @@
         "type": "paragraph",
         "parent_no": 1,
         "heading_level": null,
-        "text": "说明：巡检结果记录为\"需维修\"的设备已登记报修。",
+        "text": "说明：巡检结果记录为“需维修”的设备已登记报修。",
         "confidence": 1.0,
         "anchors": [
           {

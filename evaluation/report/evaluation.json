@@ -1,5 +1,5 @@
 {
-  "run_id": "3",
+  "run_id": "4",
   "plan_id": "1",
   "parser_ver": "local",
   "baseline_id": null,
@@ -8,11 +8,11 @@
   "metrics": [
     {
       "metric_code": "DIGIT_ACC",
-      "metric_value": 0.9919,
+      "metric_value": 0.9991,
       "unit_code": "RATIO",
       "sample_count": 4,
       "evidence": {
-        "numerator": 17921,
+        "numerator": 18051,
         "denominator": 18068,
         "excluded": [
           "EDGE-EMPTY-001",
@@ -25,11 +25,11 @@
     },
     {
       "metric_code": "CER_OCR",
-      "metric_value": 0.0189,
+      "metric_value": 0.0084,
       "unit_code": "RATIO",
       "sample_count": 3,
       "evidence": {
-        "numerator": 9,
+        "numerator": 4,
         "denominator": 477,
         "excluded": [
           "EDGE-EMPTY-001",
@@ -42,11 +42,11 @@
     },
     {
       "metric_code": "READING_ORDER",
-      "metric_value": 0.9613,
+      "metric_value": 0.9965,
       "unit_code": "RATIO",
       "sample_count": 16,
       "evidence": {
-        "numerator": 546,
+        "numerator": 566,
         "denominator": 568,
         "excluded": [
           "EDGE-EMPTY-001",
@@ -59,11 +59,11 @@
     },
     {
       "metric_code": "HEADING_TREE",
-      "metric_value": 0.9504,
+      "metric_value": 0.9929,
       "unit_code": "RATIO",
       "sample_count": 14,
       "evidence": {
-        "numerator": 134,
+        "numerator": 140,
         "denominator": 141,
         "excluded": [
           "EDGE-EMPTY-001",
@@ -97,8 +97,8 @@
       "unit_code": "RATIO",
       "sample_count": 17,
       "evidence": {
-        "numerator": 579,
-        "denominator": 579,
+        "numerator": 584,
+        "denominator": 584,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
@@ -123,7 +123,7 @@
         ],
         "missing_reason": null,
         "missed": 0,
-        "extra": 1
+        "extra": 0
       },
       "delta": null
     },
@@ -171,8 +171,8 @@
       "unit_code": "RATIO",
       "sample_count": 10,
       "evidence": {
-        "numerator": 16,
-        "denominator": 16,
+        "numerator": 15,
+        "denominator": 15,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
@@ -204,11 +204,11 @@
     },
     {
       "metric_code": "TIME_100P",
-      "metric_value": 70.283,
+      "metric_value": 72.281,
       "unit_code": "SECOND",
       "sample_count": 1,
       "evidence": {
-        "numerator": 70.283,
+        "numerator": 72.281,
         "denominator": 1,
         "excluded": [
           "EDGE-EMPTY-001",
@@ -217,7 +217,7 @@
         ],
         "missing_reason": null,
         "case_code": "PDF-DIG-100",
-        "elapsed_seconds": 70.283
+        "elapsed_seconds": 72.281
       },
       "delta": null
     }
@@ -225,12 +225,12 @@
   "cases": [
     {
       "case_code": "PDF-DIG-001",
-      "request_no": "eval-d9ef838a4f3e40229a49fc87",
+      "request_no": "eval-2b23c60bd412462ab9d4319f",
       "rev_no": 1,
-      "verdict": "FAIL",
+      "verdict": "PASS",
       "detail": {
         "format": "pdf_digital",
-        "cer": 0.175,
+        "cer": 0.0,
         "structure_ok": true,
         "structure_errors": [],
         "asset_missed": {
@@ -239,43 +239,17 @@
           "FORMULA": 0
         },
         "asset_extra": 0,
-        "failed_metrics": [
-          "DIGIT_ACC",
-          "READING_ORDER"
-        ]
+        "failed_metrics": []
       }
     },
     {
       "case_code": "PDF-DIG-002",
-      "request_no": "eval-4c3bfa013bbe4f45af9fab4c",
+      "request_no": "eval-a25c3c63d0744957b09c56ea",
       "rev_no": 1,
-      "verdict": "FAIL",
+      "verdict": "PASS",
       "detail": {
         "format": "pdf_digital",
-        "cer": 0.0309,
-        "structure_ok": true,
-        "structure_errors": [],
-        "asset_missed": {
-          "IMAGE": 0,
-          "TABLE": 0,
-          "FORMULA": 0
-        },
-        "asset_extra": 1,
-        "failed_metrics": [
-          "DIGIT_ACC",
-          "READING_ORDER",
-          "HEADING_TREE"
-        ]
-      }
-    },
-    {
-      "case_code": "PDF-DIG-003",
-      "request_no": "eval-82b2429fcc6f4971891c4221",
-      "rev_no": 1,
-      "verdict": "FAIL",
-      "detail": {
-        "format": "pdf_digital",
-        "cer": 0.0241,
+        "cer": 0.0,
         "structure_ok": true,
         "structure_errors": [],
         "asset_missed": {
@@ -284,14 +258,31 @@
           "FORMULA": 0
         },
         "asset_extra": 0,
-        "failed_metrics": [
-          "DIGIT_ACC"
-        ]
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "PDF-DIG-003",
+      "request_no": "eval-1a5b517cc0ac49ba917ab307",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "pdf_digital",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
       }
     },
     {
       "case_code": "PDF-DIG-100",
-      "request_no": "eval-8772a40744e647ec80aa4751",
+      "request_no": "eval-be664eed564a4a8f9b51089b",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -310,12 +301,12 @@
     },
     {
       "case_code": "PDF-SCAN-001",
-      "request_no": "eval-8feca83257e74e3b86ca66f5",
+      "request_no": "eval-5a5fa34c693043ba8a3ac0b7",
       "rev_no": 1,
-      "verdict": "FAIL",
+      "verdict": "PASS",
       "detail": {
         "format": "pdf_scan",
-        "cer": 0.0211,
+        "cer": 0.0,
         "structure_ok": true,
         "structure_errors": [],
         "asset_missed": {
@@ -324,14 +315,12 @@
           "FORMULA": 0
         },
         "asset_extra": 0,
-        "failed_metrics": [
-          "HEADING_TREE"
-        ]
+        "failed_metrics": []
       }
     },
     {
       "case_code": "PDF-SCAN-002",
-      "request_no": "eval-b3592a9abf5b443b9b87313a",
+      "request_no": "eval-0aa078f5646842f9ae02404d",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -350,12 +339,12 @@
     },
     {
       "case_code": "PDF-MIX-001",
-      "request_no": "eval-60dfe81df7d24156b3cd183a",
+      "request_no": "eval-24e06b24f1ce418e8e8b9635",
       "rev_no": 1,
-      "verdict": "FAIL",
+      "verdict": "PASS",
       "detail": {
         "format": "pdf_mixed",
-        "cer": 0.0062,
+        "cer": 0.0,
         "structure_ok": true,
         "structure_errors": [],
         "asset_missed": {
@@ -364,14 +353,12 @@
           "FORMULA": 0
         },
         "asset_extra": 0,
-        "failed_metrics": [
-          "HEADING_TREE"
-        ]
+        "failed_metrics": []
       }
     },
     {
       "case_code": "IMG-IMG-001",
-      "request_no": "eval-4cd44cffafdb4d0bb3bf3b49",
+      "request_no": "eval-b46655d5306f40f78625ca3c",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -390,7 +377,7 @@
     },
     {
       "case_code": "DOC-DOCX-001",
-      "request_no": "eval-a644713e0caa4722bb0f34f9",
+      "request_no": "eval-691372ea2cae407daf2617e0",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -409,7 +396,7 @@
     },
     {
       "case_code": "DOC-FORMULA-001",
-      "request_no": "eval-50201f1473684c07bf80c798",
+      "request_no": "eval-bf17c44a48994e0199346dc6",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -428,7 +415,7 @@
     },
     {
       "case_code": "DOC-DOC-001",
-      "request_no": "eval-f6ae7f8bc0ed42128fa37bb0",
+      "request_no": "eval-a02f4309a6ce4e909443db2d",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -447,7 +434,7 @@
     },
     {
       "case_code": "PPT-PPTX-001",
-      "request_no": "eval-f7ff928d97b34a7aabed9bee",
+      "request_no": "eval-ea7c9a0dcb7042c88c448778",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -466,7 +453,7 @@
     },
     {
       "case_code": "XLS-XLSX-001",
-      "request_no": "eval-f82aea40ad50483aaf282367",
+      "request_no": "eval-4c8ea389c8de42f9a32ad03a",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -485,7 +472,7 @@
     },
     {
       "case_code": "CSV-CSV-001",
-      "request_no": "eval-0f71ce3b72754964b54908a2",
+      "request_no": "eval-cd450971414040ea9c709abb",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -504,7 +491,7 @@
     },
     {
       "case_code": "HTM-HTML-001",
-      "request_no": "eval-3f9cb765da734c2496c56c0c",
+      "request_no": "eval-cffa4e79e5494c319e75f1bb",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {
@@ -523,12 +510,12 @@
     },
     {
       "case_code": "TXT-TXT-001",
-      "request_no": "eval-925d62e2aaf94ea494cc224a",
+      "request_no": "eval-fba4c231ed9e4fd9a53b7822",
       "rev_no": 1,
-      "verdict": "FAIL",
+      "verdict": "PASS",
       "detail": {
         "format": "txt",
-        "cer": 0.2037,
+        "cer": 0.0185,
         "structure_ok": true,
         "structure_errors": [],
         "asset_missed": {
@@ -537,19 +524,17 @@
           "FORMULA": 0
         },
         "asset_extra": 0,
-        "failed_metrics": [
-          "READING_ORDER"
-        ]
+        "failed_metrics": []
       }
     },
     {
       "case_code": "MD-MD-001",
-      "request_no": "eval-de8aedb54fc74a20b7a4c2c8",
+      "request_no": "eval-495e3c1be6d9448ca545f4cd",
       "rev_no": 1,
-      "verdict": "FAIL",
+      "verdict": "PASS",
       "detail": {
         "format": "md",
-        "cer": 0.5031,
+        "cer": 0.0,
         "structure_ok": true,
         "structure_errors": [],
         "asset_missed": {
@@ -558,9 +543,7 @@
           "FORMULA": 0
         },
         "asset_extra": 0,
-        "failed_metrics": [
-          "READING_ORDER"
-        ]
+        "failed_metrics": []
       }
     },
     {

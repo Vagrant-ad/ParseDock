@@ -1,14 +1,14 @@
 {
   "case_code": "PDF-SCAN-001",
-  "request_no": "eval-8feca83257e74e3b86ca66f5",
+  "request_no": "eval-5a5fa34c693043ba8a3ac0b7",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T19:06:57+08:00",
-  "finished_at": "2026-12-24T19:07:25+08:00",
-  "elapsed_seconds": 28.14,
+  "accepted_at": "2026-12-24T22:30:04+08:00",
+  "finished_at": "2026-12-24T22:30:30+08:00",
+  "elapsed_seconds": 26.131,
   "error_code": null,
   "ir": {
-    "request_no": "eval-8feca83257e74e3b86ca66f5",
+    "request_no": "eval-5a5fa34c693043ba8a3ac0b7",
     "schema_ver": "1.0",
     "page_count": 3,
     "blocks": [
@@ -41,7 +41,7 @@
         "parent_no": 1,
         "heading_level": null,
         "text": "第一页：本页记录第一实训楼三层机房的设备总体情况。",
-        "confidence": 0.9999,
+        "confidence": 0.9996,
         "anchors": [
           {
             "part_no": 1,
@@ -63,7 +63,7 @@
         "parent_no": 1,
         "heading_level": null,
         "text": "共检查终端设备一百二十台，网络交换机十二台，投影设备六台。",
-        "confidence": 0.9988,
+        "confidence": 0.9943,
         "anchors": [
           {
             "part_no": 1,
@@ -106,8 +106,8 @@
         "type": "heading",
         "parent_no": null,
         "heading_level": 1,
-        "text": "设备巡检明细表 (第二) 页)",
-        "confidence": 0.9963,
+        "text": "设备巡检明细表（第二页）",
+        "confidence": 0.9854,
         "anchors": [
           {
             "part_no": 1,
@@ -129,7 +129,7 @@
         "parent_no": 5,
         "heading_level": null,
         "text": "下表为本次巡检的部分设备明细。",
-        "confidence": 0.9999,
+        "confidence": 1.0,
         "anchors": [
           {
             "part_no": 1,
@@ -151,7 +151,7 @@
         "parent_no": 5,
         "heading_level": null,
         "text": "[[asset:7]]",
-        "confidence": 0.9998,
+        "confidence": 0.9999,
         "anchors": [
           {
             "part_no": 1,
@@ -239,7 +239,7 @@
         "parent_no": 8,
         "heading_level": null,
         "text": "其余设备运行正常，网络连通性测试全部通过。",
-        "confidence": 0.9999,
+        "confidence": 0.9998,
         "anchors": [
           {
             "part_no": 1,
@@ -284,7 +284,7 @@
         "path": "assets/7.csv",
         "mime_type": "text/csv",
         "caption": "第 2 页表格",
-        "confidence": 0.9998
+        "confidence": 0.9999
       }
     ],
     "quality": {

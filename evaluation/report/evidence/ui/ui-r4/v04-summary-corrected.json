@@ -1,0 +1,23 @@
+{
+  "case_code": "UI-V04",
+  "round": "R4 final check on main 0714f3e",
+  "candidate_commit": "0714f3e (origin/main; local test branch merge d4bb869)",
+  "tested_at": "2026-12-24",
+  "source_results": "v04-results.json",
+  "summary": {
+    "exportScopeCorrect": true,
+    "raceNoStaleOverwrite": true,
+    "otherUserDenied": true,
+    "otherUserRestrictedRequests": false,
+    "adminLocationOnly": true,
+    "adminRestrictedRequests": false,
+    "realRevisionsIdentical": true
+  },
+  "notes": {
+    "raceNoStaleOverwrite": "原始脚本用 finalUrl.endsWith('/revisions/2') 判断，新界面带 ?tab=blocks&block=1&part=1 查询串导致误记 false；实际 finalUrl 路径仍为 /revisions/2，containsStaleMarker=false，上下文为 v2，判定通过。",
+    "otherUserDenied": "原始脚本匹配旧文案；新界面显示“无权限 / 无法查看该解析结果 / 解析请求或版本不存在，或当前账户没有查看权限。”，未请求受限接口、未泄露正文，判定通过。",
+    "realRevisionsIdentical": "忽略两版必然不同的 rev_no 后，r1/r2 blocks 文本与数量一致（23 blocks），判定内容相同；不同内容两版本子条件仍由故障注入验证。",
+    "admin": "管理员 e_admin 只请求 GET /v1/runs/{req} 与 /location?rev_no=1；未请求 revisions/preview/export/assets；页面显示“仅定位 / 仅定位视图”，不显示正文，UI-H3-D01 已修复。"
+  },
+  "verdict": "PASS"
+}

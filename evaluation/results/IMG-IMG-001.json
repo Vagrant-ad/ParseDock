@@ -1,14 +1,14 @@
 {
   "case_code": "IMG-IMG-001",
-  "request_no": "eval-4cd44cffafdb4d0bb3bf3b49",
+  "request_no": "eval-b46655d5306f40f78625ca3c",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T19:08:03+08:00",
-  "finished_at": "2026-12-24T19:08:17+08:00",
-  "elapsed_seconds": 14.084,
+  "accepted_at": "2026-12-24T22:31:04+08:00",
+  "finished_at": "2026-12-24T22:31:16+08:00",
+  "elapsed_seconds": 12.075,
   "error_code": null,
   "ir": {
-    "request_no": "eval-4cd44cffafdb4d0bb3bf3b49",
+    "request_no": "eval-b46655d5306f40f78625ca3c",
     "schema_ver": "1.0",
     "page_count": 1,
     "blocks": [
@@ -19,7 +19,7 @@
         "parent_no": null,
         "heading_level": 1,
         "text": "图书馆开放时间通知",
-        "confidence": 0.999,
+        "confidence": 0.9992,
         "anchors": [
           {
             "part_no": 1,
@@ -41,7 +41,7 @@
         "parent_no": 1,
         "heading_level": null,
         "text": "各位同学：根据学校安排，本周起主馆开放时间调整为每日七点三十分至二十二点。",
-        "confidence": 0.9998,
+        "confidence": 0.9997,
         "anchors": [
           {
             "part_no": 1,
@@ -63,7 +63,7 @@
         "parent_no": 1,
         "heading_level": null,
         "text": "阅览室中午不闭馆，周末开放时间与工作日一致。",
-        "confidence": 0.9997,
+        "confidence": 0.9999,
         "anchors": [
           {
             "part_no": 1,
@@ -107,7 +107,7 @@
         "parent_no": 1,
         "heading_level": null,
         "text": "图书馆",
-        "confidence": 0.9992,
+        "confidence": 0.9998,
         "anchors": [
           {
             "part_no": 1,

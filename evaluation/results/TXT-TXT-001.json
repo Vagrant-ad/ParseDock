@@ -1,14 +1,14 @@
 {
   "case_code": "TXT-TXT-001",
-  "request_no": "eval-925d62e2aaf94ea494cc224a",
+  "request_no": "eval-fba4c231ed9e4fd9a53b7822",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T19:09:10+08:00",
-  "finished_at": "2026-12-24T19:09:14+08:00",
-  "elapsed_seconds": 4.062,
+  "accepted_at": "2026-12-24T22:32:13+08:00",
+  "finished_at": "2026-12-24T22:32:19+08:00",
+  "elapsed_seconds": 6.054,
   "error_code": null,
   "ir": {
-    "request_no": "eval-925d62e2aaf94ea494cc224a",
+    "request_no": "eval-fba4c231ed9e4fd9a53b7822",
     "schema_ver": "1.0",
     "page_count": null,
     "blocks": [
@@ -34,13 +34,13 @@
         "type": "paragraph",
         "parent_no": null,
         "heading_level": null,
-        "text": "一、巡检概况\n本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、\n学生终端与空调的运行状态。巡检时间为上午八点三十分至十一点，\n共检查终端设备一百二十台，网络交换机十二台。",
+        "text": "一、巡检概况",
         "confidence": 1.0,
         "anchors": [
           {
             "part_no": 1,
             "kind": "NODE",
-            "node_path": "line:3-6"
+            "node_path": "line:3-3"
           }
         ]
       },
@@ -50,13 +50,13 @@
         "type": "paragraph",
         "parent_no": null,
         "heading_level": null,
-        "text": "二、发现的问题\n三号机房有五台终端无法开机，初步判断为电源模块故障。\n四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。\n其余机房设备运行正常，网络连通性测试全部通过。",
+        "text": "本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、\n学生终端与空调的运行状态。巡检时间为上午八点三十分至十一点，\n共检查终端设备一百二十台，网络交换机十二台。",
         "confidence": 1.0,
         "anchors": [
           {
             "part_no": 1,
             "kind": "NODE",
-            "node_path": "line:8-11"
+            "node_path": "line:4-6"
           }
         ]
       },
@@ -66,13 +66,13 @@
         "type": "paragraph",
         "parent_no": null,
         "heading_level": null,
-        "text": "三、处理建议\n对故障终端登记报修，并在一周内完成复核。\n每次巡检后及时更新设备台账，保留纸质与电子记录各一份。",
+        "text": "二、发现的问题",
         "confidence": 1.0,
         "anchors": [
           {
             "part_no": 1,
             "kind": "NODE",
-            "node_path": "line:13-15"
+            "node_path": "line:8-8"
           }
         ]
       },
@@ -82,13 +82,77 @@
         "type": "paragraph",
         "parent_no": null,
         "heading_level": null,
-        "text": "四、结论\n整体运行状况良好，个别设备故障已登记，不影响正常教学安排。",
+        "text": "三号机房有五台终端无法开机，初步判断为电源模块故障。\n四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。\n其余机房设备运行正常，网络连通性测试全部通过。",
         "confidence": 1.0,
         "anchors": [
           {
             "part_no": 1,
             "kind": "NODE",
-            "node_path": "line:17-18"
+            "node_path": "line:9-11"
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "paragraph",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "三、处理建议",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:13-13"
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
+        "type": "paragraph",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "对故障终端登记报修，并在一周内完成复核。\n每次巡检后及时更新设备台账，保留纸质与电子记录各一份。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:14-15"
+          }
+        ]
+      },
+      {
+        "block_no": 8,
+        "read_order": 8,
+        "type": "paragraph",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "四、结论",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:17-17"
+          }
+        ]
+      },
+      {
+        "block_no": 9,
+        "read_order": 9,
+        "type": "paragraph",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "整体运行状况良好，个别设备故障已登记，不影响正常教学安排。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:18-18"
           }
         ]
       }
@@ -97,7 +161,7 @@
     "quality": {
       "quality_score": 1.0,
       "unit": "block",
-      "checked": 5,
+      "checked": 9,
       "warned": 0,
       "rule_ver": "1",
       "checks": {

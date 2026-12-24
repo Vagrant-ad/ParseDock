@@ -23,35 +23,39 @@ evaluation/
 │   └── evaluate.py                  指标计算，输出 Evaluation 结构 JSON
 ├── results/
 │   ├── _template.json               运行结果模板
-│   └── <case_code>.json             2026-12-24 R3 真实端到端重跑结果（20 份；R1/R2 结果可在 git 历史中查看）
+│   └── <case_code>.json             2026-12-24 R4 最终真实端到端重跑结果（20 份；R1~R3 结果可在 git 历史中查看）
 ├── report/
 │   ├── regression-report-template.md   回归报告模板（填完交 A）
 │   ├── regression-report-2026-12-24.md R1 真实端到端回归报告（历史记录：20 例：5 PASS / 12 FAIL / 3 ERROR）
 │   ├── regression-report-2026-12-24-r2.md R2 回归报告（057392b：10 PASS / 7 FAIL / 3 ERROR；全局 12 项指标达标，但 7 个单例 FAIL）
 │   ├── regression-report-2026-12-24-r3.md R3 回归报告（4c857b5 合并后复测 + dataset 0.1.2：10 PASS / 7 FAIL / 3 ERROR；UI-V04 已通过）
+│   ├── regression-report-2026-12-24-r4.md R4 最终回归报告（0714f3e：17 PASS / 0 FAIL / 3 ERROR；12 项指标全达标；UI-V04 PASS）
 │   ├── handoff-to-d-2026-12-24.md      E → D：R1 的 12 个 FAIL 样例与 Agent 单测问题清单（历史）
 │   ├── handoff-to-d-r2-2026-12-24.md   E → D：R2 剩余 7 个 FAIL、Agent 单测未合入分支说明（历史）
-│   ├── handoff-to-d-r3-2026-12-24.md   E → D：R3 剩余 7 个 FAIL、标题/OCR 口径确认与 PDF-DIG-003 标注修正说明
-│   ├── evaluation.json                 最新真实端到端 R3 指标输出（20 例，run_id=3）
+│   ├── handoff-to-d-r3-2026-12-24.md   E → D：R3 剩余 7 个 FAIL、标题/OCR 口径确认与 PDF-DIG-003 标注修正说明（历史）
+│   ├── evaluation.json                 最新真实端到端 R4 指标输出（20 例，run_id=4）
 │   ├── ui-acceptance-template.md       UI 验收记录表（UI-V01~UI-V08，按 frontend-uiux-spec 填）
 │   ├── ui-h1-acceptance.md             UI-H1 首轮记录：UI-V08 PASS，其余 NOT RUN（2026-12-22）
-│   ├── ui-h3-acceptance.md             UI-H3 最新前端真实服务验收记录（2026-12-24，历史：UI-V01~V03/V05~V08 PASS，UI-V04 FAIL）
+│   ├── ui-h3-acceptance.md             UI-H3 真实服务验收记录（2026-12-24，历史：UI-V01~V03/V05~V08 PASS，UI-V04 FAIL）
 │   ├── ui-v04-retest-r3-2026-12-24.md  UI-V04 复测记录（A 修复 4c857b5 后：PASS，UI-H3-D01 已修复）
+│   ├── ui-v04-retest-r4-2026-12-24.md  UI-V04 最终复测记录（main 0714f3e：PASS）
 │   ├── junit-acceptance-run-2026-12-23.md  服务端 JUnit 历史记录：44/44 通过（2026-12-23 基线）
 │   ├── junit-acceptance-run-2026-12-24.md  服务端 JUnit 记录：main 8ba8f3f 45/45 通过（2026-12-24）；R3 复跑见 R3 报告
 │   └── evidence/
 │       ├── ui/ui-h1/                   UI-H1 构建/类型检查日志证据
 │       ├── ui/ui-h3/                   UI-H3 真实浏览器验收脚本结果、截图、构建与静态检查证据（历史）
-│       ├── ui/ui-r3/                   UI-V04 复测证据（修复后仅定位视图截图、JSON 与校正判读）
+│       ├── ui/ui-r3/                   UI-V04 R3 复测证据（历史）
+│       ├── ui/ui-r4/                   UI-V04 R4 最终复测证据（最终 main 仅定位视图截图、JSON 与校正判读）
 │       ├── junit/2026-12-23/           历史 JUnit 运行日志 env.txt / junit-run.txt / surefire-txt/
-│       ├── junit/2026-12-24/           最新 main JUnit 运行日志 env.txt / junit-run.txt / surefire-txt/
+│       ├── junit/2026-12-24/           JUnit 运行日志 env.txt / junit-run.txt / surefire-txt/
 │       ├── e2e/2026-12-24/             R1 真实端到端评测环境、预检和 20 条请求记录（历史）
 │       ├── e2e/2026-12-24-r2/          R2 真实端到端评测环境、20 条请求记录、Agent pytest 日志（历史）
-│       └── e2e/2026-12-24-r3/          R3 真实端到端评测环境、20 条请求记录、Agent pytest / JUnit / Web build 日志
+│       ├── e2e/2026-12-24-r3/          R3 真实端到端评测环境、20 条请求记录、Agent pytest / JUnit / Web build 日志（历史）
+│       └── e2e/2026-12-24-r4/          R4 最终真实端到端评测环境、20 条请求记录、Agent pytest / JUnit / Web 测试与 build 日志
 └── probes/docling/                  D 的选型实测（只读参考，不修改）
 ```
 
-`evaluation/results/<case_code>.json` 最新为 2026-12-24 **R3** 真实端到端重跑结果（20 份）；`report/evaluation.json` 与 `report/regression-report-2026-12-24-r3.md` 已按 R3 更新（run_id=3）；R1/R2 报告与证据保留作历史对照；UI-H3 见 `report/ui-h3-acceptance.md`，UI-V04 复测见 `report/ui-v04-retest-r3-2026-12-24.md`。
+`evaluation/results/<case_code>.json` 最新为 2026-12-24 **R4 最终**真实端到端重跑结果（20 份）；`report/evaluation.json` 与 `report/regression-report-2026-12-24-r4.md` 已按 R4 更新（run_id=4）；R1~R3 报告与证据保留作历史对照；UI-V04 最终复测见 `report/ui-v04-retest-r4-2026-12-24.md`。
 
 ## 2. 交付物与对象
 
@@ -63,11 +67,13 @@ evaluation/
 | `annotations/_template.json` | D（配合 E 填写） | 人工标注格式：`expected_blocks`、`low_quality_pages` | 已定稿 |
 | `annotations/<case_code>.json`（20 份） | D、A | 每个样本的参考标注：阅读顺序、标题层级、资产占位、低质量页 | 已生成（合成样本基线标注，由 `make_annotations.py` 导出；含新增公式样本标注） |
 | `results/_template.json` | B | 每例结果格式：request_no、rev_no、状态、耗时、IR | 已定稿 |
-| `results/<case_code>.json`（20 份） | E、A | 2026-12-24 R3 真实端到端重跑结果（Java 已发布 IR 含 `rev_no`；3 个错误样例为预检拒收 FAILED） | 已更新为 R3；17 例成功（DONE/WARNED）、3 例预检拒收（415/415/422）；证据 `report/evidence/e2e/2026-12-24-r3/e2e-run.txt`；R1/R2 结果见 git 历史 |
-| `report/evaluation.json` | A、全组 | 20 例真实指标与逐例判定（run_id=3, plan_id=1, parser_ver=local, dataset_ver=0.1.2） | 已更新为 R3：**PASS 10 / FAIL 7 / ERROR 3**；全局 12 项指标全部达标，但 7 个单例 FAIL（见 R3 报告） |
+| `results/<case_code>.json`（20 份） | E、A | 2026-12-24 R4 最终真实端到端重跑结果（Java 已发布 IR 含 `rev_no`；3 个错误样例为预检拒收） | 已更新为 R4；17 例成功（16 DONE + PDF-SCAN-002 WARNED）、3 例预检拒收（415/415/422）按规则 ERROR；证据 `report/evidence/e2e/2026-12-24-r4/e2e-run.txt`；R1~R3 结果见 git 历史 |
+| `report/evaluation.json` | A、全组 | 20 例真实指标与逐例判定（run_id=4, plan_id=1, parser_ver=local, dataset_ver=0.1.2） | 已更新为 R4 最终：**PASS 17 / FAIL 0 / ERROR 3**；12 项指标全部达标（见 R4 报告） |
 | `report/regression-report-2026-12-24.md` | A | R1 真实端到端回归报告（历史） | 已记录 R1 20 例（5 PASS / 12 FAIL / 3 ERROR）；结论不通过；后续见 R2、R3 |
 | `report/regression-report-2026-12-24-r2.md` | A | R2 真实端到端回归报告（历史） | 已填写：20 例 **10 PASS / 7 FAIL / 3 ERROR**；按单例判定仍不通过；后续见 R3 |
-| `report/regression-report-2026-12-24-r3.md` | A | R3 真实端到端回归报告（A 推送 `4c857b5` 后复测 + dataset 0.1.2） | 已填写：20 例 **10 PASS / 7 FAIL / 3 ERROR**；全局 12 项达标；Agent 145/1；JUnit 45/45；UI-V04 PASS；按单例仍不通过，待 D 修剩余 7 例 |
+| `report/regression-report-2026-12-24-r3.md` | A | R3 真实端到端回归报告（A 推送 `4c857b5` 后复测 + dataset 0.1.2，历史） | 已填写：20 例 **10 PASS / 7 FAIL / 3 ERROR**；全局 12 项达标；Agent 145/1；JUnit 45/45；UI-V04 PASS |
+| `report/regression-report-2026-12-24-r4.md` | A | R4 最终回归报告（D PR #18 + PR #17 + A 新功能合入 main 后复测） | 已填写：20 例 **17 PASS / 0 FAIL / 3 ERROR（预期拒收）**；12 项指标全部达标；Agent 152/0；JUnit 45/45；Web 测试与 build 通过；UI-V04 PASS；结论通过，待 A 签收 |
+| `report/ui-v04-retest-r4-2026-12-24.md` | A、C、E | UI-V04 最终复测记录（main `0714f3e`） | 已填写：管理员仅定位路径 PASS，UI-H3-D01 已修复；所有者切换/导出、竞态、普通非所有者拒绝均 PASS；证据 `report/evidence/ui/ui-r4/`；其余 UI-H3 项未随最终前端大改重跑（报告已注记） |
 | `report/handoff-to-d-2026-12-24.md` | D、A | E → D R1 问题清单（历史） | 已生成；12 个 FAIL 的 request_no/failed_metrics 与复测约定 |
 | `report/handoff-to-d-r2-2026-12-24.md` | D、A | E → D R2 剩余问题清单（历史） | 已生成；7 个 FAIL 明细、Agent 单测 `6a8c48e` 未合入 main |
 | `report/handoff-to-d-r3-2026-12-24.md` | D、A | E → D R3 剩余问题与口径确认 | 已生成：回答 chapter/page heading 层级、PDF-DIG-003 说明段补标注与中文引号、OCR 标题严格匹配口径；含 7 个 FAIL 请求号与 PPTX 补丁提醒 |
@@ -114,10 +120,10 @@ python evaluation/scripts/evaluate.py --cases evaluation/cases/cases.json `
 
 - 20 个样本为自造合成文件（由 `evaluation/cases/generate_dataset.py` 生成，可复现；dataset_ver=0.1.2，含 `DOC-FORMULA-001.docx`，并在 0.1.2 补全 `PDF-DIG-003` 表格后的说明段标注）；如需替换为真实扫描件/旧作业文件，按 `cases/collection-guide.md` 更新 `source`、`sha256`。
 - 20 份标注 `annotations/<case_code>.json` 已按合成样本原文导出（`evaluation/cases/make_annotations.py`），属基线标注；若把样本替换为真实文件，需同步重写对应标注。三个错误/边界样本（`ERR-*`、`EDGE-EMPTY-001`）只记录 `expected_outcome`，评测脚本按 `FAILED → ERROR → excluded` 处理。
-- 真实结果 `results/<case_code>.json` 最新为 20 份 R3 结果（2026-12-24，run_id=3：17 例 DONE/WARNED，3 例预检拒收 415/415/422 按规则计 ERROR 并排除；Agent 与 Java 均重启加载 `4c857b5` 合并后代码）。
-- 真实 `report/evaluation.json` 与 `report/regression-report-2026-12-24-r3.md` 为 R3 最新结果：**PASS 10 / FAIL 7 / ERROR 3**；全局 12 项指标全部达标（DIGIT_ACC 0.9919、CER_OCR 0.0189、READING_ORDER 0.9613、HEADING_TREE 0.9504、ASSET_* 与 ASSET_LINK 全部 1.0、LOWQ_RECALL 1.0、TIME_100P 70.283 s）；但按 `metrics.md` 第 4 节，仍有 7 个单例 FAIL：`PDF-DIG-001`、`PDF-DIG-002`、`PDF-DIG-003`、`PDF-SCAN-001`、`PDF-MIX-001`、`TXT-TXT-001`、`MD-MD-001`；证据在 `report/evidence/e2e/2026-12-24-r3/`。R1/R2 报告保留作历史对照。
-- R3 复测确认：Agent 全量 pytest **1 failed, 145 passed**，唯一失败仍为 `test_parse_legacy_office`（PowerPoint COM `Presentations.Open : Failed.`）；`origin/feature/doc-ocr-yxd` 上的 `6a8c48e fix(agent): 为 PPTX COM 转换增加重试` 仍未合入 main，需 D/A 合入后复跑。Java Maven test **45/45 PASS**（已修正 E 的 `EvalBaselineIsolationTest` 对 dataset_ver 0.1.0 的硬编码）；Web Vitest 60 + node access 11 PASS，`npm run build` 成功；A 的 UI-V04 管理员仅定位缺陷已在 `4c857b5` 修复并复测 PASS（见 `report/ui-v04-retest-r3-2026-12-24.md`）。其余 UI-H3 项未随 `4c857b5` 重跑，最终验收需补跑或注记风险。
+- 真实结果 `results/<case_code>.json` 最新为 20 份 R4 最终结果（2026-12-24，run_id=4：17 例 DONE/WARNED，3 例预检拒收 415/415/422 按规则计 ERROR 并排除；Agent 与 Java 均重启加载 `0714f3e` 对应代码；本地测试分支 `test/e-junit-45-main` @ `d4bb869` 合并 `origin/main`）。
+- 真实 `report/evaluation.json` 与 `report/regression-report-2026-12-24-r4.md` 为 R4 最终结果：**PASS 17 / FAIL 0 / ERROR 3（预期拒收）**；全局 12 项指标全部达标（DIGIT_ACC 0.9991、CER_OCR 0.0084、READING_ORDER 0.9965、HEADING_TREE 0.9929、STRUCT_COMPLETE 1.0、ANCHOR_COMPLETE 1.0、ASSET_IMAGE 6/6、ASSET_TABLE 8/8、ASSET_FORMULA 1/1、ASSET_LINK 15/15、LOWQ_RECALL 1.0、TIME_100P 72.281 s）；R3 的 7 个单例 FAIL（`PDF-DIG-001`、`PDF-DIG-002`、`PDF-DIG-003`、`PDF-SCAN-001`、`PDF-MIX-001`、`TXT-TXT-001`、`MD-MD-001`）全部转为 PASS；证据在 `report/evidence/e2e/2026-12-24-r4/`。R1~R3 报告保留作历史对照。
+- R4 复测确认：Agent 全量 pytest **152 passed, 0 failed**（PPTX COM 重试已在 PR #17 合入）；Java Maven test **45/45 PASS**；Web Vitest 60 + node access 11 PASS，`npm run build` 成功；UI-V04 最终复测 PASS（见 `report/ui-v04-retest-r4-2026-12-24.md`）。其余 UI-H3 项（V01/V02/V03/V05/V06/V07/V08）在 A 的 `d508b10`/`8766cce` 前端大改后未全量重跑，历史结论来自旧提交，已在 R4 报告中如实注记；若需“全部 UI 回归基于最终前端”，应补跑其余 UI 项。
 - `057392b` 曾直接改动 E 维护的 `evaluation/` 下公式样本/标注/cases；本地合并已保留 E 分支可复现样本（sha256 `b7b4a178…`）并通过真实 API 验证 `DOC-FORMULA-001` PASS（`ASSET_FORMULA=1/1`）。后续样本/标注调整请先与 E 确认。
-- JUnit 最新记录：R3 在本地合并 `a898fbd` 上复跑 **45/45 PASS**（日志见 `report/evidence/e2e/2026-12-24-r3/server-mvn-test.txt`）；历史 45/45 与 44/44 见 `report/junit-acceptance-run-2026-12-24.md`、`report/junit-acceptance-run-2026-12-23.md`。J-10 真实评测 worker 与真实 D 侧 Agent 端到端仍由本目录真实链路另行覆盖。
+- JUnit 最新记录：R4 在本地合并 `d4bb869`（业务代码同 `0714f3e`）上复跑 **45/45 PASS**（日志见 `report/evidence/e2e/2026-12-24-r4/server-mvn-test.txt`）；历史 45/45 与 44/44 见 `report/junit-acceptance-run-2026-12-24.md`、`report/junit-acceptance-run-2026-12-23.md`。J-10 真实评测 worker 与真实 D 侧 Agent 端到端由本目录真实链路另行覆盖。
 - **已关闭发现（`D-J08-01`）**：B 的 V6 给结果响应/导出 IR 加了 `page_count`，原 `contracts/ir.schema.json` 的 `IR` 定义不允许该字段；`GET /v1/runs/{r}/revisions/1/export?part=ir` 原始导出直接交给 `validate_ir.py` 曾报 `Additional properties are not allowed ('page_count' was unexpected)`。A 确认后由 E 在 PR #13 为 `contracts/ir.schema.json`、`contracts/openapi.json`、`contracts/examples.json`、`contracts/index.html` 的 `IR` / `Candidate` 契约补充可选 `page_count`（正整数或 `null`），PR #13 已并入 `main`（`72e7d96`）。J-08 步骤 3 已改为直接校验原始导出 IR（不再移除 `page_count`），2026-12-23 23:27 复跑 44/44 通过。
 - 「智能体单测」归属（README §3 写 D，§8 E 清单亦列出）待向组长确认，本目录不含该部分。

@@ -283,7 +283,9 @@
 
   header {
     padding: 12px 24px 12px 18px;
-    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--line);
     height: 68px;
     flex-wrap: nowrap;

@@ -19,6 +19,7 @@ import {
   TypeIcon,
   XIcon,
 } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1119,24 +1120,34 @@ function QualityPanel({
         </div>
 
         {!quality.issues.length ? (
-          <p className="rounded-[8px] border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
-            当前版本未报告质量疑点，自动检查项已通过。
-          </p>
+          <EmptyState
+            compact
+            variant="quality-clean"
+            title="全部校验项均已通过"
+            description="当前版本未发现质量疑点，结构、来源锚点与资产完整性检查均达标。"
+            className="rounded-[10px] border border-emerald-500/20 bg-emerald-50/35"
+          />
         ) : !filtered.length ? (
-          <div className="flex flex-col items-center gap-3 rounded-[8px] border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
-            <span>没有符合搜索或严重程度筛选的质量疑点。</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setQuery("");
-                setSeverity("ALL");
-              }}
-            >
-              清除筛选条件
-            </Button>
-          </div>
+          <EmptyState
+            compact
+            variant="search"
+            title="没有匹配的质量疑点"
+            description="可以清除搜索词或严重程度筛选，查看全部质量条目。"
+            className="rounded-[10px] border border-border bg-card"
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setSeverity("ALL");
+                }}
+              >
+                清除筛选条件
+              </Button>
+            }
+          />
         ) : (
           <div className="flex flex-col gap-2">
             {filtered.map((issue) => (

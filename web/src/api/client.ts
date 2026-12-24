@@ -320,6 +320,8 @@ export const api = {
       signal,
       skipForbiddenEvent: options?.skipForbiddenEvent,
     }),
+  cancelRun: (requestNo: string, signal?: AbortSignal) =>
+    requestJson<Run>("POST", `/v1/runs/${encodeURIComponent(requestNo)}/cancel`, { signal }),
 
   listRevisions: (requestNo: string, params: { page?: number; size?: number }, signal?: AbortSignal) =>
     requestJson<Page<Revision>>("GET", `/v1/runs/${encodeURIComponent(requestNo)}/revisions`, {

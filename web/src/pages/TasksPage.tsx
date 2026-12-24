@@ -1,6 +1,6 @@
-import { EyeIcon, HistoryIcon, MoreHorizontalIcon, PlusIcon, WaypointsIcon } from "lucide-react";
+import { EyeIcon, HistoryIcon, MoreHorizontalIcon, PlusIcon, WaypointsIcon, XCircleIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, isAbortError } from "../api/client";
+import { api, describeError, isAbortError } from "../api/client";
 import {
   ConfirmDialog,
   Content,
@@ -11,6 +11,7 @@ import {
   RunStatusTag,
 } from "../components/Common";
 import { Dialog } from "../components/Dialog";
+import { EmptyState } from "../components/EmptyState";
 import { FileTypeIcon } from "../components/FileTypeIcon";
 import { useToast } from "../components/Toast";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,10 @@ export function TasksPage() {
   const [archiveTarget, setArchiveTarget] = useState<Run | null>(null);
   const [archivePending, setArchivePending] = useState(false);
   const [archiveError, setArchiveError] = useState<unknown>(null);
+
+  const [cancelTarget, setCancelTarget] = useState<Run | null>(null);
+  const [cancelPending, setCancelPending] = useState(false);
+  const [cancelError, setCancelError] = useState<unknown>(null);
 
   const historyRequestRef = useRef(0);
   const firstDebounceRef = useRef(true);
@@ -309,6 +314,23 @@ export function TasksPage() {
     }
   };
 
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget || cancelPending) return;
+    setCancelPending(true);
+    setCancelError(null);
+    try {
+      await api.cancelRun(cancelTarget.request_no);
+      toast("解析任务已取消。", "ok");
+      setCancelTarget(null);
+      reload();
+    } catch (err) {
+      setCancelError(err);
+      toast(describeError(err), "fail");
+    } finally {
+      setCancelPending(false);
+    }
+  };
+
   const renderTable = () => {
     if (loading && !data) return <LoadingBlock text="正在加载解析任务…" />;
     if (error) return <ErrorBlock error={error} onRetry={reload} />;
@@ -317,38 +339,50 @@ export function TasksPage() {
     if (data.items.length === 0) {
       if (hasFilters) {
         return (
-          <div className="empty muted">
-            <p>没有符合筛选条件的任务。</p>
-            <Button type="button" variant="outline" onClick={resetFilters}>
-              重置筛选
-            </Button>
-          </div>
+          <EmptyState
+            variant="search"
+            title="没有符合筛选条件的任务"
+            description="尝试清空请求号关键词或切换状态筛选查看全部任务。"
+            action={
+              <Button type="button" variant="outline" onClick={resetFilters}>
+                重置筛选
+              </Button>
+            }
+          />
         );
       }
       return (
-        <div className="empty muted">
-          <p>{archived ? "归档区暂无任务。" : "还没有解析任务。"}</p>
-          {!archived && (
-            <Button type="button" onClick={() => navigate("/new")}>
-              <PlusIcon />
-              新建解析
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          variant="tasks"
+          title={archived ? "归档区暂无任务" : "还没有解析任务"}
+          description={
+            archived
+              ? "已归档的历史解析任务会保存在这里，随时可按需恢复。"
+              : "上传或选择一份文档发起解析，完成后即可进入原文对照工作台复核。"
+          }
+          action={
+            !archived ? (
+              <Button type="button" onClick={() => navigate("/new")}>
+                <PlusIcon />
+                新建解析
+              </Button>
+            ) : undefined
+          }
+        />
       );
     }
 
     return (
       <div>
-        <Table>
+        <Table className="table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead>文档名称</TableHead>
-              <TableHead>任务号</TableHead>
-              <TableHead>请求编号</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead>版本 / 进度</TableHead>
-              <TableHead>操作</TableHead>
+              <TableHead className="w-[29%]">文档名称</TableHead>
+              <TableHead className="w-[8%]">任务号</TableHead>
+              <TableHead className="w-[21%]">请求编号</TableHead>
+              <TableHead className="w-[13%]">状态</TableHead>
+              <TableHead className="w-[10%]">版本 / 进度</TableHead>
+              <TableHead className="w-[19%]">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -374,8 +408,12 @@ export function TasksPage() {
                   <TableCell>
                     <RunStatusTag status={run.status} />
                     {run.status === "FAILED" && run.error_code && (
-                      <small className="mt-1 block bad" title={errorCodeDescription(run.error_code)}>
-                        {errorCodeShortLabel(run.error_code)} · {run.error_code}
+                      <small
+                        className={run.error_code === "RUN_CANCELLED" ? "mt-1 block muted" : "mt-1 block bad"}
+                        title={errorCodeDescription(run.error_code)}
+                      >
+                        {errorCodeShortLabel(run.error_code)}
+                        {run.error_code !== "RUN_CANCELLED" ? ` · ${run.error_code}` : ""}
                       </small>
                     )}
                   </TableCell>
@@ -472,6 +510,21 @@ export function TasksPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-[156px]">
+                          {!archived && active && (
+                            <>
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onSelect={() => {
+                                  setCancelError(null);
+                                  setCancelTarget(run);
+                                }}
+                              >
+                                <XCircleIcon className="size-3.5" aria-hidden="true" />
+                                取消解析
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                            </>
+                          )}
                           {!archived && (
                             <>
                               <DropdownMenuItem
@@ -709,6 +762,27 @@ export function TasksPage() {
           );
         })}
       </Dialog>
+
+      <ConfirmDialog
+        open={cancelTarget !== null}
+        title="取消解析任务"
+        message={
+          <>
+            确认取消任务 <b>#{cancelTarget?.task_id}</b>（<code>{cancelTarget?.request_no}</code>）的当前解析？取消后将立即停止执行并释放解析队列，原件仍保留在文档库中，可随时重新解析。
+          </>
+        }
+        confirmLabel="确认取消"
+        tone="danger"
+        pending={cancelPending}
+        error={cancelError}
+        onCancel={() => {
+          if (!cancelPending) {
+            setCancelTarget(null);
+            setCancelError(null);
+          }
+        }}
+        onConfirm={() => void handleConfirmCancel()}
+      />
 
       <ConfirmDialog
         open={archiveTarget !== null}

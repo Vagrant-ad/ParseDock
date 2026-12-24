@@ -11,6 +11,7 @@ import {
   Tag,
 } from "../components/Common";
 import { Dialog } from "../components/Dialog";
+import { EmptyState } from "../components/EmptyState";
 import { FileTypeIcon } from "../components/FileTypeIcon";
 import { useToast } from "../components/Toast";
 import { Button } from "@/components/ui/button";
@@ -161,46 +162,58 @@ export function DocsPage() {
 
     if (data.items.length === 0) {
       return (
-        <div className="empty muted">
-          <p>{archived ? "归档区暂无文档。" : "文档库还没有文档。"}</p>
-          {!archived && (
-            <Button type="button" onClick={() => navigate("/new")}>
-              <PlusIcon />
-              新建解析
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          variant="docs"
+          title={archived ? "归档区暂无文档" : "文档库还没有原件"}
+          description={
+            archived
+              ? "归档后的历史原件会保留在此处，可随时恢复使用。"
+              : "支持 PDF、Word、PPT、Excel/CSV、Markdown、HTML 与图片，上传后即可自动预检并解析。"
+          }
+          action={
+            !archived ? (
+              <Button type="button" onClick={() => navigate("/new")}>
+                <PlusIcon />
+                新建解析
+              </Button>
+            ) : undefined
+          }
+        />
       );
     }
 
     if (filtered.length === 0) {
       return (
-        <div className="empty muted">
-          <p>没有符合筛选条件的文档。</p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setQuery("");
-              setFormatFilter("");
-            }}
-          >
-            重置筛选
-          </Button>
-        </div>
+        <EmptyState
+          variant="search"
+          title="没有符合筛选条件的文档"
+          description="尝试更换关键词或清除格式筛选查看全部文档。"
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setQuery("");
+                setFormatFilter("");
+              }}
+            >
+              重置筛选
+            </Button>
+          }
+        />
       );
     }
 
     return (
       <div>
-        <Table>
+        <Table className="table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead>文档名称</TableHead>
-              <TableHead>格式</TableHead>
-              <TableHead>大小</TableHead>
-              <TableHead>定位方式</TableHead>
-              <TableHead>操作</TableHead>
+              <TableHead className="w-[42%]">文档名称</TableHead>
+              <TableHead className="w-[10%]">格式</TableHead>
+              <TableHead className="w-[11%]">大小</TableHead>
+              <TableHead className="w-[15%]">定位方式</TableHead>
+              <TableHead className="w-[22%]">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

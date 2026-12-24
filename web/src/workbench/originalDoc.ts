@@ -59,9 +59,16 @@ export interface DocxTable {
 
 export type DocxElement = DocxParagraph | DocxTable;
 
+export interface DocxBodySlot {
+  kind: "paragraph" | "table";
+  nodePath?: string;
+}
+
 export interface OriginalDocx {
   kind: "docx";
   elements: DocxElement[];
+  rawBytes?: Uint8Array;
+  bodySlots?: DocxBodySlot[];
 }
 
 export interface OriginalText {
@@ -811,21 +818,44 @@ export async function parseOriginalDocx(bytes: Uint8Array): Promise<OriginalDocx
   const styles = parseDocxStyles(entries);
 
   const elements: DocxElement[] = [];
+  const bodySlots: DocxBodySlot[] = [];
   let paragraphNo = 0;
   let tableNo = 0;
+
+  // docx-preview 会把顶层 <w:sdt>（如目录、封面控件）里的段落/表格扁平化进 body.children，
+  // 而后端 python-docx iter_inner_content() 仅编号 body 直接子元素；记录 sdt 槽位以保持精确对齐
+  const collectSdtSlots = (sdtNode: XmlNode) => {
+    const content = childByLocal(sdtNode, "sdtContent");
+    if (!content) return;
+    for (const inner of content.children) {
+      if (inner.localName === "p") {
+        bodySlots.push({ kind: "paragraph" });
+      } else if (inner.localName === "tbl") {
+        bodySlots.push({ kind: "table" });
+      } else if (inner.localName === "sdt") {
+        collectSdtSlots(inner);
+      }
+    }
+  };
 
   // 与后端 python-docx iter_inner_content() 保持完全一致的编号规则
   for (const child of body.children) {
     if (child.localName === "p") {
       paragraphNo += 1;
-      elements.push(parseDocxParagraph(child, `paragraph:${paragraphNo}`, entries, rels, styles));
+      const nodePath = `paragraph:${paragraphNo}`;
+      bodySlots.push({ kind: "paragraph", nodePath });
+      elements.push(parseDocxParagraph(child, nodePath, entries, rels, styles));
     } else if (child.localName === "tbl") {
       tableNo += 1;
-      elements.push(parseDocxTable(child, `table:${tableNo}`, entries, rels, styles));
+      const nodePath = `table:${tableNo}`;
+      bodySlots.push({ kind: "table", nodePath });
+      elements.push(parseDocxTable(child, nodePath, entries, rels, styles));
+    } else if (child.localName === "sdt") {
+      collectSdtSlots(child);
     }
   }
 
-  return { kind: "docx", elements };
+  return { kind: "docx", elements, rawBytes: bytes, bodySlots };
 }
 
 export async function parseOriginalXlsx(bytes: Uint8Array): Promise<OriginalGrid> {

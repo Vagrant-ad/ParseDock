@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import { useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DocxRichView } from "./DocxRichView";
 import {
   bboxRect,
   BLOCK_TYPE_LABELS,
@@ -45,6 +46,7 @@ interface Props {
   scrollRootRef?: React.RefObject<HTMLDivElement | null>;
   jumpRequest?: ScrollJumpRequest | null;
   onVisiblePageChange?: (page: number) => void;
+  onFirstNaturalSize?: (size: { width: number; height: number }) => void;
   onSelect: (selection: Selection, options?: { reveal?: boolean; showBlocks?: boolean }) => void;
 }
 
@@ -1485,10 +1487,29 @@ export function OriginalDocumentView({
   scrollRootRef,
   jumpRequest,
   onVisiblePageChange,
+  onFirstNaturalSize,
   onSelect,
 }: Props) {
+  const [docxFallbackFor, setDocxFallbackFor] = useState<OriginalDocx | null>(null);
+
   switch (doc.kind) {
     case "docx":
+      if (doc.rawBytes && docxFallbackFor !== doc) {
+        return (
+          <DocxRichView
+            doc={doc}
+            result={result}
+            anchor={anchor}
+            block={block}
+            zoomPercent={zoomPercent}
+            showBoxes={showBoxes}
+            suppressAutoScroll={suppressAutoScroll}
+            onSelect={onSelect}
+            onFirstNaturalSize={onFirstNaturalSize}
+            onRenderFailed={() => setDocxFallbackFor(doc)}
+          />
+        );
+      }
       return (
         <DocxView
           doc={doc}

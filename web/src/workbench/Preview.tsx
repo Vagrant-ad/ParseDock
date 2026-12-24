@@ -289,10 +289,11 @@ export function Preview({ client, result, fileId, filename, formatCode, blockNo,
     return parseGridPreviewDocument(ready.text, anchor.sheet_name, asset?.caption, allGridSheetNames) ?? undefined;
   }, [originalDoc, ready, anchor, asset?.caption, allGridSheetNames]);
   const effectiveOriginalDoc = originalDoc ?? fallbackGridDoc;
+  const isRichDocx = Boolean(effectiveOriginalDoc?.kind === "docx" && effectiveOriginalDoc.rawBytes);
   const natural =
     effectiveOriginalDoc?.kind === "pptx"
       ? { key: originalKey, width: effectiveOriginalDoc.widthPx, height: effectiveOriginalDoc.heightPx }
-      : usePageStream && streamNatural && streamNatural.key === docKey
+      : (usePageStream || isRichDocx) && streamNatural && streamNatural.key === docKey
         ? streamNatural
         : ready?.kind === "png" && imageMeta && imageMeta.key === viewKey
           ? imageMeta
@@ -301,8 +302,12 @@ export function Preview({ client, result, fileId, filename, formatCode, blockNo,
   const availableWidth = Math.max((canvasSize.width || 600) - 48, 240);
   const availableHeight = Math.max((canvasSize.height || 560) - 64, 200);
   const textWidth = textBaseWidth(availableWidth);
-  const isImageLike = Boolean(effectiveOriginalDoc?.kind === "pptx" || usePageStream || ready?.kind === "png");
-  const isTextLike = Boolean((effectiveOriginalDoc && effectiveOriginalDoc.kind !== "pptx") || ready?.kind === "text");
+  const isImageLike = Boolean(
+    effectiveOriginalDoc?.kind === "pptx" || isRichDocx || usePageStream || ready?.kind === "png",
+  );
+  const isTextLike = Boolean(
+    (effectiveOriginalDoc && effectiveOriginalDoc.kind !== "pptx" && !isRichDocx) || ready?.kind === "text",
+  );
   const hasVisualReady = Boolean(effectiveOriginalDoc || usePageStream || ready);
 
   let effectiveZoom = 100;
@@ -774,6 +779,7 @@ export function Preview({ client, result, fileId, filename, formatCode, blockNo,
             scrollRootRef={canvasRef}
             jumpRequest={jumpRequest}
             onVisiblePageChange={handleVisiblePageChange}
+            onFirstNaturalSize={handleFirstNaturalSize}
             onSelect={handleSelectFromLeft}
           />
         ) : usePageStream && streamPages.length > 0 ? (

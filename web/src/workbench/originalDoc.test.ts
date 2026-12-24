@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { encodeDocxNodeClass, tagDocxBodyChildren } from "./DocxRichView";
 import {
   columnLabel,
   detectOriginalFormat,
@@ -74,6 +75,32 @@ describe("originalDoc real dataset parsing", () => {
     if (table1?.kind === "table") {
       expect(table1.rows.length).toBeGreaterThan(1);
     }
+    expect(parsed.rawBytes?.byteLength).toBe(bytes.byteLength);
+    expect(parsed.bodySlots?.some((slot) => slot.nodePath === "paragraph:1")).toBe(true);
+    expect(parsed.bodySlots?.some((slot) => slot.nodePath === "table:1")).toBe(true);
+  });
+
+  it("tags docx-preview body children accurately while skipping sdt content controls", () => {
+    const bodyChildren: Array<{ type: string; className?: string }> = [
+      { type: "paragraph" }, // 顶层 paragraph:1
+      { type: "paragraph" }, // 来自 <w:sdt> 目录，不应占号
+      { type: "paragraph" }, // 来自 <w:sdt> 目录，不应占号
+      { type: "paragraph" }, // 顶层 paragraph:2
+      { type: "table" }, // 顶层 table:1
+    ];
+    tagDocxBodyChildren(bodyChildren, [
+      { kind: "paragraph", nodePath: "paragraph:1" },
+      { kind: "paragraph" },
+      { kind: "paragraph" },
+      { kind: "paragraph", nodePath: "paragraph:2" },
+      { kind: "table", nodePath: "table:1" },
+    ]);
+
+    expect(bodyChildren[0].className).toContain(encodeDocxNodeClass("paragraph:1"));
+    expect(bodyChildren[1].className).toBeUndefined();
+    expect(bodyChildren[2].className).toBeUndefined();
+    expect(bodyChildren[3].className).toContain(encodeDocxNodeClass("paragraph:2"));
+    expect(bodyChildren[4].className).toContain(encodeDocxNodeClass("table:1"));
   });
 
   it("parses DOC-FORMULA-001.docx and extracts readable OMML formulas", async () => {

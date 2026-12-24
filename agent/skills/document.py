@@ -94,6 +94,7 @@ _CJK_PUNCT_SPACE_RE = re.compile(
 )
 _SENTENCE_END_CHARS = set("。！？.!?;；:：")
 _CONTINUATION_TABLE_RE = re.compile(r"续表|（续）|\(续\)|continued", re.IGNORECASE)
+_TXT_SECTION_RE = re.compile(r"^[一二三四五六七八九十百零〇]+、")
 
 
 def _clean_cjk_spacing(text: str) -> str:
@@ -1125,7 +1126,7 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
                 flush_quote(line_no - 1)
                 add(
                     "heading",
-                    heading.group(2).strip(),
+                    heading.group(2).strip().replace("`", ""),
                     len(heading.group(1)),
                     line_no,
                     line_no,
@@ -1153,12 +1154,22 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
 
             if re.match(r"^\s*(?:[-*+]|\d+\.)\s+", line):
                 flush_paragraph(line_no - 1)
-                if list_start is None:
-                    list_start = line_no
-                list_items.append(stripped)
+                flush_quote(line_no - 1)
+                item_text = re.sub(
+                    r"^\s*(?:[-*+]|\d+\.)\s+", "", stripped
+                ).replace("`", "")
+                add("list", item_text, None, line_no, line_no)
                 idx += 1
                 continue
             flush_list(line_no - 1)
+
+        if not markdown and _TXT_SECTION_RE.match(stripped):
+            flush_paragraph(line_no - 1)
+            flush_list(line_no - 1)
+            flush_quote(line_no - 1)
+            add("paragraph", stripped, None, line_no, line_no)
+            idx += 1
+            continue
 
         if not stripped:
             flush_paragraph(line_no - 1)
@@ -1169,7 +1180,7 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
 
         if paragraph_start is None:
             paragraph_start = line_no
-        paragraph.append(stripped)
+        paragraph.append(stripped.replace("`", "") if markdown else stripped)
         idx += 1
 
     flush_paragraph(total)
@@ -2904,16 +2915,20 @@ class DocumentParsingSkills:
                             r"[\s\W_]+", "", page_texts.get(page_no, "")
                         )
                         missing_boxes = []
+                        missing_texts = []
                         for text, score, box in zip(texts, scores, boxes):
                             normalized = re.sub(r"[\s\W_]+", "", str(text))
                             if (
-                                len(normalized) >= 2
+                                len(normalized) >= 6
                                 and float(score) >= 0.5
                                 and normalized not in page_normalized
                             ):
                                 missing_boxes.append(box)
+                                missing_texts.append(normalized)
 
-                        if not missing_boxes:
+                        if len(missing_texts) < 2 or sum(
+                            len(text) for text in missing_texts
+                        ) < 20:
                             continue
                         width, height = page_image.size
                         x1 = max(

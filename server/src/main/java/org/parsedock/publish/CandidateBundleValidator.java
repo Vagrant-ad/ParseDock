@@ -56,8 +56,10 @@ public class CandidateBundleValidator {
     private static final Set<String> CALL_KINDS =
         Set.of("OCR_LOCAL", "LLM_LOCAL", "EXTERNAL");
     private static final Set<String> PAGE_FORMATS = Set.of(
-        "PDF", "PPTX", "PPT", "PNG", "JPEG", "TIFF", "BMP", "WEBP"
+        "PDF", "PPTX", "PPT", "DOCX", "DOC", "PNG", "JPEG", "TIFF", "BMP", "WEBP"
     );
+    private static final Set<String> WORD_FORMATS =
+        Set.of("DOCX", "DOC");
     private static final Set<String> GRID_FORMATS =
         Set.of("XLSX", "XLS", "CSV");
     private static final Set<String> NODE_FORMATS =
@@ -371,25 +373,27 @@ public class CandidateBundleValidator {
         String errorCode
     ) {
         Integer pageCount = candidate.pageCount();
-        if (PAGE_FORMATS.contains(sourceFormat)) {
-            int maxPage = 0;
-            if (candidate.blocks() != null) {
-                for (CandidateDocument.Block block
-                    : candidate.blocks()) {
-                    if (block == null || block.anchors() == null) {
-                        continue;
-                    }
-                    for (CandidateDocument.Anchor anchor
-                        : block.anchors()) {
-                        if (anchor != null
-                            && "PAGE".equals(anchor.kind())
-                            && anchor.pageNo() != null
-                            && anchor.pageNo() > maxPage) {
-                            maxPage = anchor.pageNo();
-                        }
+        int maxPage = 0;
+        if (candidate.blocks() != null) {
+            for (CandidateDocument.Block block
+                : candidate.blocks()) {
+                if (block == null || block.anchors() == null) {
+                    continue;
+                }
+                for (CandidateDocument.Anchor anchor
+                    : block.anchors()) {
+                    if (anchor != null
+                        && "PAGE".equals(anchor.kind())
+                        && anchor.pageNo() != null
+                        && anchor.pageNo() > maxPage) {
+                        maxPage = anchor.pageNo();
                     }
                 }
             }
+        }
+        boolean expectPages = PAGE_FORMATS.contains(sourceFormat)
+            && (!WORD_FORMATS.contains(sourceFormat) || maxPage > 0);
+        if (expectPages) {
             if (maxPage <= 0
                 || (pageCount != null
                     && (pageCount <= 0 || pageCount < maxPage))) {

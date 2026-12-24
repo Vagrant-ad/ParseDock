@@ -47,6 +47,24 @@ def validate_batch(batch, result):
         raise ValueError("解析片段缺失或重复")
 
 
+def _effective_page_count(detection, document, root=None) -> int:
+    count = len(detection.page_routes)
+    if count > 0:
+        return count
+    max_page = 0
+    for block in document.blocks:
+        for anchor in block.get("anchors") or ():
+            if anchor.get("kind") == "PAGE":
+                max_page = max(max_page, int(anchor.get("page_no") or 0))
+    if root is not None:
+        previews_dir = root / "previews"
+        if previews_dir.is_dir():
+            for png in previews_dir.glob("*.png"):
+                if png.stem.isdigit():
+                    max_page = max(max_page, int(png.stem))
+    return max_page
+
+
 def workflow_nodes(skills, settings=None, current_policy=None, model_call=None):
     def probe(state):
         with state["source"].open("rb") as stream:
@@ -75,11 +93,13 @@ def workflow_nodes(skills, settings=None, current_policy=None, model_call=None):
         if not skills.validate(state["document"]):
             raise ValueError("硬校验失败")
         root = directory(state["bundle"], state["attempt"])
-        validate_document(state["document"], root, len(state["detection"].page_routes))
+        page_count = _effective_page_count(state["detection"], state["document"], root)
+        validate_document(state["document"], root, page_count)
         return {}, True
 
     def assess(state):
-        page_count = len(state["detection"].page_routes) or None
+        root = directory(state["bundle"], state["attempt"])
+        page_count = _effective_page_count(state["detection"], state["document"], root) or None
         candidate = {
             "request_no": state["meta"].request_no, "schema_ver": state["meta"].schema_ver,
             "page_count": page_count,
@@ -88,7 +108,6 @@ def workflow_nodes(skills, settings=None, current_policy=None, model_call=None):
         quality = skills.assess(state["document"])
         candidate["quality"] = deepcopy(quality)
         validate_candidate(candidate)
-        root = directory(state["bundle"], state["attempt"])
         (root / "candidate.json").write_text(
             json.dumps(candidate, ensure_ascii=False, allow_nan=False), encoding="utf-8"
         )
@@ -228,7 +247,11 @@ def tracked(action, percent):
         if code == "ASSEMBLE":
             before = {"batches": len(state["results"]), "attempt": state["attempt"]}
         if code in ("VALIDATE", "ASSESS"):
-            before = {"assembled_attempt": state["attempt"], "pages": len(state["detection"].page_routes)}
+            root = directory(state["bundle"], state["attempt"])
+            before = {
+                "assembled_attempt": state["attempt"],
+                "pages": _effective_page_count(state["detection"], state["document"], root),
+            }
         if code in ("DIAGNOSE", "MERGE"):
             before = {"repairs": [batch.model_dump(mode="json") for batch in state["repairs"]]}
             if code == "MERGE":

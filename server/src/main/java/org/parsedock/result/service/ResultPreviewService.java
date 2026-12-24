@@ -83,14 +83,6 @@ public class ResultPreviewService {
         ResultQueryService.RevisionContext context,
         int pageNo
     ) {
-        boolean pageExists = context.anchors().stream().anyMatch(
-            anchor -> "PAGE".equals(anchor.getKind())
-                && Integer.valueOf(pageNo).equals(anchor.getPageNo())
-        );
-        if (!pageExists) {
-            throw previewNotFound();
-        }
-
         PublishedReportReader.PreviewFile preview =
             context.report().previews().stream()
                 .filter(item -> PreviewPolicy.describe(item.path())
@@ -101,6 +93,13 @@ public class ResultPreviewService {
                 )
                 .findFirst()
                 .orElse(null);
+        boolean pageExists = preview != null || context.anchors().stream().anyMatch(
+            anchor -> "PAGE".equals(anchor.getKind())
+                && Integer.valueOf(pageNo).equals(anchor.getPageNo())
+        );
+        if (!pageExists) {
+            throw previewNotFound();
+        }
         if (preview != null) {
             PreviewPolicy.Descriptor descriptor =
                 PreviewPolicy.describe(preview.path())

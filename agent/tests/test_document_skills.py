@@ -108,7 +108,8 @@ def test_parse_legacy_office(tmp_path):
     }
 
 
-def test_parse_docx_native(tmp_path):
+def test_parse_docx_native(tmp_path, monkeypatch):
+    monkeypatch.setenv("PARSEDOCK_SKIP_OFFICE_PREVIEW", "1")
     skills = DocumentParsingSkills()
     result = skills.parse_once(
         FIXTURES / "sample.docx",
@@ -137,7 +138,8 @@ def test_parse_docx_native(tmp_path):
     assert "alpha" in (tmp_path / "assets/6.csv").read_text("utf-8")
 
 
-def test_parse_docx_image(tmp_path):
+def test_parse_docx_image(tmp_path, monkeypatch):
+    monkeypatch.setenv("PARSEDOCK_SKIP_OFFICE_PREVIEW", "1")
     skills = DocumentParsingSkills()
     result = skills.parse_once(
         FIXTURES / "sample_image.docx",
@@ -156,7 +158,8 @@ def test_parse_docx_image(tmp_path):
     assert document.assets[0]["path"].startswith("assets/3.")
 
 
-def test_parse_docx_formula(tmp_path):
+def test_parse_docx_formula(tmp_path, monkeypatch):
+    monkeypatch.setenv("PARSEDOCK_SKIP_OFFICE_PREVIEW", "1")
     skills = DocumentParsingSkills()
     result = skills.parse_once(
         FIXTURES / "sample_formula.docx",
@@ -175,6 +178,26 @@ def test_parse_docx_formula(tmp_path):
     assert document.assets[0]["path"] == "assets/3.tex"
     assert document.assets[0]["mime_type"] == "text/latex"
     assert (tmp_path / "assets/3.tex").read_text("utf-8").strip() != ""
+
+
+def test_parse_docx_with_word_pdf_alignment(tmp_path):
+    dataset = Path(__file__).resolve().parents[2] / "evaluation" / "datasets" / "DOC-DOCX-001.docx"
+    skills = DocumentParsingSkills()
+    result = skills.parse_once(dataset, Batch(route="NATIVE", pages=()))
+    # 若本机具备 Word COM 或 LibreOffice，应产出原版逐页 PNG 与精确 PAGE 定位框
+    if len(result.parts) >= 1 and result.parts[0].get("preview"):
+        assert result.parts[0]["preview"].startswith(b"\x89PNG\r\n\x1a\n")
+        document = skills.assemble([result], tmp_path)
+        validate_document(document, tmp_path, page_count=len(result.parts))
+        assert skills.validate(document) is True
+        assert all(
+            anchor["kind"] == "PAGE"
+            for block in document.blocks
+            for anchor in block["anchors"]
+        )
+        assert (tmp_path / "previews" / "1.png").is_file()
+        assert any(block["type"] == "image" for block in document.blocks)
+        assert any(block["type"] == "table" for block in document.blocks)
 
 
 def test_parse_html_image(tmp_path):

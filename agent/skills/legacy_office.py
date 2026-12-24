@@ -58,13 +58,31 @@ def convert(source: Path, target: Path, shapes_dir: Path | None = None) -> None:
         pythoncom.CoInitialize()
         application = None
         try:
-            if suffix == ".docx":
-                application = win32com.client.DispatchEx("Word.Application")
-                application.Visible = False
-                application.DisplayAlerts = 0
-                document = application.Documents.Open(str(source), ReadOnly=True)
+            if suffix in {".docx", ".pdf"} and source.suffix.lower() in {".doc", ".docx"}:
+                document = None
+                for attempt in range(3):
+                    if application is not None:
+                        try:
+                            application.Quit()
+                        except Exception:
+                            pass
+                        application = None
+                    try:
+                        application = win32com.client.DispatchEx("Word.Application")
+                        application.Visible = False
+                        application.DisplayAlerts = 0
+                        document = application.Documents.Open(
+                            str(source), ReadOnly=True
+                        )
+                        break
+                    except Exception:
+                        if attempt == 2:
+                            raise
+                        time.sleep(2)
                 try:
-                    document.SaveAs2(str(target), FileFormat=16)
+                    # 17 = wdFormatPDF, 16 = wdFormatDocumentDefault (.docx)
+                    file_format = 17 if suffix == ".pdf" else 16
+                    document.SaveAs2(str(target), FileFormat=file_format)
                 finally:
                     document.Close(False)
             elif suffix == ".xlsx":

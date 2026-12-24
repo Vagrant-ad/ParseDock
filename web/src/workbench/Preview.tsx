@@ -150,8 +150,8 @@ export function Preview({ client, result, fileId, filename, formatCode, blockNo,
     setOriginalState({ key: originalKey, status: "loading" });
 
     (async () => {
-      // PPTX 优先检查后端是否已产出高保真页图（previews/{page}.png），有则直接走连续页图流
-      if (originalFormat === "pptx") {
+      // PPTX 与新版 Word（DOCX）优先检查后端是否已产出高保真页图（previews/{page}.png），有则直接走连续页图流
+      if (originalFormat === "pptx" || originalFormat === "docx") {
         try {
           const probeBlob = await client.getPreview(result.request_no, result.rev_no, { page_no: 1 }, signal);
           const probeBytes = new Uint8Array(await probeBlob.arrayBuffer());

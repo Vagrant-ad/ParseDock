@@ -41,6 +41,7 @@ from docling.document_converter import (
     PdfFormatOption,
 )
 
+from skills.docx_pdf_align import align_docx_items_to_pdf
 from workflow.skills import Batch, BatchResult, Detection, Document, UnsupportedFormatError
 
 PDF_MAGIC = b"%PDF-"
@@ -2209,6 +2210,31 @@ class DocumentParsingSkills:
 
         if not items:
             raise ValueError("no DOCX content")
+
+        # 有 Word COM / LibreOffice 环境时，将原件导出为原版 PDF，生成高保真逐页 PNG 并对齐 PAGE+bbox 锚点
+        if os.environ.get("PARSEDOCK_SKIP_OFFICE_PREVIEW") != "1":
+            staged_dir: Path | None = None
+            pdf_dir: Path | None = None
+            try:
+                convert_input = source.resolve()
+                if convert_input.suffix.lower() not in {".doc", ".docx"}:
+                    staged_dir = Path(tempfile.mkdtemp(prefix="parsedock_docx_src_"))
+                    staged_file = staged_dir / f"{convert_input.stem}.docx"
+                    shutil.copy2(convert_input, staged_file)
+                    convert_input = staged_file
+                pdf_path, pdf_dir = _convert_legacy_office(convert_input, ".pdf")
+                aligned_result = align_docx_items_to_pdf(pdf_path, items)
+                if aligned_result is not None:
+                    parts, units = aligned_result
+                    return BatchResult(parts=parts, units=units, used_ocr=False)
+            except Exception as error:
+                LOGGER.warning("DOCX 原版 PDF 预览导出失败，回退 NODE 锚点 (%s): %s", source.name, error)
+            finally:
+                if staged_dir is not None:
+                    shutil.rmtree(staged_dir, ignore_errors=True)
+                if pdf_dir is not None:
+                    shutil.rmtree(pdf_dir, ignore_errors=True)
+
         return BatchResult(
             parts=[{"unit": "file", "items": items}],
             units=("file",),

@@ -354,6 +354,58 @@
         ]
       }
     },
+    "/v1/me/password": {
+      "post": {
+        "operationId": "changePassword",
+        "summary": "修改当前用户密码",
+        "tags": [
+          "me"
+        ],
+        "description": "登录。校验当前密码后更新口令并刷新 CSRF 令牌。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "密码已更新"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
     "/v1/users": {
       "get": {
         "operationId": "users",
@@ -4311,6 +4363,29 @@
         "required": [
           "username",
           "password"
+        ]
+      },
+      "ChangePassword": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true,
+            "minLength": 1
+          },
+          "new_password": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true,
+            "minLength": 6,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
         ]
       },
       "FileInfo": {

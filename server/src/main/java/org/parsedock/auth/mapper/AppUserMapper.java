@@ -32,6 +32,24 @@ public interface AppUserMapper extends BaseMapper<AppUserEntity> {
     AppUserEntity findAccountById(@Param("userId") String userId);
 
     @Select("""
+            SELECT user_id, username, password_hash, role, enabled, created_at
+            FROM app_user
+            WHERE user_id = #{userId}
+            LIMIT 1
+            """)
+    AppUserEntity findByIdWithPassword(@Param("userId") String userId);
+
+    @Update("""
+            UPDATE app_user
+            SET password_hash = #{passwordHash}
+            WHERE user_id = #{userId}
+            """)
+    int updatePasswordHash(
+        @Param("userId") String userId,
+        @Param("passwordHash") String passwordHash
+    );
+
+    @Select("""
             SELECT COUNT(*)
             FROM app_user
             WHERE role = 'ADMIN' AND enabled = 1

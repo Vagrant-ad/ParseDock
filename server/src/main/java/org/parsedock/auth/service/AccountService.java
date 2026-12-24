@@ -4,6 +4,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.parsedock.auth.dto.ChangePasswordRequest;
 import org.parsedock.auth.dto.CredentialsRequest;
 import org.parsedock.auth.dto.UserResponse;
 import org.parsedock.auth.entity.AppUserEntity;
@@ -172,5 +173,49 @@ public class AccountService {
         String contextPath = request.getContextPath();
         cookie.setPath(contextPath.isBlank() ? "/" : contextPath);
         response.addCookie(cookie);
+    }
+
+    @Transactional
+    public void changePassword(
+        AppUserPrincipal principal,
+        ChangePasswordRequest request,
+        HttpServletRequest httpRequest,
+        HttpServletResponse httpResponse
+    ) {
+        AppUserEntity entity = appUserMapper.findByIdWithPassword(principal.userId());
+        if (entity == null || !Boolean.TRUE.equals(entity.getEnabled())) {
+            throw new ApiException(
+                HttpStatus.UNAUTHORIZED,
+                "UNAUTHORIZED",
+                "当前会话已失效，请重新登录",
+                false
+            );
+        }
+
+        if (!passwordEncoder.matches(request.currentPassword(), entity.getPasswordHash())) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_PASSWORD",
+                "当前密码不正确",
+                false
+            );
+        }
+
+        if (passwordEncoder.matches(request.newPassword(), entity.getPasswordHash())) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "PASSWORD_UNCHANGED",
+                "新密码不能与当前密码相同",
+                false
+            );
+        }
+
+        appUserMapper.updatePasswordHash(
+            principal.userId(),
+            passwordEncoder.encode(request.newPassword())
+        );
+
+        // 密码变更后刷新 CSRF 令牌，客户端需重新获取
+        csrfTokenRepository.saveToken(null, httpRequest, httpResponse);
     }
 }

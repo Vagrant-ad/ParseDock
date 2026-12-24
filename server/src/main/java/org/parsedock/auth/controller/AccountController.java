@@ -3,6 +3,7 @@ package org.parsedock.auth.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.parsedock.auth.dto.ChangePasswordRequest;
 import org.parsedock.auth.dto.CredentialsRequest;
 import org.parsedock.auth.dto.UserResponse;
 import org.parsedock.auth.service.AccountService;
@@ -66,6 +67,22 @@ public class AccountController {
             principal.userId(),
             principal.username(),
             principal.role()
+        );
+    }
+
+    @PostMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(
+        @AuthenticationPrincipal AppUserPrincipal principal,
+        @Valid @RequestBody ChangePasswordRequest request,
+        HttpServletRequest httpRequest,
+        HttpServletResponse httpResponse
+    ) {
+        accountService.changePassword(
+            principal,
+            request,
+            httpRequest,
+            httpResponse
         );
     }
 }

@@ -65,3 +65,10 @@ def create_app(
 
     app.include_router(router)
     return app
+
+
+def create_production_app():
+    """正式内网解析服务入口：延迟导入文档解析技能并装配工作流"""
+    from skills.document import DocumentParsingSkills
+
+    return create_app(skills=DocumentParsingSkills())

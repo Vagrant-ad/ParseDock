@@ -28,7 +28,7 @@ def test_probe_image():
     with (FIXTURES / "sample_image.png").open("rb") as stream:
         detection = DocumentParsingSkills().probe(stream)
 
-    assert detection.format_code == "IMAGE"
+    assert detection.format_code == "PNG"
     assert detection.route_code == "OCR"
     assert detection.page_routes == ["OCR"]
 
@@ -685,7 +685,7 @@ def test_parse_once_ocr_image(tmp_path):
     skills = DocumentParsingSkills()
     with (FIXTURES / "sample_scan.png").open("rb") as stream:
         detection = skills.probe(stream)
-    assert detection.format_code == "IMAGE"
+    assert detection.format_code == "PNG"
     assert detection.route_code == "OCR"
 
     result = skills.parse_once(
@@ -704,4 +704,84 @@ def test_parse_once_ocr_image(tmp_path):
     document = skills.assemble([result], tmp_path)
     validate_document(document, tmp_path, page_count=1)
     assert skills.validate(document)
+    assert (tmp_path / "previews/1.png").is_file()
+
+
+def test_block_ocr_confidence_distinguishes_regions():
+    from skills.document import _block_ocr_confidence
+
+    spans = {
+        1: [
+            (0.1, 0.1, 0.5, 0.2, 0.96),
+            (0.1, 0.6, 0.5, 0.7, 0.52),
+        ]
+    }
+    page_avg = {1: 0.74}
+    sharp = _block_ocr_confidence(
+        [{"kind": "PAGE", "page_no": 1, "bbox": [0.08, 0.08, 0.55, 0.24]}],
+        spans,
+        page_avg,
+    )
+    blurry = _block_ocr_confidence(
+        [{"kind": "PAGE", "page_no": 1, "bbox": [0.08, 0.58, 0.55, 0.75]}],
+        spans,
+        page_avg,
+    )
+    fallback = _block_ocr_confidence(
+        [{"kind": "PAGE", "page_no": 1, "bbox": [0.7, 0.7, 0.9, 0.9]}],
+        spans,
+        page_avg,
+    )
+    assert sharp == 0.96
+    assert blurry == 0.52
+    assert fallback == 0.74
+
+
+def test_probe_sniffs_suffixless_ooxml_and_rejects_fake_pdf():
+    from workflow.skills import UnsupportedFormatError
+
+    skills = DocumentParsingSkills()
+    docx_bytes = (FIXTURES / "sample.docx").read_bytes()
+    detection = skills.probe(io.BytesIO(docx_bytes))
+    assert detection.format_code == "DOCX"
+    assert detection.route_code == "NATIVE"
+
+    fake_pdf = io.BytesIO(b"plain text pretending to be pdf")
+    fake_pdf.name = "fake.pdf"
+    with pytest.raises(UnsupportedFormatError):
+        skills.probe(fake_pdf)
+
+
+def test_assemble_writes_preview_png(tmp_path):
+    skills = DocumentParsingSkills()
+    png = (FIXTURES / "sample_image.png").read_bytes()
+    result = BatchResult(
+        parts=[
+            {
+                "page_no": 1,
+                "preview": png,
+                "items": [
+                    {
+                        "kind": "paragraph",
+                        "text": "hello",
+                        "level": None,
+                        "confidence": 1.0,
+                        "anchors": [
+                            {
+                                "part_no": 1,
+                                "kind": "PAGE",
+                                "page_no": 1,
+                                "bbox": [0.1, 0.1, 0.5, 0.2],
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+        units=("1",),
+        used_ocr=False,
+    )
+    doc = skills.assemble([result], tmp_path)
+    validate_document(doc, tmp_path, page_count=1)
+    assert (tmp_path / "previews/1.png").read_bytes() == png
 

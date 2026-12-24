@@ -11,12 +11,16 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
+import zipfile
 from pathlib import Path
 from typing import BinaryIO
 
+# 避免 Windows 下 huggingface_hub 的 xet 传输在无代理/弱网环境挂起
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+
 import pypdfium2 as pdfium
 import rapidocr
-from PIL import Image
+from PIL import Image, ImageFilter, ImageOps
 from rapidocr import RapidOCR
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
@@ -30,11 +34,16 @@ from docling.document_converter import (
     PdfFormatOption,
 )
 
-from workflow.skills import Batch, BatchResult, Detection, Document
+from workflow.skills import Batch, BatchResult, Detection, Document, UnsupportedFormatError
 
 PDF_MAGIC = b"%PDF-"
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 JPEG_MAGIC = b"\xff\xd8\xff"
+BMP_MAGIC = b"BM"
+TIFF_MAGICS = (b"II*\x00", b"MM\x00*")
+OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+ZIP_MAGICS = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
+_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
 
 _SKIP_LABELS = {"page_header", "page_footer"}
 _ASSET_LABELS = {
@@ -75,6 +84,146 @@ def _normalized_bbox(bbox, width: float, height: float) -> list[float]:
     y1 = max(0.0, min(1.0, (height - bbox.t) / height))
     y2 = max(0.0, min(1.0, (height - bbox.b) / height))
     return [round(x1, 6), round(y1, 6), round(x2, 6), round(y2, 6)]
+
+
+def _detect_image_format(data: bytes) -> tuple[str, str] | None:
+    if data.startswith(PNG_MAGIC):
+        return "PNG", ".png"
+    if data.startswith(JPEG_MAGIC):
+        return "JPEG", ".jpg"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "WEBP", ".webp"
+    if data.startswith(BMP_MAGIC):
+        return "BMP", ".bmp"
+    if data.startswith(TIFF_MAGICS):
+        return "TIFF", ".tiff"
+    return None
+
+
+def _sniff_ooxml_suffix(data: bytes) -> str | None:
+    if not data.startswith(ZIP_MAGICS):
+        return None
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            names = {name.lower() for name in archive.namelist()}
+    except zipfile.BadZipFile:
+        return None
+    if "word/document.xml" in names:
+        return ".docx"
+    if "xl/workbook.xml" in names:
+        return ".xlsx"
+    if "ppt/presentation.xml" in names:
+        return ".pptx"
+    return None
+
+
+def _sniff_ole_suffix(data: bytes, hint_suffix: str = "") -> str | None:
+    if not data.startswith(OLE_MAGIC):
+        return None
+    if hint_suffix in {".doc", ".xls", ".ppt"}:
+        return hint_suffix
+    try:
+        import olefile
+
+        with olefile.OleFileIO(io.BytesIO(data)) as ole:
+            streams = {"/".join(entry) for entry in ole.listdir()}
+    except Exception:
+        return None
+    if "WordDocument" in streams:
+        return ".doc"
+    if "Workbook" in streams or "Book" in streams:
+        return ".xls"
+    if "PowerPoint Document" in streams:
+        return ".ppt"
+    return None
+
+
+def _sniff_text_suffix(data: bytes) -> str | None:
+    if not data or b"\x00" in data[:65536]:
+        return None
+    text = None
+    for encoding in ("utf-8-sig", "utf-8", "gb18030"):
+        try:
+            text = data[:65536].decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        return None
+    head = text.lstrip()[:1024].lower()
+    if head.startswith(("<!doctype html", "<html")) or re.search(
+        r"<(html|head|body|table|div|p|h[1-6])\b", head
+    ):
+        return ".html"
+    return ".txt"
+
+
+def _encode_preview_png(image: Image.Image, max_width: int = 1600) -> bytes:
+    preview = image.convert("RGB") if image.mode not in {"RGB", "RGBA"} else image
+    if preview.width > max_width:
+        ratio = max_width / float(preview.width)
+        preview = preview.resize(
+            (max_width, max(1, int(round(preview.height * ratio)))),
+            Image.Resampling.LANCZOS,
+        )
+    buffer = io.BytesIO()
+    preview.save(buffer, format="PNG", optimize=True)
+    return buffer.getvalue()
+
+
+def _box_overlap(
+    anchor_box: list[float],
+    span_box: tuple[float, float, float, float],
+) -> tuple[float, float, bool]:
+    ax1, ay1, ax2, ay2 = anchor_box
+    sx1, sy1, sx2, sy2 = span_box
+    ix1 = max(ax1, sx1)
+    iy1 = max(ay1, sy1)
+    ix2 = min(ax2, sx2)
+    iy2 = min(ay2, sy2)
+    if ix2 <= ix1 or iy2 <= iy1:
+        return 0.0, 0.0, False
+    inter = (ix2 - ix1) * (iy2 - iy1)
+    span_area = max(1e-9, (sx2 - sx1) * (sy2 - sy1))
+    anchor_area = max(1e-9, (ax2 - ax1) * (ay2 - ay1))
+    iou = inter / max(1e-9, span_area + anchor_area - inter)
+    cx = (sx1 + sx2) * 0.5
+    cy = (sy1 + sy2) * 0.5
+    center_inside = ax1 <= cx <= ax2 and ay1 <= cy <= ay2
+    return inter / span_area, iou, center_inside
+
+
+def _block_ocr_confidence(
+    anchors: list[dict],
+    page_spans: dict[int, list[tuple[float, float, float, float, float]]],
+    page_confidences: dict[int, float],
+) -> float | None:
+    matched: list[float] = []
+    fallback_pages: list[int] = []
+    for anchor in anchors:
+        if anchor.get("kind") != "PAGE":
+            continue
+        page_no = anchor.get("page_no")
+        bbox = anchor.get("bbox")
+        if not isinstance(page_no, int) or not isinstance(bbox, list) or len(bbox) != 4:
+            continue
+        fallback_pages.append(page_no)
+        for sx1, sy1, sx2, sy2, score in page_spans.get(page_no, ()):
+            coverage, iou, center_inside = _box_overlap(bbox, (sx1, sy1, sx2, sy2))
+            if coverage >= 0.3 or iou >= 0.05 or center_inside:
+                matched.append(score)
+    if matched:
+        value = sum(matched) / len(matched)
+        return round(max(0.0, min(1.0, value)), 4)
+    fallback_scores = [
+        page_confidences[page_no]
+        for page_no in fallback_pages
+        if page_no in page_confidences
+    ]
+    if fallback_scores:
+        value = sum(fallback_scores) / len(fallback_scores)
+        return round(max(0.0, min(1.0, value)), 4)
+    return None
 
 
 def _garbled_ratio(text: str) -> float:
@@ -360,44 +509,177 @@ class DocumentParsingSkills:
 
 
 
-    def _page_confidences(self, source: Path, pages: list[int]) -> dict[int, float]:
+    def _page_ocr_details(
+        self,
+        source: Path,
+        pages: list[int],
+        *,
+        enhance: bool = False,
+    ) -> tuple[
+        dict[int, float],
+        dict[int, list[tuple[float, float, float, float, float]]],
+    ]:
         try:
             with source.open("rb") as stream:
-                head = stream.read(8)
+                head = stream.read(16)
 
             engine = self._get_rapidocr()
             scores_by_page: dict[int, float] = {}
+            spans_by_page: dict[int, list[tuple[float, float, float, float, float]]] = {}
 
-            if head.startswith(PNG_MAGIC) or head.startswith(JPEG_MAGIC):
-                with Image.open(source) as image:
-                    result = engine(image.convert("RGB"))
+            def collect(page_no: int, pil_image: Image.Image) -> None:
+                image = pil_image.convert("RGB")
+                if enhance:
+                    image = ImageOps.autocontrast(image, cutoff=1).filter(
+                        ImageFilter.SHARPEN
+                    )
+                result = engine(image)
                 scores = getattr(result, "scores", None) or ()
+                boxes = getattr(result, "boxes", None)
+                if boxes is None:
+                    boxes = ()
+                width, height = image.size
+                page_spans: list[tuple[float, float, float, float, float]] = []
+                if width > 0 and height > 0:
+                    for box, score in zip(boxes, scores):
+                        try:
+                            xs = [float(point[0]) for point in box]
+                            ys = [float(point[1]) for point in box]
+                            sx1 = max(0.0, min(1.0, min(xs) / width))
+                            sy1 = max(0.0, min(1.0, min(ys) / height))
+                            sx2 = max(0.0, min(1.0, max(xs) / width))
+                            sy2 = max(0.0, min(1.0, max(ys) / height))
+                            if sx1 < sx2 and sy1 < sy2:
+                                page_spans.append(
+                                    (sx1, sy1, sx2, sy2, float(score))
+                                )
+                        except (TypeError, ValueError, IndexError):
+                            continue
+                if page_spans:
+                    spans_by_page[page_no] = page_spans
                 if scores:
-                    scores_by_page[1] = sum(float(score) for score in scores) / len(scores)
-                return scores_by_page
+                    scores_by_page[page_no] = sum(
+                        float(score) for score in scores
+                    ) / len(scores)
+
+            if _detect_image_format(head) is not None:
+                with Image.open(source) as image:
+                    collect(1, image)
+                return scores_by_page, spans_by_page
 
             pdf = pdfium.PdfDocument(str(source))
             try:
+                scale = 2.5 if enhance else 2.0
                 for page_no in pages:
                     if page_no < 1 or page_no > len(pdf):
                         continue
                     page = pdf[page_no - 1]
-                    image = page.render(scale=2).to_pil()
-                    result = engine(image)
-                    scores = getattr(result, "scores", None) or ()
-                    if scores:
-                        scores_by_page[page_no] = sum(
-                            float(score) for score in scores
-                        ) / len(scores)
+                    image = page.render(scale=scale).to_pil()
+                    collect(page_no, image)
             finally:
                 pdf.close()
 
-            return scores_by_page
+            return scores_by_page, spans_by_page
         except Exception:
-            return {}
+            return {}, {}
+
+    def _page_confidences(self, source: Path, pages: list[int]) -> dict[int, float]:
+        scores_by_page, _ = self._page_ocr_details(source, pages)
+        return scores_by_page
+
+    def _render_preview_fallback(
+        self, source: Path, pages: list[int]
+    ) -> dict[int, bytes]:
+        previews: dict[int, bytes] = {}
+        try:
+            with source.open("rb") as stream:
+                head = stream.read(16)
+            if _detect_image_format(head) is not None:
+                if 1 in pages:
+                    with Image.open(source) as image:
+                        previews[1] = _encode_preview_png(image)
+                return previews
+            if head.startswith(PDF_MAGIC):
+                pdf = pdfium.PdfDocument(str(source))
+                try:
+                    for page_no in pages:
+                        if 1 <= page_no <= len(pdf):
+                            pil = pdf[page_no - 1].render(scale=1.5).to_pil()
+                            previews[page_no] = _encode_preview_png(pil)
+                finally:
+                    pdf.close()
+        except Exception:
+            return previews
+        return previews
+
+    def _prepare_docling_input(
+        self, source: Path, pages: list[int], *, enhance: bool
+    ) -> tuple[Path, Path | None, tuple[int, int] | None]:
+        with source.open("rb") as stream:
+            head = stream.read(16)
+        image_info = _detect_image_format(head)
+        is_pdf = head.startswith(PDF_MAGIC)
+
+        if enhance:
+            temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_enhance_"))
+            if image_info is not None:
+                target = temp_dir / "enhanced.png"
+                with Image.open(source) as image:
+                    enhanced = ImageOps.autocontrast(
+                        image.convert("RGB"), cutoff=1
+                    ).filter(ImageFilter.SHARPEN)
+                    enhanced.save(target, format="PNG")
+                return target, temp_dir, None
+            if is_pdf:
+                pdf = pdfium.PdfDocument(str(source))
+                images: list[Image.Image] = []
+                try:
+                    for page_no in range(1, max(pages) + 1):
+                        if page_no in pages and 1 <= page_no <= len(pdf):
+                            pil = pdf[page_no - 1].render(scale=2.5).to_pil().convert("RGB")
+                            images.append(
+                                ImageOps.autocontrast(pil, cutoff=1).filter(
+                                    ImageFilter.SHARPEN
+                                )
+                            )
+                        else:
+                            images.append(Image.new("RGB", (64, 64), "white"))
+                finally:
+                    pdf.close()
+                if images:
+                    target = temp_dir / "enhanced.pdf"
+                    images[0].save(
+                        target,
+                        format="PDF",
+                        save_all=True,
+                        append_images=images[1:],
+                    )
+                    return target, temp_dir, (min(pages), max(pages))
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+        suffix = source.suffix.lower()
+        if is_pdf and suffix != ".pdf":
+            temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_input_"))
+            target = temp_dir / "source.pdf"
+            shutil.copyfile(source, target)
+            return target, temp_dir, (min(pages), max(pages))
+        if image_info is not None and suffix not in _IMAGE_SUFFIXES:
+            temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_input_"))
+            target = temp_dir / f"source{image_info[1]}"
+            shutil.copyfile(source, target)
+            return target, temp_dir, (min(pages), max(pages))
+        return source, None, (min(pages), max(pages))
 
     def _parse_native(self, source: Path, pages=()) -> BatchResult:
         suffix = source.suffix.lower()
+        if suffix not in _NATIVE_FORMAT_BY_SUFFIX and suffix != ".pptx":
+            data = source.read_bytes()
+            suffix = (
+                _sniff_ooxml_suffix(data)
+                or _sniff_ole_suffix(data, suffix)
+                or _sniff_text_suffix(data)
+                or suffix
+            )
         if suffix == ".csv":
             return self._parse_csv(source)
         if suffix == ".docx":
@@ -1003,13 +1285,20 @@ class DocumentParsingSkills:
 
     def probe(self, stream: BinaryIO) -> Detection:
         data = stream.read()
+        if not data:
+            raise UnsupportedFormatError("empty file")
+
+        suffix = Path(str(getattr(stream, "name", ""))).suffix.lower()
 
         if data.startswith(PDF_MAGIC):
-            pdf = pdfium.PdfDocument(data)
+            try:
+                pdf = pdfium.PdfDocument(data)
+            except Exception as exc:
+                raise UnsupportedFormatError("corrupt PDF") from exc
             try:
                 page_count = len(pdf)
                 if page_count == 0:
-                    raise ValueError("empty PDF")
+                    raise UnsupportedFormatError("empty PDF")
 
                 routes: list[str] = []
                 for index in range(page_count):
@@ -1020,33 +1309,59 @@ class DocumentParsingSkills:
 
                 if all(route == "TEXT" for route in routes):
                     route = "TEXT"
+                    actions = {"SWITCH_OCR"}
                 elif all(route == "OCR" for route in routes):
                     route = "OCR"
+                    actions = {"ENHANCE_OCR"}
                 else:
                     route = "MIXED"
+                    actions = {"SWITCH_OCR", "ENHANCE_OCR"}
 
                 return Detection(
                     format_code="PDF",
                     route_code=route,
                     page_routes=routes,
-                    actions={"SWITCH_OCR"} if route in {"TEXT", "MIXED"} else set(),
+                    actions=actions,
                 )
             finally:
                 pdf.close()
 
-        if data.startswith(PNG_MAGIC) or data.startswith(JPEG_MAGIC):
+        if suffix == ".pdf":
+            raise UnsupportedFormatError("invalid PDF signature")
+
+        image_info = _detect_image_format(data)
+        if image_info is not None:
             return Detection(
-                format_code="IMAGE",
+                format_code=image_info[0],
                 route_code="OCR",
                 page_routes=["OCR"],
-                actions=set(),
+                actions={"ENHANCE_OCR"},
             )
 
-        suffix = Path(str(getattr(stream, "name", ""))).suffix.lower()
+        if suffix in _IMAGE_SUFFIXES:
+            raise UnsupportedFormatError("invalid image signature")
+
+        ooxml_suffix = _sniff_ooxml_suffix(data)
+        if ooxml_suffix is not None:
+            if suffix in {".docx", ".xlsx", ".pptx"} and suffix != ooxml_suffix:
+                raise UnsupportedFormatError("OOXML format mismatch")
+            suffix = ooxml_suffix
+        elif suffix in {".docx", ".xlsx", ".pptx"}:
+            raise UnsupportedFormatError("invalid OOXML archive")
+
+        ole_suffix = _sniff_ole_suffix(data, suffix)
+        if ole_suffix is not None:
+            suffix = ole_suffix
+        elif suffix in {".doc", ".xls", ".ppt"}:
+            raise UnsupportedFormatError("invalid legacy Office file")
+
         if suffix == ".pptx":
             from pptx import Presentation
 
-            presentation = Presentation(io.BytesIO(data))
+            try:
+                presentation = Presentation(io.BytesIO(data))
+            except Exception as exc:
+                raise UnsupportedFormatError("corrupt PPTX") from exc
             slide_count = len(presentation.slides)
             return Detection(
                 format_code="PPTX",
@@ -1058,14 +1373,23 @@ class DocumentParsingSkills:
         if suffix == ".ppt":
             from pptx import Presentation
 
-            target, temp_dir = _convert_legacy_office(
-                Path(str(stream.name)), ".pptx"
-            )
+            stream_name = str(getattr(stream, "name", ""))
+            source_path = Path(stream_name) if stream_name else None
+            staging_dir: Path | None = None
+            if source_path is None or not source_path.is_file():
+                staging_dir = Path(tempfile.mkdtemp(prefix="parsedock_ppt_probe_"))
+                source_path = staging_dir / "input.ppt"
+                source_path.write_bytes(data)
             try:
-                presentation = Presentation(str(target))
-                slide_count = len(presentation.slides)
+                target, temp_dir = _convert_legacy_office(source_path, ".pptx")
+                try:
+                    presentation = Presentation(str(target))
+                    slide_count = len(presentation.slides)
+                finally:
+                    shutil.rmtree(temp_dir, ignore_errors=True)
             finally:
-                shutil.rmtree(temp_dir, ignore_errors=True)
+                if staging_dir is not None:
+                    shutil.rmtree(staging_dir, ignore_errors=True)
             return Detection(
                 format_code="PPT",
                 route_code="NATIVE",
@@ -1073,10 +1397,13 @@ class DocumentParsingSkills:
                 actions=set(),
             )
 
+        if suffix not in _NATIVE_FORMAT_BY_SUFFIX:
+            sniffed = _sniff_text_suffix(data)
+            if sniffed is not None:
+                suffix = sniffed
+
         native_format = _NATIVE_FORMAT_BY_SUFFIX.get(suffix)
         if native_format is not None:
-            if not data:
-                raise ValueError("empty file")
             return Detection(
                 format_code=native_format,
                 route_code="NATIVE",
@@ -1084,7 +1411,7 @@ class DocumentParsingSkills:
                 actions=set(),
             )
 
-        raise ValueError("unsupported format")
+        raise UnsupportedFormatError("unsupported format")
 
     def parse_once(self, source: Path, batch: Batch) -> BatchResult:
         if batch.route == "NATIVE":
@@ -1095,32 +1422,63 @@ class DocumentParsingSkills:
             )
 
         ocr = batch.route == "OCR"
+        enhance = ocr and batch.action == "ENHANCE_OCR"
         pages = list(batch.pages)
         if not pages:
             raise ValueError("parse_once requires a non-empty page list")
 
-        result = self._get_converter(ocr).convert(
-            source,
-            page_range=(min(pages), max(pages)),
+        convert_source, temp_dir, page_range = self._prepare_docling_input(
+            source, pages, enhance=enhance
         )
+        try:
+            convert_kwargs = {}
+            if page_range is not None:
+                convert_kwargs["page_range"] = page_range
+            result = self._get_converter(ocr).convert(
+                convert_source,
+                **convert_kwargs,
+            )
+        finally:
+            if temp_dir is not None:
+                shutil.rmtree(temp_dir, ignore_errors=True)
+
         document = result.document
-        page_confidences = self._page_confidences(source, pages) if ocr else {}
+        page_confidences, page_spans = (
+            self._page_ocr_details(source, pages, enhance=enhance)
+            if ocr
+            else ({}, {})
+        )
         page_texts = {page_no: "" for page_no in pages}
         for text_item in document.texts:
             for provenance in getattr(text_item, "prov", None) or []:
                 if provenance.page_no in page_texts:
                     page_texts[provenance.page_no] += " " + str(text_item.text)
 
+        fallback_previews: dict[int, bytes] | None = None
         parts_by_page: dict[int, dict] = {}
         for page_no in pages:
             page = document.pages.get(page_no)
             if page is None:
                 raise ValueError(f"page {page_no} is missing from conversion")
+            preview_bytes: bytes | None = None
+            page_image_obj = getattr(page, "image", None)
+            pil_image = getattr(page_image_obj, "pil_image", None)
+            if pil_image is not None:
+                try:
+                    preview_bytes = _encode_preview_png(pil_image)
+                except Exception:
+                    preview_bytes = None
+            if preview_bytes is None:
+                if fallback_previews is None:
+                    fallback_previews = self._render_preview_fallback(source, pages)
+                preview_bytes = fallback_previews.get(page_no)
+
             parts_by_page[page_no] = {
                 "page_no": page_no,
                 "width": float(page.size.width),
                 "height": float(page.size.height),
                 "items": [],
+                **({"preview": preview_bytes} if preview_bytes else {}),
             }
 
         for item, _level in document.iterate_items(traverse_pictures=True):
@@ -1187,15 +1545,23 @@ class DocumentParsingSkills:
                     image.save(buffer, format="PNG")
                     data = buffer.getvalue()
 
+                block_confidence = (
+                    _block_ocr_confidence(anchors, page_spans, page_confidences)
+                    if ocr
+                    else 0.9
+                )
+                asset_confidence = (
+                    block_confidence if block_confidence is not None else 0.9
+                )
                 asset_payload = {
                     "data": data,
                     "mime_type": mime_type,
                     "extension": extension,
                     "caption": caption,
-                    "confidence": 0.9,
+                    "confidence": asset_confidence,
                 }
                 text = ""
-                confidence = 0.9
+                confidence = asset_confidence
                 heading_level = None
             else:
                 kind = _KIND_BY_LABEL.get(label)
@@ -1208,7 +1574,9 @@ class DocumentParsingSkills:
                 if kind == "heading":
                     heading_level = int(getattr(item, "level", 1) or 1)
                 confidence = (
-                    page_confidences.get(anchors[0]["page_no"]) if ocr else 1.0
+                    _block_ocr_confidence(anchors, page_spans, page_confidences)
+                    if ocr
+                    else 1.0
                 )
 
             page_part = parts_by_page[anchors[0]["page_no"]]
@@ -1371,6 +1739,11 @@ class DocumentParsingSkills:
             for part in result.parts:
                 part_page = part.get("page_no")
                 page_no = int(part_page) if part_page is not None else None
+                preview_data = part.get("preview")
+                if isinstance(preview_data, (bytes, bytearray)) and preview_data and page_no is not None:
+                    previews_dir = directory / "previews"
+                    previews_dir.mkdir(parents=True, exist_ok=True)
+                    (previews_dir / f"{page_no}.png").write_bytes(bytes(preview_data))
                 part_unit = str(part.get("unit") or "file")
                 for item in part.get("items", []):
                     block_no = len(blocks) + 1

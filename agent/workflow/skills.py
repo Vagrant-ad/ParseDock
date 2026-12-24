@@ -35,6 +35,10 @@ class TemporaryParseError(Exception):
     """当前批次可在相同路线上再执行一次"""
 
 
+class UnsupportedFormatError(ValueError):
+    """输入文件为空、损坏或格式不受支持"""
+
+
 class RepairRequired(Exception):
     """硬校验失败且 Skill 能定位到需要修复的块"""
 

@@ -48,6 +48,7 @@ class Execution(BaseModel):
     digest: str
     worker: Worker
     bundle_digest: str | None = None
+    source_name: str = "input"
 
 
 class ProbeResult(BaseModel):

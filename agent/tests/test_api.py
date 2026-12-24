@@ -63,3 +63,51 @@ def test_handler_failure_uses_contract_error(client_factory):
         assert response.status_code == 503
         assert response.json()["retryable"] is True
         assert "private diagnostic" not in response.text
+
+
+def test_probe_preserves_filename_and_maps_unsupported_format_to_415(client_factory):
+    from workflow.skills import UnsupportedFormatError
+
+    seen = []
+
+    def probe(stream):
+        seen.append(getattr(stream, "name", ""))
+        if seen[-1].endswith(".bad"):
+            raise UnsupportedFormatError("bad format")
+        return {"format_code": "DOCX", "route_code": "NATIVE"}
+
+    with client_factory(probe=probe) as client:
+        ok = client.post("/internal/v1/probe", files={"file": ("report.docx", b"PK")})
+        assert ok.status_code == 200
+        assert ok.json() == {"format_code": "DOCX", "route_code": "NATIVE"}
+
+        bad = client.post("/internal/v1/probe", files={"file": ("fake.bad", b"nope")})
+        assert bad.status_code == 415
+        assert bad.json()["code"] == "UNSUPPORTED_FORMAT"
+        assert bad.json()["retryable"] is False
+
+    assert seen == ["report.docx", "fake.bad"]
+
+
+def test_runs_preserve_source_suffix_while_keeping_canonical_input(client_factory, upload, tmp_path):
+    from zipfile import ZipFile
+    from test_runs import RUNS, wait_for
+
+    seen_suffix = []
+
+    def execute(meta, source, bundle, report):
+        seen_suffix.append(source.suffix)
+        assert source.read_bytes() == b"sample"
+        with ZipFile(bundle, "w") as archive:
+            archive.writestr("candidate.json", "{}")
+
+    with client_factory(execute=execute) as client:
+        files = upload()
+        files["file"] = ("demo.docx", b"sample")
+        assert client.post(RUNS, files=files).status_code == 202
+        assert wait_for(client, "READY")["progress"] == 100
+
+    assert seen_suffix == [".docx"]
+    assert list(tmp_path.glob("*/input"))
+    assert not list(tmp_path.glob("*/input.docx"))
+

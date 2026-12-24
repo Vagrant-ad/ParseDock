@@ -344,8 +344,8 @@ npm --prefix web run dev
 uv sync --directory agent --frozen --python 3.13.2
 uv run --directory agent --frozen python -m pytest -q
 
-# 先通过环境变量配置 AGENT_TOKEN，保持单进程
-uv run --directory agent --frozen uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+# 先通过环境变量配置 AGENT_TOKEN，保持单进程（正式解析入口）
+uv run --directory agent --frozen uvicorn app.main:create_production_app --factory --host 127.0.0.1 --port 8000
 
 # 契约 · 在已安装 openapi-spec-validator 和 jsonschema 的环境执行
 python -m openapi_spec_validator contracts/openapi.json

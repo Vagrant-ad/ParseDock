@@ -573,7 +573,7 @@ public class WorkerService {
         try {
             temp = Files.createTempFile(
                 "parsedock-worker-source-",
-                ".bin"
+                sourceExtension(source)
             );
             try (
                 InputStream input =
@@ -602,6 +602,45 @@ public class WorkerService {
             deleteQuietly(temp);
             throw new WorkerFailure("STORAGE_UNAVAILABLE", true);
         }
+    }
+
+    private String sourceExtension(SourceFileEntity source) {
+        String format = source.getFormatCode() == null
+            ? ""
+            : source.getFormatCode().trim().toUpperCase(Locale.ROOT);
+        String byFormat = switch (format) {
+            case "PDF" -> ".pdf";
+            case "PNG" -> ".png";
+            case "JPEG", "JPG" -> ".jpg";
+            case "TIFF" -> ".tiff";
+            case "BMP" -> ".bmp";
+            case "WEBP" -> ".webp";
+            case "DOCX" -> ".docx";
+            case "DOC" -> ".doc";
+            case "PPTX" -> ".pptx";
+            case "PPT" -> ".ppt";
+            case "XLSX" -> ".xlsx";
+            case "XLS" -> ".xls";
+            case "CSV" -> ".csv";
+            case "HTML", "HTM" -> ".html";
+            case "MD", "MARKDOWN" -> ".md";
+            case "TXT" -> ".txt";
+            default -> null;
+        };
+        if (byFormat != null) {
+            return byFormat;
+        }
+        String name = source.getFileName();
+        if (StringUtils.hasText(name)) {
+            int dot = name.lastIndexOf('.');
+            if (dot > 0 && dot < name.length() - 1) {
+                String ext = name.substring(dot).toLowerCase(Locale.ROOT);
+                if (ext.matches("\\.[a-z0-9]{1,10}")) {
+                    return ext;
+                }
+            }
+        }
+        return ".bin";
     }
 
     private void validateStartResult(

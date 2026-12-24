@@ -8,9 +8,21 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError
 
 from workflow.replay import ReplayError
+from workflow.skills import UnsupportedFormatError
 
 from .models import Diff, Internal, ProbeResult, Worker
 from .runs import Conflict
+
+
+class _NamedStream:
+    """为 FastAPI SpooledTemporaryFile 补齐上传文件名，便于探测保留扩展名"""
+
+    def __init__(self, stream, filename: str | None):
+        self._stream = stream
+        self.name = filename or ""
+
+    def __getattr__(self, item):
+        return getattr(self._stream, item)
 
 router = APIRouter(prefix="/internal/v1")
 logger = logging.getLogger(__name__)
@@ -42,6 +54,8 @@ async def invoke(handler, *args):
         return await run_in_threadpool(handler, *args)
     except ReplayError as exc:
         return error(exc.status, exc.code, str(exc))
+    except UnsupportedFormatError:
+        return error(415, "UNSUPPORTED_FORMAT", "不支持的或损坏的文件格式")
     except Exception as exc:
         logger.error("内部能力调用失败 type=%s", type(exc).__name__)
         return error(503, "SERVICE_UNAVAILABLE", "内部服务调用失败")
@@ -51,7 +65,7 @@ async def invoke(handler, *args):
 async def probe(request: Request, file: UploadFile):
     if not await valid_parts(request, "file"):
         return invalid()
-    return await invoke(request.app.state.probe, file.file)
+    return await invoke(request.app.state.probe, _NamedStream(file.file, file.filename))
 
 
 @router.post("/runs", status_code=202)
@@ -68,7 +82,7 @@ async def start(request: Request, file: UploadFile, meta: Annotated[str | Upload
     except ValidationError:
         return invalid()
     try:
-        state = await run_in_threadpool(request.app.state.runs.submit, params, file.file)
+        state = await run_in_threadpool(request.app.state.runs.submit, params, file.file, file.filename)
     except Conflict:
         return error(409, "REQUEST_CONFLICT", "请求号已用于其他输入", params.request_no)
     except OSError:

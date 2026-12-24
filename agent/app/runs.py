@@ -1,8 +1,11 @@
 import logging
+import os
+import re
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import file_digest, sha256
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from threading import Lock
 from typing import BinaryIO
@@ -13,6 +16,16 @@ from .models import Execution, Internal, Step, Worker
 logger = logging.getLogger(__name__)
 Report = Callable[[int, Step], None]
 Executor = Callable[[Internal, Path, Path, Report], None]
+_SAFE_SUFFIX = re.compile(r"^\.[a-z0-9]{1,10}$")
+
+
+def _safe_source_name(filename: str | None) -> str:
+    if not filename:
+        return "input"
+    suffix = Path(filename).suffix.lower()
+    if _SAFE_SUFFIX.fullmatch(suffix):
+        return f"input{suffix}"
+    return "input"
 
 
 class Conflict(Exception):
@@ -74,7 +87,7 @@ class RunManager:
         temp.replace(directory / "execution.json")
         self.records[number] = record
 
-    def submit(self, meta: Internal, stream: BinaryIO):
+    def submit(self, meta: Internal, stream: BinaryIO, filename: str | None = None):
         if self.execute is None and self.get(meta.request_no) is None:
             return None
         self.root.mkdir(parents=True, exist_ok=True)
@@ -86,9 +99,9 @@ class RunManager:
                 while chunk := stream.read(1024 * 1024):
                     digest.update(chunk)
                     target.write(chunk)
-            return self.register(meta, source, digest.hexdigest())
+            return self.register(meta, source, digest.hexdigest(), _safe_source_name(filename))
 
-    def register(self, meta: Internal, source: Path, digest: str):
+    def register(self, meta: Internal, source: Path, digest: str, source_name: str = "input"):
         number = meta.request_no
         with self.lock:
             existing = self.records.get(number)
@@ -101,7 +114,7 @@ class RunManager:
                 raise UnreadableRun
             directory.mkdir(parents=True, exist_ok=True)
             target = source.replace(directory / "input")
-            record = Execution(meta=meta, digest=digest, worker=Worker())
+            record = Execution(meta=meta, digest=digest, worker=Worker(), source_name=source_name)
             try:
                 self.save(record)
             except OSError:
@@ -124,8 +137,25 @@ class RunManager:
             with self.lock:
                 self.save(record.model_copy(update={"worker": worker}))
 
+        raw_input = directory / "input"
+        source = raw_input
+        alias: Path | None = None
+        if record.source_name and record.source_name != "input" and Path(record.source_name).name == record.source_name:
+            alias = directory / record.source_name
+            try:
+                if alias.exists():
+                    alias.unlink()
+                try:
+                    os.link(raw_input, alias)
+                except OSError:
+                    copyfile(raw_input, alias)
+                source = alias
+            except OSError:
+                alias = None
+                source = raw_input
+
         try:
-            self.execute(record.meta, directory / "input", bundle, report)
+            self.execute(record.meta, source, bundle, report)
             if not is_zipfile(bundle):
                 raise ValueError("候选包无效")
             with bundle.open("rb") as stream:
@@ -134,6 +164,12 @@ class RunManager:
         except Exception as exc:
             logger.error("解析执行失败 request_no=%s type=%s", number, type(exc).__name__)
             worker = worker.model_copy(update={"state": "FAILED", "error_code": "EXECUTION_FAILED"})
+        finally:
+            if alias is not None:
+                try:
+                    alias.unlink(missing_ok=True)
+                except OSError:
+                    pass
         with self.lock:
             try:
                 self.save(record.model_copy(update={"worker": worker}))

@@ -132,7 +132,8 @@ def recompute(manager, skills, archive, record, step, snapshot, root):
     meta = record.meta
     previous = record.worker.steps[:step.step_no - 1]
     nodes = {fn.__name__.upper(): fn for fn, _, _ in workflow_nodes(skills)}
-    state = dict(meta=meta, attempt=step.attempt, source=root / "input", bundle=root / "bundle.zip")
+    source_name = record.source_name if Path(record.source_name).name == record.source_name else "input"
+    state = dict(meta=meta, attempt=step.attempt, source=root / source_name, bundle=root / "bundle.zip")
     if step.outcome != "OK" or code not in nodes:
         raise ReplayError(422, "NOT_REPLAYABLE", "缺少当前步骤的复算能力")
     if code in {"PROBE", "PARSE", "RETRY", "ASSEMBLE", "MERGE", "VALIDATE", "ASSESS"} and skills is None:

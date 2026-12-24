@@ -141,7 +141,10 @@ public class FileService {
         boolean objectStored = false;
 
         try {
-            tempFile = Files.createTempFile("parsedock-upload-", ".tmp");
+            tempFile = Files.createTempFile(
+                "parsedock-upload-",
+                safeExtension(originalFilename, ".tmp")
+            );
             try (
                 InputStream input = inputSource.open();
                 OutputStream output = Files.newOutputStream(
@@ -376,6 +379,19 @@ public class FileService {
             value = "upload";
         }
         return value.length() > 255 ? value.substring(0, 255) : value;
+    }
+
+    private String safeExtension(String filename, String fallback) {
+        String normalized = normalizeFileName(filename);
+        int dot = normalized.lastIndexOf('.');
+        if (dot <= 0 || dot == normalized.length() - 1) {
+            return fallback;
+        }
+        String ext = normalized.substring(dot).toLowerCase(Locale.ROOT);
+        if (ext.matches("\\.[a-z0-9]{1,10}")) {
+            return ext;
+        }
+        return fallback;
     }
 
     private byte[] sha256(Path file) {

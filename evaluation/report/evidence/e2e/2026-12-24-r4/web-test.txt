@@ -1,0 +1,93 @@
+
+> parsedock-web@0.1.0 test
+> vitest run && node --test src/workbench/dev/access.test.mjs --run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/Downloads/ParseDock/web[39m
+
+ [32m✓[39m src/workbench/originalDoc.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 124[2mms[22m[39m
+ [32m✓[39m src/workbench/model.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/router.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/utils/format.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m60 passed[39m[22m[90m (60)[39m
+[2m   Start at [22m 22:33:20
+[2m   Duration [22m 737ms[2m (import 38%, tests 34%, worker 16%, transform 12%)[22m
+
+TAP version 13
+# Subtest: 完整权限读取固定版本并保留锚点和质量标记
+ok 1 - 完整权限读取固定版本并保留锚点和质量标记
+  ---
+  duration_ms: 1.9462
+  type: 'test'
+  ...
+# Subtest: 受限权限不会请求正文或预览
+ok 2 - 受限权限不会请求正文或预览
+  ---
+  duration_ms: 0.4199
+  type: 'test'
+  ...
+# Subtest: 固定请求和版本，拒绝错版及取消后迟到的响应
+ok 3 - 固定请求和版本，拒绝错版及取消后迟到的响应
+  ---
+  duration_ms: 0.7243
+  type: 'test'
+  ...
+# Subtest: 所有者通过 getRun 确认 full，并从自己的文档列表获取文件名
+ok 4 - 所有者通过 getRun 确认 full，并从自己的文档列表获取文件名
+  ---
+  duration_ms: 0.4926
+  type: 'test'
+  ...
+# Subtest: 文件名读取失败不阻止所有者查看已确认版本
+ok 5 - 文件名读取失败不阻止所有者查看已确认版本
+  ---
+  duration_ms: 0.3506
+  type: 'test'
+  ...
+# Subtest: 管理员在无权读取正文时降级为仅定位，普通用户降级为拒绝且不读取文件列表
+ok 6 - 管理员在无权读取正文时降级为仅定位，普通用户降级为拒绝且不读取文件列表
+  ---
+  duration_ms: 1.1005
+  type: 'test'
+  ...
+# Subtest: 管理员本人仍为 full；任务号不匹配或无法确认权限时一律降级 denied
+ok 7 - 管理员本人仍为 full；任务号不匹配或无法确认权限时一律降级 denied
+  ---
+  duration_ms: 0.4335
+  type: 'test'
+  ...
+# Subtest: 授权探测支持取消，迟到响应不会继续读取文件名
+ok 8 - 授权探测支持取消，迟到响应不会继续读取文件名
+  ---
+  duration_ms: 0.3239
+  type: 'test'
+  ...
+# Subtest: 仅定位权限只调用 getLocation，并校验固定版本
+ok 9 - 仅定位权限只调用 getLocation，并校验固定版本
+  ---
+  duration_ms: 0.7635
+  type: 'test'
+  ...
+# Subtest: UI-V04: 管理员访问他人结果且 getRun 返回 access_level=location 时进入仅定位视图，不请求文件列表或正文
+ok 10 - UI-V04: 管理员访问他人结果且 getRun 返回 access_level=location 时进入仅定位视图，不请求文件列表或正文
+  ---
+  duration_ms: 0.558
+  type: 'test'
+  ...
+# Subtest: 显式 access_level 为 full、denied 或未知值时的边界行为
+ok 11 - 显式 access_level 为 full、denied 或未知值时的边界行为
+  ---
+  duration_ms: 0.5221
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 170.7416

@@ -1,14 +1,14 @@
 {
   "case_code": "PDF-DIG-001",
-  "request_no": "eval-d9ef838a4f3e40229a49fc87",
+  "request_no": "eval-2b23c60bd412462ab9d4319f",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T19:05:06+08:00",
-  "finished_at": "2026-12-24T19:05:24+08:00",
-  "elapsed_seconds": 18.229,
+  "accepted_at": "2026-12-24T22:28:15+08:00",
+  "finished_at": "2026-12-24T22:28:31+08:00",
+  "elapsed_seconds": 16.222,
   "error_code": null,
   "ir": {
-    "request_no": "eval-d9ef838a4f3e40229a49fc87",
+    "request_no": "eval-2b23c60bd412462ab9d4319f",
     "schema_ver": "1.0",
     "page_count": 4,
     "blocks": [
@@ -282,7 +282,7 @@
         "type": "paragraph",
         "parent_no": 12,
         "heading_level": null,
-        "text": "三号机房有五台终端无法开机，初步判断为电源模块故障。四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。部分机房的网线标签脱落，需要重新粘贴标识。",
+        "text": "三号机房有五台终端无法开机，初步判断为电源模块故障。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -301,6 +301,50 @@
       {
         "block_no": 14,
         "read_order": 14,
+        "type": "paragraph",
+        "parent_no": 12,
+        "heading_level": null,
+        "text": "四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.238575,
+              0.640623,
+              0.297135
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 15,
+        "read_order": 15,
+        "type": "paragraph",
+        "parent_no": 12,
+        "heading_level": null,
+        "text": "部分机房的网线标签脱落，需要重新粘贴标识。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.238575,
+              0.640623,
+              0.297135
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 16,
+        "read_order": 16,
         "type": "heading",
         "parent_no": null,
         "heading_level": 1,
@@ -321,10 +365,10 @@
         ]
       },
       {
-        "block_no": 15,
-        "read_order": 15,
+        "block_no": 17,
+        "read_order": 17,
         "type": "paragraph",
-        "parent_no": 14,
+        "parent_no": 16,
         "heading_level": null,
         "text": "对故障终端登记报修，并在一周内完成复核。",
         "confidence": 1.0,
@@ -343,10 +387,10 @@
         ]
       },
       {
-        "block_no": 16,
-        "read_order": 16,
+        "block_no": 18,
+        "read_order": 18,
         "type": "paragraph",
-        "parent_no": 14,
+        "parent_no": 16,
         "heading_level": null,
         "text": "联系维修人员检查四号机房投影仪，必要时更换灯泡。",
         "confidence": 1.0,
@@ -365,10 +409,10 @@
         ]
       },
       {
-        "block_no": 17,
-        "read_order": 17,
+        "block_no": 19,
+        "read_order": 19,
         "type": "paragraph",
-        "parent_no": 14,
+        "parent_no": 16,
         "heading_level": null,
         "text": "补全网线标签，统一采用机房编号加端口号的命名规则。",
         "confidence": 1.0,
@@ -387,10 +431,10 @@
         ]
       },
       {
-        "block_no": 18,
-        "read_order": 18,
+        "block_no": 20,
+        "read_order": 20,
         "type": "paragraph",
-        "parent_no": 14,
+        "parent_no": 16,
         "heading_level": null,
         "text": "每次巡检后及时更新设备台账，保留纸质与电子记录各一份。",
         "confidence": 1.0,
@@ -409,8 +453,8 @@
         ]
       },
       {
-        "block_no": 19,
-        "read_order": 19,
+        "block_no": 21,
+        "read_order": 21,
         "type": "heading",
         "parent_no": null,
         "heading_level": 1,
@@ -431,10 +475,10 @@
         ]
       },
       {
-        "block_no": 20,
-        "read_order": 20,
+        "block_no": 22,
+        "read_order": 22,
         "type": "paragraph",
-        "parent_no": 19,
+        "parent_no": 21,
         "heading_level": null,
         "text": "整体运行状况良好，个别设备故障已登记，不影响正常教学安排。",
         "confidence": 1.0,
@@ -453,10 +497,10 @@
         ]
       },
       {
-        "block_no": 21,
-        "read_order": 21,
+        "block_no": 23,
+        "read_order": 23,
         "type": "paragraph",
-        "parent_no": 19,
+        "parent_no": 21,
         "heading_level": null,
         "text": "建议每月开展一次例行巡检，并将结果汇总归档。",
         "confidence": 1.0,
@@ -475,10 +519,10 @@
         ]
       },
       {
-        "block_no": 22,
-        "read_order": 22,
+        "block_no": 24,
+        "read_order": 24,
         "type": "paragraph",
-        "parent_no": 19,
+        "parent_no": 21,
         "heading_level": null,
         "text": "巡检人：实训中心值班组",
         "confidence": 1.0,
@@ -497,10 +541,10 @@
         ]
       },
       {
-        "block_no": 23,
-        "read_order": 23,
+        "block_no": 25,
+        "read_order": 25,
         "type": "paragraph",
-        "parent_no": 19,
+        "parent_no": 21,
         "heading_level": null,
         "text": "日期：2026 年 12 月 22 日",
         "confidence": 1.0,
@@ -523,7 +567,7 @@
     "quality": {
       "quality_score": 1.0,
       "unit": "block",
-      "checked": 23,
+      "checked": 25,
       "warned": 0,
       "rule_ver": "1",
       "checks": {

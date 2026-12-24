@@ -1,0 +1,63 @@
+logged in as e_eval_f75b0bd1
+[1/20] PDF-DIG-001 route=TEXT size=38046
+  -> DONE rev=1 err=None elapsed=16.222s
+[2/20] PDF-DIG-002 route=TEXT size=50677
+  -> DONE rev=1 err=None elapsed=10.088s
+[3/20] PDF-DIG-003 route=TEXT size=15160
+  -> DONE rev=1 err=None elapsed=10.074s
+[4/20] PDF-DIG-100 route=TEXT size=91878
+  -> DONE rev=1 err=None elapsed=72.281s
+[5/20] PDF-SCAN-001 route=OCR size=355520
+  -> DONE rev=1 err=None elapsed=26.131s
+[6/20] PDF-SCAN-002 route=OCR size=1783968
+  -> WARNED rev=1 err=None elapsed=22.175s
+[7/20] PDF-MIX-001 route=MIXED size=143072
+  -> DONE rev=1 err=None elapsed=12.091s
+[8/20] IMG-IMG-001 route=OCR size=106897
+  -> DONE rev=1 err=None elapsed=12.075s
+[9/20] DOC-DOCX-001 route=NATIVE size=54807
+  -> DONE rev=1 err=None elapsed=6.06s
+[10/20] DOC-FORMULA-001 route=NATIVE size=36781
+  -> DONE rev=1 err=None elapsed=6.058s
+[11/20] DOC-DOC-001 route=NATIVE size=104448
+  -> DONE rev=1 err=None elapsed=12.079s
+[12/20] PPT-PPTX-001 route=NATIVE size=52743
+  -> DONE rev=1 err=None elapsed=14.077s
+[13/20] XLS-XLSX-001 route=NATIVE size=5979
+  -> DONE rev=1 err=None elapsed=6.054s
+[14/20] CSV-CSV-001 route=NATIVE size=327
+  -> DONE rev=1 err=None elapsed=6.05s
+[15/20] HTM-HTML-001 route=NATIVE size=1055
+  -> DONE rev=1 err=None elapsed=6.053s
+[16/20] TXT-TXT-001 route=NATIVE size=846
+  -> DONE rev=1 err=None elapsed=6.054s
+[17/20] MD-MD-001 route=NATIVE size=612
+  -> DONE rev=1 err=None elapsed=6.061s
+[18/20] ERR-CORRUPT-001 route=AUTO size=20925
+  rejected 415 UNSUPPORTED_FORMAT: {"request_no":null,"code":"UNSUPPORTED_FORMAT","message":"不支持的或损坏的文件格式","retryable":false}
+[19/20] ERR-FAKE-001 route=AUTO size=1380
+  rejected 415 UNSUPPORTED_FORMAT: {"request_no":null,"code":"UNSUPPORTED_FORMAT","message":"不支持的或损坏的文件格式","retryable":false}
+[20/20] EDGE-EMPTY-001 route=AUTO size=0
+  rejected 422 EMPTY_FILE: {"request_no":null,"code":"EMPTY_FILE","message":"上传文件内容为空","retryable":false}
+
+=== SUMMARY ===
+('PDF-DIG-001', 'DONE', None, 16.222, 1)
+('PDF-DIG-002', 'DONE', None, 10.088, 1)
+('PDF-DIG-003', 'DONE', None, 10.074, 1)
+('PDF-DIG-100', 'DONE', None, 72.281, 1)
+('PDF-SCAN-001', 'DONE', None, 26.131, 1)
+('PDF-SCAN-002', 'WARNED', None, 22.175, 1)
+('PDF-MIX-001', 'DONE', None, 12.091, 1)
+('IMG-IMG-001', 'DONE', None, 12.075, 1)
+('DOC-DOCX-001', 'DONE', None, 6.06, 1)
+('DOC-FORMULA-001', 'DONE', None, 6.058, 1)
+('DOC-DOC-001', 'DONE', None, 12.079, 1)
+('PPT-PPTX-001', 'DONE', None, 14.077, 1)
+('XLS-XLSX-001', 'DONE', None, 6.054, 1)
+('CSV-CSV-001', 'DONE', None, 6.05, 1)
+('HTM-HTML-001', 'DONE', None, 6.053, 1)
+('TXT-TXT-001', 'DONE', None, 6.054, 1)
+('MD-MD-001', 'DONE', None, 6.061, 1)
+('ERR-CORRUPT-001', 'REJECTED_415', 'UNSUPPORTED_FORMAT')
+('ERR-FAKE-001', 'REJECTED_415', 'UNSUPPORTED_FORMAT')
+('EDGE-EMPTY-001', 'REJECTED_422', 'EMPTY_FILE')

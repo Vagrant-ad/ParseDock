@@ -1,0 +1,300 @@
+{
+  "ids": [
+    "V01 login page rendered tokens/input/button/label/card measured",
+    "V01 new parse page card/title/label/button measured",
+    "V02 1360x850 measured expanded/collapsed/re-expanded + overflow",
+    "V02 1280x800 measured expanded/collapsed/re-expanded + overflow",
+    "V02 1920x1080 measured expanded/collapsed/re-expanded + overflow"
+  ],
+  "tokens": {
+    "background": "#f5f7fa",
+    "surface": "#ffffff",
+    "foreground": "#17263d",
+    "muted-foreground": "#5c6e86",
+    "border": "#dfe5ee",
+    "input": "#d4deea",
+    "primary": "#235bca",
+    "primary-hover": "#1548a9",
+    "primary-foreground": "#ffffff",
+    "accent": "#edf4ff",
+    "focus-ring": "",
+    "table-header": "#f8fafd",
+    "success": "#107250",
+    "success-bg": "#e3f6ed",
+    "warning": "#995106",
+    "warning-bg": "#fff3d7",
+    "destructive": "#b53636",
+    "destructive-bg": "#ffebea",
+    "neutral": "#55657b",
+    "neutral-bg": "#eef1f6",
+    "paper-surround": "#edf1f7"
+  },
+  "components": {
+    "loginInput": {
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 61)",
+      "borderColor": "rgb(212, 222, 234)",
+      "radius": "7px",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "lineHeight": "20px",
+      "height": "40px",
+      "width": 364,
+      "fontFamily": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "padding": "4px 12px 4px 36px"
+    },
+    "loginButton": {
+      "bg": "rgb(35, 91, 202)",
+      "color": "rgb(255, 255, 255)",
+      "borderColor": "rgb(223, 229, 238)",
+      "radius": "7px",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "lineHeight": "20px",
+      "height": "40px",
+      "width": 364,
+      "fontFamily": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "padding": "8px 16px"
+    },
+    "authCard": {
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(23, 38, 61)",
+      "borderColor": "rgb(223, 229, 238)",
+      "radius": "14px",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "lineHeight": "22.4px",
+      "height": "474.125px",
+      "width": 430,
+      "fontFamily": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "padding": "32px"
+    },
+    "authLabel": {
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 61)",
+      "borderColor": "rgb(223, 229, 238)",
+      "radius": "0px",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "lineHeight": "14px",
+      "height": "60px",
+      "width": 364,
+      "fontFamily": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "padding": "0px"
+    },
+    "newCard": {
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(23, 38, 61)",
+      "borderColor": "rgb(223, 229, 238)",
+      "radius": "12px",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "lineHeight": "22.4px",
+      "height": "507.172px",
+      "width": 617.28125,
+      "fontFamily": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "padding": "22px"
+    },
+    "pageTitle": {
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(23, 38, 61)",
+      "borderColor": "rgb(223, 229, 238)",
+      "radius": "0px",
+      "fontSize": "24px",
+      "fontWeight": "600",
+      "lineHeight": "38.4px",
+      "height": "38.3906px",
+      "width": 221,
+      "fontFamily": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "padding": "0px"
+    },
+    "label": null,
+    "primaryButton": {
+      "bg": "rgb(35, 91, 202)",
+      "color": "rgb(255, 255, 255)",
+      "borderColor": "rgb(223, 229, 238)",
+      "radius": "7px",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "lineHeight": "20px",
+      "height": "36px",
+      "width": 379.703125,
+      "fontFamily": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "padding": "8px 16px"
+    }
+  },
+  "shell": [
+    {
+      "viewport": "1360x850",
+      "expanded": {
+        "asideW": 218,
+        "headerH": 68,
+        "headerPosition": "sticky",
+        "docClient": 1360,
+        "docScroll": 1345,
+        "mainClient": 1127,
+        "mainScroll": 1127,
+        "bodyClient": 1345,
+        "bodyScroll": 1345
+      },
+      "collapsed": {
+        "asideW": 74,
+        "headerH": 68,
+        "headerPosition": "sticky",
+        "docClient": 1360,
+        "docScroll": 1345,
+        "mainClient": 1271,
+        "mainScroll": 1271,
+        "bodyClient": 1345,
+        "bodyScroll": 1345
+      },
+      "reExpanded": {
+        "asideW": 218,
+        "headerH": 68,
+        "headerPosition": "sticky",
+        "docClient": 1360,
+        "docScroll": 1345,
+        "mainClient": 1127,
+        "mainScroll": 1127,
+        "bodyClient": 1345,
+        "bodyScroll": 1345
+      }
+    },
+    {
+      "viewport": "1280x800",
+      "expanded": {
+        "asideW": 218,
+        "headerH": 68,
+        "headerPosition": "sticky",
+        "docClient": 1280,
+        "docScroll": 1265,
+        "mainClient": 1047,
+        "mainScroll": 1047,
+        "bodyClient": 1265,
+        "bodyScroll": 1265
+      },
+      "collapsed": {
+        "asideW": 74,
+        "headerH": 68,
+        "headerPosition": "sticky",
+        "docClient": 1280,
+        "docScroll": 1265,
+        "mainClient": 1191,
+        "mainScroll": 1191,
+        "bodyClient": 1265,
+        "bodyScroll": 1265
+      },
+      "reExpanded": {
+        "asideW": 218,
+        "headerH": 68,
+        "headerPosition": "sticky",
+        "docClient": 1280,
+        "docScroll": 1265,
+        "mainClient": 1047,
+        "mainScroll": 1047,
+        "bodyClient": 1265,
+        "bodyScroll": 1265
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "expanded": {
+        "asideW": 218,
+        "headerH": 68,
+        "headerPosition": "sticky",
+        "docClient": 1920,
+        "docScroll": 1905,
+        "mainClient": 1687,
+        "mainScroll": 1687,
+        "bodyClient": 1905,
+        "bodyScroll": 1905
+      },
+      "collapsed": {
+        "asideW": 74,
+        "headerH": 68,
+        "headerPosition": "sticky",
+        "docClient": 1920,
+        "docScroll": 1905,
+        "mainClient": 1831,
+        "mainScroll": 1831,
+        "bodyClient": 1905,
+        "bodyScroll": 1905
+      },
+      "reExpanded": {
+        "asideW": 218,
+        "headerH": 68,
+        "headerPosition": "sticky",
+        "docClient": 1920,
+        "docScroll": 1905,
+        "mainClient": 1687,
+        "mainScroll": 1687,
+        "bodyClient": 1905,
+        "bodyScroll": 1905
+      }
+    }
+  ],
+  "tokenCheck": {
+    "background": true,
+    "surface": true,
+    "foreground": true,
+    "muted-foreground": true,
+    "border": true,
+    "input": true,
+    "primary": true,
+    "primary-hover": true,
+    "primary-foreground": true,
+    "accent": true,
+    "focus-ring": false,
+    "table-header": true,
+    "success": true,
+    "success-bg": true,
+    "warning": true,
+    "warning-bg": true,
+    "destructive": true,
+    "destructive-bg": true,
+    "neutral": true,
+    "neutral-bg": true,
+    "paper-surround": true
+  },
+  "tokenMismatches": [
+    "focus-ring"
+  ],
+  "summary": {
+    "tokensAllMatch": false,
+    "shellSizes": [
+      {
+        "viewport": "1360x850",
+        "expandedAside": 218,
+        "collapsedAside": 74,
+        "reExpandedAside": 218,
+        "header": 68,
+        "expOverflow": -15,
+        "colOverflow": -15,
+        "expMainOverflow": 0,
+        "colMainOverflow": 0
+      },
+      {
+        "viewport": "1280x800",
+        "expandedAside": 218,
+        "collapsedAside": 74,
+        "reExpandedAside": 218,
+        "header": 68,
+        "expOverflow": -15,
+        "colOverflow": -15,
+        "expMainOverflow": 0,
+        "colMainOverflow": 0
+      },
+      {
+        "viewport": "1920x1080",
+        "expandedAside": 218,
+        "collapsedAside": 74,
+        "reExpandedAside": 218,
+        "header": 68,
+        "expOverflow": -15,
+        "colOverflow": -15,
+        "expMainOverflow": 0,
+        "colMainOverflow": 0
+      }
+    ]
+  }
+}

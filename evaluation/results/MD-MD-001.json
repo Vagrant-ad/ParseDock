@@ -1,14 +1,14 @@
 {
   "case_code": "MD-MD-001",
-  "request_no": "eval-de8aedb54fc74a20b7a4c2c8",
+  "request_no": "eval-495e3c1be6d9448ca545f4cd",
   "rev_no": 1,
   "status": "DONE",
-  "accepted_at": "2026-12-24T19:09:14+08:00",
-  "finished_at": "2026-12-24T19:09:18+08:00",
-  "elapsed_seconds": 4.051,
+  "accepted_at": "2026-12-24T22:32:19+08:00",
+  "finished_at": "2026-12-24T22:32:25+08:00",
+  "elapsed_seconds": 6.061,
   "error_code": null,
   "ir": {
-    "request_no": "eval-de8aedb54fc74a20b7a4c2c8",
+    "request_no": "eval-495e3c1be6d9448ca545f4cd",
     "schema_ver": "1.0",
     "page_count": null,
     "blocks": [
@@ -66,19 +66,51 @@
         "type": "list",
         "parent_no": 3,
         "heading_level": null,
-        "text": "- 样本清单：`evaluation/cases/cases.json`\n- 人工标注：`evaluation/annotations/<case_code>.json`\n- 运行结果：`evaluation/results/<case_code>.json`",
+        "text": "样本清单：evaluation/cases/cases.json",
         "confidence": 1.0,
         "anchors": [
           {
             "part_no": 1,
             "kind": "NODE",
-            "node_path": "line:7-9"
+            "node_path": "line:7-7"
           }
         ]
       },
       {
         "block_no": 5,
         "read_order": 5,
+        "type": "list",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "人工标注：evaluation/annotations/<case_code>.json",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:8-8"
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "list",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "运行结果：evaluation/results/<case_code>.json",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:9-9"
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
         "type": "heading",
         "parent_no": 3,
         "heading_level": 3,
@@ -93,12 +125,12 @@
         ]
       },
       {
-        "block_no": 6,
-        "read_order": 6,
+        "block_no": 8,
+        "read_order": 8,
         "type": "paragraph",
-        "parent_no": 5,
+        "parent_no": 7,
         "heading_level": null,
-        "text": "人工标注中 `expected_blocks` 按阅读顺序排列。",
+        "text": "人工标注中 expected_blocks 按阅读顺序排列。",
         "confidence": 1.0,
         "anchors": [
           {
@@ -109,8 +141,8 @@
         ]
       },
       {
-        "block_no": 7,
-        "read_order": 7,
+        "block_no": 9,
+        "read_order": 9,
         "type": "heading",
         "parent_no": 1,
         "heading_level": 2,
@@ -125,10 +157,10 @@
         ]
       },
       {
-        "block_no": 8,
-        "read_order": 8,
+        "block_no": 10,
+        "read_order": 10,
         "type": "code",
-        "parent_no": 7,
+        "parent_no": 9,
         "heading_level": null,
         "text": "from evaluation.scripts import evaluate\n\ndef run():\n    return \"demo\"",
         "confidence": 1.0,
@@ -141,8 +173,8 @@
         ]
       },
       {
-        "block_no": 9,
-        "read_order": 9,
+        "block_no": 11,
+        "read_order": 11,
         "type": "heading",
         "parent_no": 1,
         "heading_level": 2,
@@ -157,10 +189,10 @@
         ]
       },
       {
-        "block_no": 10,
-        "read_order": 10,
+        "block_no": 12,
+        "read_order": 12,
         "type": "paragraph",
-        "parent_no": 9,
+        "parent_no": 11,
         "heading_level": null,
         "text": "评测结果以 PASS、FAIL、ERROR 三种判定统计。",
         "confidence": 1.0,
@@ -177,7 +209,7 @@
     "quality": {
       "quality_score": 1.0,
       "unit": "block",
-      "checked": 10,
+      "checked": 12,
       "warned": 0,
       "rule_ver": "1",
       "checks": {

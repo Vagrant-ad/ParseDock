@@ -1,0 +1,77 @@
+{
+  "admin_me_keys": [
+    "user_id",
+    "username",
+    "role"
+  ],
+  "admin_user_id": "102224672354992188",
+  "plan_create": {
+    "reused_existing": true,
+    "plan": {
+      "dataset_ver": "0.1.2",
+      "metric_ver": "1",
+      "script_ver": "1",
+      "policy_id": "1",
+      "plan_id": "1",
+      "environment": {
+        "model_ver": null,
+        "policy_id": "1",
+        "model_mode": "OFF",
+        "java_version": "21.0.13.1",
+        "script_sha256": "54ef5aaac9a1087e1bc44dc6247c1f5c42800ba19dab90da8b8ddd46732c9dd1",
+        "metric_version": "1",
+        "metrics_sha256": "b1f5d8de04469c11e86b3a800b19e18c1af29baee4c9c46f73af121e45dd7fd5",
+        "script_version": "1",
+        "dataset_version": "0.1.2",
+        "manifest_sha256": "096ccba308c5b7c8f6f6a7b9b60e3e8cd29d57d5cf42bb954735cde97436a899",
+        "parser_versions": [
+          "1"
+        ],
+        "annotations_sha256": "8430aa1cd247bf642329f4f20a93aaa692859447d8409e54dff09aa524ac37af"
+      }
+    }
+  },
+  "plan_id": "1",
+  "run_id": "2",
+  "fixture": {
+    "method": "本地 MySQL 插入 FAILED eval_run 记录（无 metrics/cases），用于验证管理员通过真实 API/页面回查失败状态与失败原因",
+    "plan_id": "1",
+    "run_id": "2",
+    "failure_reason": "EVALUATION_SCRIPT_FAILED: 评测脚本执行失败（R4 验收构造的失败态测试记录）"
+  },
+  "detail": {
+    "status": 200,
+    "body": {
+      "run_id": "2",
+      "plan_id": "1",
+      "parser_ver": "1",
+      "baseline_id": null,
+      "status": "FAILED",
+      "failure_reason": "EVALUATION_SCRIPT_FAILED: 评测脚本执行失败（R4 验收构造的失败态测试记录）",
+      "metrics": [],
+      "cases": []
+    }
+  },
+  "runs_list": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "run_id": "2",
+          "plan_id": "1",
+          "parser_ver": "1",
+          "baseline_id": null,
+          "status": "FAILED"
+        }
+      ],
+      "total": 1
+    }
+  },
+  "non_admin_detail": null,
+  "anon_detail": {
+    "status": 401
+  },
+  "normal_user_detail": {
+    "status": 403
+  }
+}

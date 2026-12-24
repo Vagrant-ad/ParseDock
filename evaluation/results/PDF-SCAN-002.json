@@ -1,14 +1,14 @@
 {
   "case_code": "PDF-SCAN-002",
-  "request_no": "eval-b3592a9abf5b443b9b87313a",
+  "request_no": "eval-0aa078f5646842f9ae02404d",
   "rev_no": 1,
   "status": "WARNED",
-  "accepted_at": "2026-12-24T19:07:25+08:00",
-  "finished_at": "2026-12-24T19:07:49+08:00",
-  "elapsed_seconds": 24.148,
+  "accepted_at": "2026-12-24T22:30:30+08:00",
+  "finished_at": "2026-12-24T22:30:52+08:00",
+  "elapsed_seconds": 22.175,
   "error_code": null,
   "ir": {
-    "request_no": "eval-b3592a9abf5b443b9b87313a",
+    "request_no": "eval-0aa078f5646842f9ae02404d",
     "schema_ver": "1.0",
     "page_count": 2,
     "blocks": [
@@ -41,7 +41,7 @@
         "parent_no": 1,
         "heading_level": null,
         "text": "关于调整本周课程安排的通知：因设备检修，周二下午的课程调繁至属四上午。",
-        "confidence": 0.9508,
+        "confidence": 0.9835,
         "anchors": [
           {
             "part_no": 1,
@@ -63,7 +63,7 @@
         "parent_no": 1,
         "heading_level": null,
         "text": "请各位同学注意课表变化，按时到课",
-        "confidence": 0.9845,
+        "confidence": 0.9891,
         "anchors": [
           {
             "part_no": 1,
@@ -85,7 +85,7 @@
         "parent_no": 1,
         "heading_level": null,
         "text": "如遇特殊情况请及时与任课教师联系",
-        "confidence": 0.9855,
+        "confidence": 0.9828,
         "anchors": [
           {
             "part_no": 1,
@@ -107,7 +107,7 @@
         "parent_no": null,
         "heading_level": 1,
         "text": "低清扫描页二：复习要点",
-        "confidence": 0.9991,
+        "confidence": 0.9997,
         "anchors": [
           {
             "part_no": 1,
@@ -129,7 +129,7 @@
         "parent_no": 5,
         "heading_level": null,
         "text": "第一章重点掌握进程与线程的区别。",
-        "confidence": 0.995,
+        "confidence": 0.9986,
         "anchors": [
           {
             "part_no": 1,
@@ -151,7 +151,7 @@
         "parent_no": 5,
         "heading_level": null,
         "text": "第二章重点掌握页表结构与地址变换过程。",
-        "confidence": 0.9687,
+        "confidence": 0.9864,
         "anchors": [
           {
             "part_no": 1,
@@ -173,7 +173,7 @@
         "parent_no": 5,
         "heading_level": null,
         "text": "第三章重点掌握文件系统的目录结构。",
-        "confidence": 0.9911,
+        "confidence": 0.9864,
         "anchors": [
           {
             "part_no": 1,

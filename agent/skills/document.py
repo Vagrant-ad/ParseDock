@@ -95,12 +95,27 @@ _CJK_PUNCT_SPACE_RE = re.compile(
 _SENTENCE_END_CHARS = set("。！？.!?;；:：")
 _CONTINUATION_TABLE_RE = re.compile(r"续表|（续）|\(续\)|continued", re.IGNORECASE)
 _TXT_SECTION_RE = re.compile(r"^[一二三四五六七八九十百零〇]+、")
+_PAGE_BODY_HEADING_RE = re.compile(r"^第\s*\d+\s*页\s*正文$")
+_CJK_DOUBLE_QUOTE_RE = re.compile(r'"([^"\n]*[\u4e00-\u9fff][^"\n]*)"')
 
 
 def _clean_cjk_spacing(text: str) -> str:
     cleaned = _CJK_INTER_SPACE_RE.sub("", text.strip())
     cleaned = _CJK_PUNCT_SPACE_RE.sub("", cleaned)
     return cleaned
+
+
+def _restore_cjk_quotes(text: str) -> str:
+    return _CJK_DOUBLE_QUOTE_RE.sub(lambda match: f"“{match.group(1)}”", text)
+
+
+def _clean_ocr_heading(text: str) -> str:
+    cleaned = re.sub(
+        r"\s*[（(]\s*第\s*([^）)\s]+?)\s*[）)]\s*页\s*[）)]",
+        r"（第\1页）",
+        text,
+    )
+    return re.sub(r"[\s:：]+$", "", cleaned)
 
 
 def _is_cjk(char: str) -> bool:
@@ -2863,6 +2878,10 @@ class DocumentParsingSkills:
                 raw_text = str(getattr(item, "text", "")).strip()
                 # 标题通常单行且保留有意义空格（如“第 1 页 巡检记录”），仅对正文/列表/OCR 清理折行空格
                 text = raw_text if (kind == "heading" and not ocr) else _clean_cjk_spacing(raw_text)
+                if source.suffix.lower() == ".pdf":
+                    text = _restore_cjk_quotes(text)
+                if ocr and kind == "heading":
+                    text = _clean_ocr_heading(text)
                 if not text:
                     continue
                 if kind == "list" and getattr(item, "enumerated", False):
@@ -2872,6 +2891,8 @@ class DocumentParsingSkills:
                 heading_level = None
                 if kind == "heading":
                     heading_level = int(getattr(item, "level", 1) or 1)
+                    if _PAGE_BODY_HEADING_RE.match(text):
+                        heading_level = 2
                 confidence = (
                     _block_ocr_confidence(anchors, page_spans, page_confidences)
                     if ocr
@@ -3063,6 +3084,8 @@ class DocumentParsingSkills:
                             heading_stack.pop()
                         if heading_stack:
                             parent_no = heading_stack[-1][1]
+                        if _PAGE_BODY_HEADING_RE.match(str(item.get("text", ""))):
+                            parent_no = None
                         heading_stack.append((heading_level, block_no))
                     elif heading_stack:
                         parent_no = heading_stack[-1][1]

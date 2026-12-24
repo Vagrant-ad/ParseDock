@@ -942,7 +942,7 @@ def test_parse_markdown_gfm_table_formula_and_prose_placeholder(tmp_path):
     assert "成员A,架构与编排" in (out_dir / "assets/2.csv").read_text("utf-8")
 
 
-def test_detect_page_rotation_recovers_90_degree_rotated_page():
+def test_detect_page_rotation_recovers_all_four_orientations():
     from PIL import Image, ImageDraw, ImageFont
 
     img = Image.new("RGB", (900, 520), "white")
@@ -954,18 +954,31 @@ def test_detect_page_rotation_recovers_90_degree_rotated_page():
     lines = [
         "ParseDock Multi-Source Document Parsing Agent",
         "Orientation detection and automatic rotation test.",
-        "This horizontal page is rotated 90 degrees clockwise.",
         "Structured layout extraction should recover upright text.",
+        "Database system introduction and relational model.",
     ]
     for idx, line in enumerate(lines):
         draw.text((48, 70 + idx * 86), line, fill="black", font=font)
 
     skills = DocumentParsingSkills()
-    # 顺时针旋转 90°（即 PIL rotate(-90) / rotate(270)）后，应检测到需逆时针旋转 90° 恢复正向
-    sideways = img.rotate(-90, expand=True)
-    detected = skills._detect_page_rotation(sideways)
-    assert detected == 90
+    # 0° 正向页
     assert skills._detect_page_rotation(img) == 0
+    # 顺时针旋转 90°（头朝右） -> 应逆时针旋转 90° 恢复正向
+    assert skills._detect_page_rotation(img.rotate(-90, expand=True)) == 90
+    # 逆时针旋转 90°（头朝左，如雨课堂横向课件竖排 PDF） -> 应逆时针旋转 270° 恢复正向，不能被误判为 90° 倒置
+    assert skills._detect_page_rotation(img.rotate(90, expand=True)) == 270
+    # 倒置 180° -> 应旋转 180° 恢复正向
+    assert skills._detect_page_rotation(img.rotate(180, expand=True)) == 180
+
+
+def test_normalize_symbol_pua_restores_math_symbols_without_garbled_warn():
+    from skills.document import _garbled_ratio, _normalize_symbol_pua
+
+    raw = "(2) D部分依赖于主键CE，A、B部分依赖CE，R\uf0ce1NF，且 x \uf0a3 y \uf0ae z \uf0b9 0"
+    normalized = _normalize_symbol_pua(raw)
+    assert normalized == "(2) D部分依赖于主键CE，A、B部分依赖CE，R∈1NF，且 x ≤ y → z ≠ 0"
+    assert _garbled_ratio(raw) > 0.0
+    assert _garbled_ratio(normalized) == 0.0
 
 
 

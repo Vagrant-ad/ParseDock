@@ -215,4 +215,41 @@ class AccountLifecycleTest extends ApiTestSupport {
         );
         assertEquals(1L, disabledCount);
     }
+
+    @Test
+    void userCanChangePasswordAndReloginWithNewPassword() {
+        TestUser user = registerAndLogin("j01_pwd");
+        String nextPassword = "NextPassword#456";
+
+        HttpResponse<String> wrongCurrent = user.client().postJson(
+            "/v1/me/password",
+            Map.of("current_password", "wrong-old-pass", "new_password", nextPassword)
+        );
+        assertEquals(400, wrongCurrent.statusCode(), wrongCurrent.body());
+        assertEquals("INVALID_CURRENT_PASSWORD", json(wrongCurrent).path("code").asText());
+
+        HttpResponse<String> unchanged = user.client().postJson(
+            "/v1/me/password",
+            Map.of("current_password", PASSWORD, "new_password", PASSWORD)
+        );
+        assertEquals(400, unchanged.statusCode(), unchanged.body());
+        assertEquals("PASSWORD_UNCHANGED", json(unchanged).path("code").asText());
+
+        HttpResponse<String> changed = user.client().postJson(
+            "/v1/me/password",
+            Map.of("current_password", PASSWORD, "new_password", nextPassword)
+        );
+        assertEquals(204, changed.statusCode(), changed.body());
+
+        ApiClient oldAttempt = newClient();
+        oldAttempt.refreshCsrf();
+        HttpResponse<String> oldLogin = oldAttempt.postJson(
+            "/v1/login",
+            Map.of("username", user.username(), "password", PASSWORD)
+        );
+        assertEquals(401, oldLogin.statusCode(), oldLogin.body());
+
+        ApiClient newAttempt = newClient();
+        loginSuccess(newAttempt, user.username(), nextPassword);
+    }
 }

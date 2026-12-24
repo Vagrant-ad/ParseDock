@@ -11,6 +11,7 @@ import org.parsedock.file.entity.SourceFileEntity;
 import org.parsedock.file.mapper.SourceFileMapper;
 import org.parsedock.file.service.FileService;
 import org.parsedock.governance.ReadinessGuard;
+import org.parsedock.integration.AgentClient;
 import org.parsedock.security.AccessLevel;
 import org.parsedock.security.AppUserPrincipal;
 import org.parsedock.task.dto.CreateTaskRequest;
@@ -23,6 +24,7 @@ import org.parsedock.task.entity.RunPolicyEntity;
 import org.parsedock.task.mapper.ParseJobMapper;
 import org.parsedock.task.mapper.ParseTaskMapper;
 import org.parsedock.task.mapper.RunPolicyMapper;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DuplicateKeyException;
@@ -74,6 +76,7 @@ public class TaskService {
     private final ObjectMapper objectMapper;
     private final NamedParameterJdbcTemplate jdbcTemplate;
     private final TransactionTemplate transactionTemplate;
+    private final ObjectProvider<AgentClient> agentClientProvider;
     private final String parserVersion;
 
     public TaskService(
@@ -86,6 +89,7 @@ public class TaskService {
         ObjectMapper objectMapper,
         DataSource dataSource,
         PlatformTransactionManager transactionManager,
+        ObjectProvider<AgentClient> agentClientProvider,
         @Value("${PARSER_VER:1}") String parserVersion
     ) {
         this.parseTaskMapper = parseTaskMapper;
@@ -97,6 +101,7 @@ public class TaskService {
         this.objectMapper = objectMapper;
         this.jdbcTemplate = new NamedParameterJdbcTemplate(dataSource);
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.agentClientProvider = agentClientProvider;
         this.parserVersion = parserVersion == null || parserVersion.isBlank()
             ? "1"
             : parserVersion;
@@ -676,6 +681,93 @@ public class TaskService {
             archived,
             latestRevisionNo(job.getJobId()),
             accessLevel
+        );
+    }
+
+    public RunResponse cancelRun(
+        AppUserPrincipal principal,
+        String requestNo
+    ) {
+        String normalizedRequestNo = requestNo == null ? "" : requestNo.trim();
+        ParseJobEntity job = findJobByRequestNo(normalizedRequestNo);
+        if (job == null) {
+            throw new ApiException(
+                HttpStatus.NOT_FOUND,
+                "RUN_NOT_FOUND",
+                "解析运行不存在",
+                false,
+                normalizedRequestNo
+            );
+        }
+        SourceFileEntity file = sourceFileMapper.selectById(job.getFileId());
+        if (file == null || !principal.userId().equals(file.getOwnerId())) {
+            throw new ApiException(
+                HttpStatus.NOT_FOUND,
+                "RUN_NOT_FOUND",
+                "解析运行不存在",
+                false,
+                normalizedRequestNo
+            );
+        }
+
+        ParseTaskEntity task = parseTaskMapper.selectById(job.getTaskId());
+        boolean archived = task != null && task.getArchivedAt() != null;
+
+        if ("FAILED".equals(job.getStatus()) && "RUN_CANCELLED".equals(job.getErrorCode())) {
+            return toRunResponse(
+                job,
+                archived,
+                latestRevisionNo(job.getJobId()),
+                AccessLevel.FULL
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now(Clock.systemUTC());
+        Integer updated = transactionTemplate.execute(status -> parseJobMapper.update(
+            null,
+            Wrappers.<ParseJobEntity>lambdaUpdate()
+                .eq(ParseJobEntity::getJobId, job.getJobId())
+                .in(ParseJobEntity::getStatus, List.of("QUEUED", "RUNNING"))
+                .set(ParseJobEntity::getStatus, "FAILED")
+                .set(ParseJobEntity::getWorkerState, "FAILED")
+                .set(ParseJobEntity::getErrorCode, "RUN_CANCELLED")
+                .set(ParseJobEntity::getFinishedAt, now)
+                .set(ParseJobEntity::getClaimToken, null)
+                .set(ParseJobEntity::getLeaseUntil, null)
+        ));
+
+        if (updated == null || updated != 1) {
+            ParseJobEntity latest = parseJobMapper.selectById(job.getJobId());
+            if (latest != null
+                && "FAILED".equals(latest.getStatus())
+                && "RUN_CANCELLED".equals(latest.getErrorCode())) {
+                return toRunResponse(
+                    latest,
+                    archived,
+                    latestRevisionNo(latest.getJobId()),
+                    AccessLevel.FULL
+                );
+            }
+            throw new ApiException(
+                HttpStatus.CONFLICT,
+                "RUN_ALREADY_FINISHED",
+                "该解析运行已结束，无法取消",
+                false,
+                normalizedRequestNo
+            );
+        }
+
+        AgentClient agentClient = agentClientProvider.getIfAvailable();
+        if (agentClient != null) {
+            agentClient.cancelRun(normalizedRequestNo);
+        }
+
+        ParseJobEntity cancelled = parseJobMapper.selectById(job.getJobId());
+        return toRunResponse(
+            cancelled != null ? cancelled : job,
+            archived,
+            latestRevisionNo(job.getJobId()),
+            AccessLevel.FULL
         );
     }
 

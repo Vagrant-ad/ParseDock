@@ -13,6 +13,9 @@ public interface AgentClient {
 
     WorkerStartResult startRun(Path sourceFile, InternalMeta meta);
 
+    default void cancelRun(String requestNo) {
+    }
+
     BundleDownload downloadBundle(String requestNo, long maxBytes);
 
     ReplayDiff replay(Path snapshot, int stepNo, String ruleVer);

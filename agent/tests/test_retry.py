@@ -322,3 +322,19 @@ def test_progress_and_decision_audit(tmp_path, upload):
     assert selection.before_value["warned"] == 3
     assert selection.after_value["warned"] == 1
     assert selection.after_value["selected"] == 2
+
+
+def test_coalesce_repairs_batches_large_consecutive_pages():
+    from workflow.decision import coalesce_repairs
+    from workflow.skills import Batch
+
+    small = [Batch(route="OCR", pages=(p,), action="ENHANCE_OCR") for p in range(1, 5)]
+    assert coalesce_repairs(small) == small
+
+    large = [Batch(route="OCR", pages=(p,), action="ENHANCE_OCR") for p in range(1, 21)]
+    merged = coalesce_repairs(large, max_pages=8)
+    assert [b.pages for b in merged] == [
+        (1, 2, 3, 4, 5, 6, 7, 8),
+        (9, 10, 11, 12, 13, 14, 15, 16),
+        (17, 18, 19, 20),
+    ]

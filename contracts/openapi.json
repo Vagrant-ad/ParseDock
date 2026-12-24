@@ -1607,6 +1607,67 @@
         ]
       }
     },
+    "/v1/runs/{r}/cancel": {
+      "post": {
+        "operationId": "cancelRun",
+        "summary": "取消排队中或进行中的解析运行",
+        "tags": [
+          "runs"
+        ],
+        "description": "登录、CSRF 令牌，仅任务所有者可取消。",
+        "security": [
+          {
+            "Session": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "r",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已取消运行",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8080"
+          }
+        ]
+      }
+    },
     "/v1/runs/{r}/revisions": {
       "get": {
         "operationId": "revisions",

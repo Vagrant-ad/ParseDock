@@ -41,6 +41,8 @@ const ERROR_CODE_LABELS: Record<string, string> = {
   FILE_ARCHIVED: "记录已归档，请先恢复归档记录。",
   FORMAT_UNSUPPORTED: "不支持该文件格式，请重新选择原件。",
   RUN_INTERRUPTED: "解析服务重启导致运行中断，请重新解析该任务。",
+  RUN_CANCELLED: "解析任务已手动取消，原件仍保存在文档库中，随时可重新解析。",
+  RUN_ALREADY_FINISHED: "该解析任务已结束，无需取消。",
 };
 
 const ERROR_CODE_SHORT_LABELS: Record<string, string> = {
@@ -50,6 +52,7 @@ const ERROR_CODE_SHORT_LABELS: Record<string, string> = {
   FILE_ARCHIVED: "原件已归档",
   FORMAT_UNSUPPORTED: "格式不支持",
   RUN_INTERRUPTED: "服务中断",
+  RUN_CANCELLED: "已取消",
 };
 
 export function errorCodeShortLabel(code: string | null): string {

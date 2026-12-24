@@ -153,3 +153,34 @@ def test_restart_isolates_corrupt_record_without_overwriting_it(client_factory, 
         assert client.get(RUNS + "/broken").status_code == 503
         assert client.post(RUNS, files=upload(request_no="broken")).status_code == 503
         assert path.read_bytes() == b"{"
+
+
+def test_cancel_running_job_stops_worker_with_run_cancelled(client_factory, upload):
+    entered = Event()
+    release = Event()
+
+    def slow_job(meta, source, bundle, report):
+        now = datetime.now(timezone.utc)
+        report(10, Step(
+            step_no=1, attempt=1, step_code="PROBE", outcome="OK", before_value=None,
+            after_value="PDF", reason="探测完成", can_restore=False, started_at=now, ended_at=now,
+        ))
+        entered.set()
+        release.wait(5)
+        report(20, Step(
+            step_no=2, attempt=1, step_code="ROUTE", outcome="OK", before_value=None,
+            after_value="OCR", reason="路由完成", can_restore=False, started_at=now, ended_at=now,
+        ))
+
+    with client_factory(execute=slow_job) as client:
+        assert client.post(RUNS, files=upload()).status_code == 202
+        assert entered.wait(3)
+        cancelled = client.post(RUN + "/cancel")
+        assert cancelled.status_code == 200
+        assert cancelled.json()["state"] == "FAILED"
+        assert cancelled.json()["error_code"] == "RUN_CANCELLED"
+        release.set()
+        final = wait_for(client, "FAILED")
+        assert final["error_code"] == "RUN_CANCELLED"
+        assert len(final["steps"]) == 1
+        assert client.post(RUNS + "/missing/cancel").status_code == 404

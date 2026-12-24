@@ -942,5 +942,31 @@ def test_parse_markdown_gfm_table_formula_and_prose_placeholder(tmp_path):
     assert "成员A,架构与编排" in (out_dir / "assets/2.csv").read_text("utf-8")
 
 
+def test_detect_page_rotation_recovers_90_degree_rotated_page():
+    from PIL import Image, ImageDraw, ImageFont
+
+    img = Image.new("RGB", (900, 520), "white")
+    draw = ImageDraw.Draw(img)
+    try:
+        font = ImageFont.truetype("msyh.ttc", 32)
+    except Exception:
+        font = ImageFont.load_default()
+    lines = [
+        "ParseDock Multi-Source Document Parsing Agent",
+        "Orientation detection and automatic rotation test.",
+        "This horizontal page is rotated 90 degrees clockwise.",
+        "Structured layout extraction should recover upright text.",
+    ]
+    for idx, line in enumerate(lines):
+        draw.text((48, 70 + idx * 86), line, fill="black", font=font)
+
+    skills = DocumentParsingSkills()
+    # 顺时针旋转 90°（即 PIL rotate(-90) / rotate(270)）后，应检测到需逆时针旋转 90° 恢复正向
+    sideways = img.rotate(-90, expand=True)
+    detected = skills._detect_page_rotation(sideways)
+    assert detected == 90
+    assert skills._detect_page_rotation(img) == 0
+
+
 
 

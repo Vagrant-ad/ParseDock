@@ -197,6 +197,22 @@ public class HttpAgentClient implements AgentClient {
     }
 
     @Override
+    public void cancelRun(String requestNo) {
+        try {
+            restClient.post()
+                .uri("/internal/v1/runs/{requestNo}/cancel", requestNo)
+                .retrieve()
+                .toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            if (ex.getStatusCode().value() == 404) {
+                return;
+            }
+        } catch (RuntimeException ignored) {
+            // 业务数据库已完成权威取消，Agent 通知失败不阻断取消响应
+        }
+    }
+
+    @Override
     public BundleDownload downloadBundle(String requestNo, long maxBytes) {
         if (maxBytes <= 0) {
             throw new IllegalArgumentException("maxBytes must be positive");

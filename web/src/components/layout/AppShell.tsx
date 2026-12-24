@@ -226,7 +226,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <BrandLogo />
         </Button>
-        <Button type="button" className="mb-2.5 h-10 w-full justify-center" aria-label="新建解析" onClick={() => navigate("/new")}>
+        <Button
+          type="button"
+          className="mb-2.5 h-10 w-full justify-center bg-gradient-to-b from-[#2b66d8] to-[#1e50b8] shadow-[0_2px_8px_-2px_rgba(35,91,202,0.42)] transition-all hover:brightness-[1.04] hover:shadow-[0_5px_14px_-3px_rgba(35,91,202,0.5)]"
+          aria-label="新建解析"
+          onClick={() => navigate("/new")}
+        >
           <PlusIcon />
           {!slim && <span>新建解析</span>}
         </Button>
@@ -327,7 +332,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        {children}
+        <motion.div
+          key={path}
+          initial={reduceMotion ? false : { opacity: 0, y: activeKey === "work" ? 0 : 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.14, ease: "easeOut" }}
+        >
+          {children}
+        </motion.div>
       </main>
       <AccountDialog
         open={profileOpen}

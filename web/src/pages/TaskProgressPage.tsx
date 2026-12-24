@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangleIcon, CheckIcon } from "lucide-react";
+import { AlertTriangleIcon, CheckIcon, XCircleIcon } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { api, isAbortError } from "../api/client";
+import { api, describeError, isAbortError } from "../api/client";
 import {
+  ConfirmDialog,
   Content,
   ErrorBlock,
   LoadingBlock,
@@ -10,6 +11,7 @@ import {
   PageIntro,
   RunStatusTag,
 } from "../components/Common";
+import { useToast } from "../components/Toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useRouter } from "../router";
@@ -94,6 +96,7 @@ function stageText(run: Run): string {
   if (run.status === "RUNNING") return "正在解析文档";
   if (run.status === "DONE") return "解析已完成";
   if (run.status === "WARNED") return "解析完成，存在质量预警";
+  if (run.error_code === "RUN_CANCELLED") return "解析已取消";
   return "解析失败";
 }
 
@@ -175,12 +178,16 @@ function CompletionBurst() {
 
 export function TaskProgressPage({ taskId, requestNo }: { taskId: string; requestNo: string }) {
   const { navigate } = useRouter();
+  const { toast } = useToast();
   const reduceMotion = useReducedMotion();
   const [run, setRun] = useState<Run | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [file, setFile] = useState<FileInfo | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelPending, setCancelPending] = useState(false);
+  const [cancelError, setCancelError] = useState<unknown>(null);
 
   // DONE 时控制“100% 满格收尾 -> 大号绿色打勾块 + 礼炮绽放”过渡
   const [settledDone, setSettledDone] = useState(() => celebratedRuns.has(requestNo));
@@ -285,6 +292,23 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
 
   const reload = () => setReloadTick((tick) => tick + 1);
 
+  const handleConfirmCancel = async () => {
+    if (!run || cancelPending) return;
+    setCancelPending(true);
+    setCancelError(null);
+    try {
+      const updated = await api.cancelRun(run.request_no);
+      setRun(updated);
+      setCancelOpen(false);
+      toast("解析任务已取消。", "ok");
+    } catch (err) {
+      setCancelError(err);
+      toast(describeError(err), "fail");
+    } finally {
+      setCancelPending(false);
+    }
+  };
+
   if (loading && !run) {
     return (
       <Content>
@@ -313,6 +337,7 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
   }
 
   const failed = run.status === "FAILED";
+  const cancelled = failed && run.error_code === "RUN_CANCELLED";
   const isDone = run.status === "DONE";
   const isWarned = run.status === "WARNED";
   const success = (isDone || isWarned) && run.rev_no !== null;
@@ -337,8 +362,8 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
       <Card>
         <h2>{stageText(run)}</h2>
         {failed ? (
-          <Notice tone="fail">
-            <b>{run.error_code || "FAILED"}</b>
+          <Notice tone={cancelled ? "info" : "fail"}>
+            <b>{cancelled ? "已手动取消" : run.error_code || "FAILED"}</b>
             <p>{errorCodeDescription(run.error_code)}</p>
           </Notice>
         ) : (
@@ -564,6 +589,20 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
           <Notice tone="warn">结果已发布并带有质量预警，请前往原文对照查看质量报告与预警内容。</Notice>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          {active && (
+            <Button
+              type="button"
+              variant="outline"
+              className="border-destructive/35 text-destructive hover:bg-destructive-bg hover:text-destructive"
+              onClick={() => {
+                setCancelError(null);
+                setCancelOpen(true);
+              }}
+            >
+              <XCircleIcon className="size-4" aria-hidden="true" />
+              取消解析
+            </Button>
+          )}
           {success && (
             <Button
               type="button"
@@ -601,6 +640,26 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
           </Button>
         </div>
       </Card>
+      <ConfirmDialog
+        open={cancelOpen}
+        title="取消解析任务"
+        message={
+          <>
+            确认取消 <b>{fileName}</b>（<code>{run.request_no}</code>）的当前解析？取消后将立即停止执行并释放解析队列，原件仍保留在文档库中，可随时重新解析。
+          </>
+        }
+        confirmLabel="确认取消"
+        tone="danger"
+        pending={cancelPending}
+        error={cancelError}
+        onCancel={() => {
+          if (!cancelPending) {
+            setCancelOpen(false);
+            setCancelError(null);
+          }
+        }}
+        onConfirm={() => void handleConfirmCancel()}
+      />
     </Content>
   );
 }

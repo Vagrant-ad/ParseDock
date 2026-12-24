@@ -94,12 +94,187 @@ _CJK_PUNCT_SPACE_RE = re.compile(
 )
 _SENTENCE_END_CHARS = set("。！？.!?;；:：")
 _CONTINUATION_TABLE_RE = re.compile(r"续表|（续）|\(续\)|continued", re.IGNORECASE)
+_TXT_SECTION_RE = re.compile(r"^[一二三四五六七八九十百零〇]+、")
+_PAGE_BODY_HEADING_RE = re.compile(r"^第\s*\d+\s*页\s*正文$")
+_CJK_DOUBLE_QUOTE_RE = re.compile(r'"([^"\n]*[\u4e00-\u9fff][^"\n]*)"')
 
 
 def _clean_cjk_spacing(text: str) -> str:
     cleaned = _CJK_INTER_SPACE_RE.sub("", text.strip())
     cleaned = _CJK_PUNCT_SPACE_RE.sub("", cleaned)
     return cleaned
+
+
+def _normalize_pdf_line(text: str) -> str:
+    return re.sub(r"\s+", "", text)
+
+
+def _pdf_text_lines(source: Path, pages: tuple[int, ...]) -> dict[int, list[str]]:
+    document = pdfium.PdfDocument(str(source))
+    try:
+        result: dict[int, list[str]] = {}
+        for page_no in pages:
+            page = document[page_no - 1]
+            result[page_no] = [
+                line.strip()
+                for line in page.get_textpage().get_text_range().splitlines()
+                if line.strip()
+            ]
+        return result
+    finally:
+        document.close()
+
+
+def _find_pdf_line_sequence(
+    lines: list[str], target: str
+) -> list[str] | None:
+    for start in range(len(lines)):
+        accumulated = ""
+        for end in range(start, len(lines)):
+            accumulated += _normalize_pdf_line(lines[end])
+            if not accumulated or not target.startswith(accumulated):
+                break
+            if accumulated == target:
+                return lines[start : end + 1]
+    return None
+
+
+def _merge_pdf_fragments(prev: dict, curr: dict) -> dict:
+    prev_anchor = prev["anchors"][0]
+    curr_anchor = curr["anchors"][0]
+    ax1, ay1, ax2, ay2 = prev_anchor["bbox"]
+    bx1, by1, bx2, by2 = curr_anchor["bbox"]
+    anchor = dict(
+        prev_anchor,
+        bbox=[
+            round(min(ax1, bx1), 6),
+            round(min(ay1, by1), 6),
+            round(max(ax2, bx2), 6),
+            round(max(ay2, by2), 6),
+        ],
+    )
+    prev_conf = prev.get("confidence")
+    curr_conf = curr.get("confidence")
+    confidence = (
+        round((float(prev_conf) + float(curr_conf)) / 2.0, 4)
+        if prev_conf is not None and curr_conf is not None
+        else (prev_conf if prev_conf is not None else curr_conf)
+    )
+    return {
+        **prev,
+        "kind": "paragraph",
+        "level": None,
+        "text": _join_inline_text(prev["text"], curr["text"]),
+        "confidence": confidence,
+        "anchors": [anchor],
+    }
+
+
+def _repair_pdf_text_items(items: list[dict], lines: list[str]) -> list[dict]:
+    """用 PDF 文本行修正 Docling 的段落合并/拆分偏差。"""
+    for index, item in enumerate(items):
+        if (
+            item.get("kind") not in {"heading", "paragraph"}
+            or "asset" in item
+            or len(item.get("anchors") or []) != 1
+        ):
+            continue
+        source_text = item["text"].strip()
+        if not source_text or len(source_text) > 6:
+            continue
+        if _PAGE_BODY_HEADING_RE.match(source_text):
+            continue
+        for line in lines:
+            candidate = line.strip()
+            if not candidate.startswith(source_text):
+                continue
+            suffix = candidate[len(source_text) :].strip()
+            if not suffix or len(suffix) > 8:
+                continue
+            items[index] = {
+                **item,
+                "text": _join_inline_text(source_text, suffix),
+                "_pdf_fragment": True,
+            }
+            break
+
+    merged: list[dict] = []
+    index = 0
+    while index < len(items):
+        current = items[index]
+        if (
+            index + 1 < len(items)
+            and current.get("_pdf_fragment")
+            and items[index + 1].get("kind") == "paragraph"
+            and "asset" not in items[index + 1]
+            and len(items[index + 1].get("anchors") or []) == 1
+            and items[index + 1]["text"].startswith(
+                tuple("的了是在和与及等中为对把被从到以而或但可能则即")
+            )
+        ):
+            merged.append(_merge_pdf_fragments(current, items[index + 1]))
+            index += 2
+            continue
+        merged.append(current)
+        index += 1
+
+    result: list[dict] = []
+    for item in merged:
+        if (
+            item.get("kind") != "paragraph"
+            or "asset" in item
+            or len(item.get("anchors") or []) != 1
+        ):
+            result.append(item)
+            continue
+        target = _normalize_pdf_line(item["text"])
+        sequence = _find_pdf_line_sequence(lines, target) if target else None
+        if (
+            sequence
+            and len(sequence) >= 2
+            and all(
+                line.strip()[-1] in "。！？.!?" and len(_normalize_pdf_line(line)) >= 4
+                for line in sequence
+                if line.strip()
+            )
+            and all(line.strip() for line in sequence)
+        ):
+            anchor = item["anchors"][0]
+            for line in sequence:
+                result.append(
+                    {
+                        **item,
+                        "kind": "paragraph",
+                        "level": None,
+                        "text": line.strip(),
+                        "anchors": [dict(anchor)],
+                    }
+                )
+            continue
+        result.append(item)
+    return result
+
+
+def _prepare_page_items(
+    items: list[dict], lines: list[str] | None
+) -> list[dict]:
+    merged = _merge_page_text_items(items)
+    if lines is None:
+        return merged
+    return _repair_pdf_text_items(merged, lines)
+
+
+def _restore_cjk_quotes(text: str) -> str:
+    return _CJK_DOUBLE_QUOTE_RE.sub(lambda match: f"“{match.group(1)}”", text)
+
+
+def _clean_ocr_heading(text: str) -> str:
+    cleaned = re.sub(
+        r"\s*[（(]\s*第\s*([^）)\s]+?)\s*[）)]\s*页\s*[）)]",
+        r"（第\1页）",
+        text,
+    )
+    return re.sub(r"[\s:：]+$", "", cleaned)
 
 
 def _is_cjk(char: str) -> bool:
@@ -1256,7 +1431,7 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
                 flush_quote(line_no - 1)
                 add(
                     "heading",
-                    heading.group(2).strip(),
+                    heading.group(2).strip().replace("`", ""),
                     len(heading.group(1)),
                     line_no,
                     line_no,
@@ -1284,12 +1459,22 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
 
             if re.match(r"^\s*(?:[-*+]|\d+\.)\s+", line):
                 flush_paragraph(line_no - 1)
-                if list_start is None:
-                    list_start = line_no
-                list_items.append(stripped)
+                flush_quote(line_no - 1)
+                item_text = re.sub(
+                    r"^\s*(?:[-*+]|\d+\.)\s+", "", stripped
+                ).replace("`", "")
+                add("list", item_text, None, line_no, line_no)
                 idx += 1
                 continue
             flush_list(line_no - 1)
+
+        if not markdown and _TXT_SECTION_RE.match(stripped):
+            flush_paragraph(line_no - 1)
+            flush_list(line_no - 1)
+            flush_quote(line_no - 1)
+            add("paragraph", stripped, None, line_no, line_no)
+            idx += 1
+            continue
 
         if not stripped:
             flush_paragraph(line_no - 1)
@@ -1300,7 +1485,7 @@ def _blocks_from_text(text: str, markdown: bool) -> list[dict]:
 
         if paragraph_start is None:
             paragraph_start = line_no
-        paragraph.append(stripped)
+        paragraph.append(stripped.replace("`", "") if markdown else stripped)
         idx += 1
 
     flush_paragraph(total)
@@ -3002,6 +3187,11 @@ class DocumentParsingSkills:
             for provenance in getattr(text_item, "prov", None) or []:
                 if provenance.page_no in page_texts:
                     page_texts[provenance.page_no] += " " + str(text_item.text)
+        pdf_lines = (
+            _pdf_text_lines(source, pages)
+            if source.suffix.lower() == ".pdf" and not ocr
+            else None
+        )
 
         fallback_previews: dict[int, bytes] | None = None
         parts_by_page: dict[int, dict] = {}
@@ -3126,6 +3316,10 @@ class DocumentParsingSkills:
                 raw_text = _normalize_symbol_pua(str(getattr(item, "text", "")).strip())
                 # 标题通常单行且保留有意义空格（如“第 1 页 巡检记录”），仅对正文/列表/OCR 清理折行空格
                 text = raw_text if (kind == "heading" and not ocr) else _clean_cjk_spacing(raw_text)
+                if source.suffix.lower() == ".pdf":
+                    text = _restore_cjk_quotes(text)
+                if ocr and kind == "heading":
+                    text = _clean_ocr_heading(text)
                 if not text:
                     continue
                 if kind == "list" and getattr(item, "enumerated", False):
@@ -3135,6 +3329,8 @@ class DocumentParsingSkills:
                 heading_level = None
                 if kind == "heading":
                     heading_level = int(getattr(item, "level", 1) or 1)
+                    if _PAGE_BODY_HEADING_RE.match(text):
+                        heading_level = 2
                 confidence = (
                     _block_ocr_confidence(anchors, page_spans, page_confidences)
                     if ocr
@@ -3178,16 +3374,20 @@ class DocumentParsingSkills:
                             r"[\s\W_]+", "", page_texts.get(page_no, "")
                         )
                         missing_boxes = []
+                        missing_texts = []
                         for text, score, box in zip(texts, scores, boxes):
                             normalized = re.sub(r"[\s\W_]+", "", str(text))
                             if (
-                                len(normalized) >= 2
+                                len(normalized) >= 6
                                 and float(score) >= 0.5
                                 and normalized not in page_normalized
                             ):
                                 missing_boxes.append(box)
+                                missing_texts.append(normalized)
 
-                        if not missing_boxes:
+                        if len(missing_texts) < 2 or sum(
+                            len(text) for text in missing_texts
+                        ) < 20:
                             continue
                         width, height = page_image.size
                         x1 = max(
@@ -3278,7 +3478,10 @@ class DocumentParsingSkills:
                             )
                         ],
                     }
-                    for item in _merge_page_text_items(parts_by_page[page_no]["items"])
+                    for item in _prepare_page_items(
+                        parts_by_page[page_no]["items"],
+                        pdf_lines.get(page_no) if pdf_lines is not None else None,
+                    )
                 ],
             }
             for page_no in pages
@@ -3322,6 +3525,8 @@ class DocumentParsingSkills:
                             heading_stack.pop()
                         if heading_stack:
                             parent_no = heading_stack[-1][1]
+                        if _PAGE_BODY_HEADING_RE.match(str(item.get("text", ""))):
+                            parent_no = None
                         heading_stack.append((heading_level, block_no))
                     elif heading_stack:
                         parent_no = heading_stack[-1][1]

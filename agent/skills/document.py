@@ -429,6 +429,137 @@ def _block_ocr_confidence(
     return None
 
 
+# Windows Symbol 字体私用区（U+F020..U+F0FF，Adobe Symbol Encoding + 0xF000）到标准 Unicode 映射
+_SYMBOL_PUA_TABLE = str.maketrans(
+    {
+        0xF022: "\u2200",  # ∀
+        0xF024: "\u2203",  # ∃
+        0xF027: "\u220b",  # ∋
+        0xF02A: "\u2217",  # ∗
+        0xF02D: "\u2212",  # −
+        0xF040: "\u2245",  # ≅
+        0xF041: "\u0391",  # Α
+        0xF042: "\u0392",  # Β
+        0xF043: "\u03a7",  # Χ
+        0xF044: "\u0394",  # Δ
+        0xF045: "\u0395",  # Ε
+        0xF046: "\u03a6",  # Φ
+        0xF047: "\u0393",  # Γ
+        0xF048: "\u0397",  # Η
+        0xF049: "\u0399",  # Ι
+        0xF04A: "\u03d1",  # ϑ
+        0xF04B: "\u039a",  # Κ
+        0xF04C: "\u039b",  # Λ
+        0xF04D: "\u039c",  # Μ
+        0xF04E: "\u039d",  # Ν
+        0xF04F: "\u039f",  # Ο
+        0xF050: "\u03a0",  # Π
+        0xF051: "\u0398",  # Θ
+        0xF052: "\u03a1",  # Ρ
+        0xF053: "\u03a3",  # Σ
+        0xF054: "\u03a4",  # Τ
+        0xF055: "\u03a5",  # Υ
+        0xF056: "\u03c2",  # ς
+        0xF057: "\u03a9",  # Ω
+        0xF058: "\u039e",  # Ξ
+        0xF059: "\u03a8",  # Ψ
+        0xF05A: "\u0396",  # Ζ
+        0xF05C: "\u2234",  # ∴
+        0xF05E: "\u22a5",  # ⊥
+        0xF061: "\u03b1",  # α
+        0xF062: "\u03b2",  # β
+        0xF063: "\u03c7",  # χ
+        0xF064: "\u03b4",  # δ
+        0xF065: "\u03b5",  # ε
+        0xF066: "\u03c6",  # φ
+        0xF067: "\u03b3",  # γ
+        0xF068: "\u03b7",  # η
+        0xF069: "\u03b9",  # ι
+        0xF06A: "\u03d5",  # ϕ
+        0xF06B: "\u03ba",  # κ
+        0xF06C: "\u03bb",  # λ
+        0xF06D: "\u03bc",  # μ
+        0xF06E: "\u03bd",  # ν
+        0xF06F: "\u03bf",  # ο
+        0xF070: "\u03c0",  # π
+        0xF071: "\u03b8",  # θ
+        0xF072: "\u03c1",  # ρ
+        0xF073: "\u03c3",  # σ
+        0xF074: "\u03c4",  # τ
+        0xF075: "\u03c5",  # υ
+        0xF076: "\u03d6",  # ϖ
+        0xF077: "\u03c9",  # ω
+        0xF078: "\u03be",  # ξ
+        0xF079: "\u03c8",  # ψ
+        0xF07A: "\u03b6",  # ζ
+        0xF07E: "\u223c",  # ∼
+        0xF0A3: "\u2264",  # ≤
+        0xF0A4: "\u2044",  # ⁄
+        0xF0A5: "\u221e",  # ∞
+        0xF0A6: "\u0192",  # ƒ
+        0xF0AB: "\u2194",  # ↔
+        0xF0AC: "\u2190",  # ←
+        0xF0AD: "\u2191",  # ↑
+        0xF0AE: "\u2192",  # →
+        0xF0AF: "\u2193",  # ↓
+        0xF0B0: "\u00b0",  # °
+        0xF0B1: "\u00b1",  # ±
+        0xF0B2: "\u2033",  # ″
+        0xF0B3: "\u2265",  # ≥
+        0xF0B4: "\u00d7",  # ×
+        0xF0B5: "\u221d",  # ∝
+        0xF0B6: "\u2202",  # ∂
+        0xF0B7: "\u2022",  # •
+        0xF0B8: "\u00f7",  # ÷
+        0xF0B9: "\u2260",  # ≠
+        0xF0BA: "\u2261",  # ≡
+        0xF0BB: "\u2248",  # ≈
+        0xF0BC: "\u2026",  # …
+        0xF0C0: "\u2135",  # ℵ
+        0xF0C1: "\u2111",  # ℑ
+        0xF0C2: "\u211c",  # ℜ
+        0xF0C3: "\u2118",  # ℘
+        0xF0C4: "\u2297",  # ⊗
+        0xF0C5: "\u2295",  # ⊕
+        0xF0C6: "\u2205",  # ∅
+        0xF0C7: "\u2229",  # ∩
+        0xF0C8: "\u222a",  # ∪
+        0xF0C9: "\u2283",  # ⊃
+        0xF0CA: "\u2287",  # ⊇
+        0xF0CB: "\u2284",  # ⊄
+        0xF0CC: "\u2282",  # ⊂
+        0xF0CD: "\u2286",  # ⊆
+        0xF0CE: "\u2208",  # ∈
+        0xF0CF: "\u2209",  # ∉
+        0xF0D0: "\u2220",  # ∠
+        0xF0D1: "\u2207",  # ∇
+        0xF0D5: "\u220f",  # ∏
+        0xF0D6: "\u221a",  # √
+        0xF0D7: "\u22c5",  # ⋅
+        0xF0D8: "\u00ac",  # ¬
+        0xF0D9: "\u2227",  # ∧
+        0xF0DA: "\u2228",  # ∨
+        0xF0DB: "\u21d4",  # ⇔
+        0xF0DC: "\u21d0",  # ⇐
+        0xF0DD: "\u21d1",  # ⇑
+        0xF0DE: "\u21d2",  # ⇒
+        0xF0DF: "\u21d3",  # ⇓
+        0xF0E0: "\u25ca",  # ◊
+        0xF0E1: "\u27e8",  # ⟨
+        0xF0E5: "\u2211",  # ∑
+        0xF0F1: "\u27e9",  # ⟩
+        0xF0F2: "\u222b",  # ∫
+    }
+)
+
+
+def _normalize_symbol_pua(text: str) -> str:
+    """将 Word/WPS 导出 PDF 中的 Windows Symbol 字体私用区码位还原为标准 Unicode 数学符号"""
+    if not text:
+        return text
+    return text.translate(_SYMBOL_PUA_TABLE)
+
+
 def _garbled_ratio(text: str) -> float:
     characters = [char for char in text if not char.isspace()]
     if not characters:
@@ -1263,17 +1394,48 @@ class DocumentParsingSkills:
 
 
 
-    def _score_orientation(self, pil_image: Image.Image) -> tuple[float, float, int, float]:
-        """用 RapidOCR 评估当前方向的文本可读性，返回 (综合分, 平均置信度, 有效字数, 横向框占比)"""
+    @staticmethod
+    def _extract_ocr_spans(
+        result, width: int, height: int
+    ) -> tuple[float | None, list[tuple[float, float, float, float, float]]]:
+        scores = getattr(result, "scores", None) or ()
+        boxes = getattr(result, "boxes", None)
+        if boxes is None:
+            boxes = ()
+        page_spans: list[tuple[float, float, float, float, float]] = []
+        if width > 0 and height > 0:
+            for box, score in zip(boxes, scores):
+                try:
+                    xs = [float(point[0]) for point in box]
+                    ys = [float(point[1]) for point in box]
+                    sx1 = max(0.0, min(1.0, min(xs) / width))
+                    sy1 = max(0.0, min(1.0, min(ys) / height))
+                    sx2 = max(0.0, min(1.0, max(xs) / width))
+                    sy2 = max(0.0, min(1.0, max(ys) / height))
+                    if sx1 < sx2 and sy1 < sy2:
+                        page_spans.append((sx1, sy1, sx2, sy2, float(score)))
+                except (TypeError, ValueError, IndexError):
+                    continue
+        mean_conf = (
+            sum(float(score) for score in scores) / len(scores)
+            if scores
+            else None
+        )
+        return mean_conf, page_spans
+
+    def _score_orientation(
+        self, pil_image: Image.Image
+    ) -> tuple[float, float, int, float, object]:
+        """用 RapidOCR（禁用 180° 行方向分类器）评估当前方向可读性，避免倒置页被误判为正向"""
         engine = self._get_rapidocr()
-        result = engine(pil_image)
+        result = engine(pil_image, use_cls=False)
         txts = getattr(result, "txts", None) or ()
         scores = getattr(result, "scores", None) or ()
         boxes = getattr(result, "boxes", None)
         if boxes is None:
             boxes = ()
         if not txts or not scores:
-            return 0.0, 0.0, 0, 0.0
+            return 0.0, 0.0, 0, 0.0, result
 
         total_chars = 0
         horiz_chars = 0
@@ -1298,14 +1460,16 @@ class DocumentParsingSkills:
                 horiz_chars += chars
 
         if total_chars == 0 or conf_count == 0:
-            return 0.0, 0.0, 0, 0.0
+            return 0.0, 0.0, 0, 0.0, result
         mean_conf = conf_sum / conf_count
         horiz_ratio = horiz_chars / total_chars
         composite = mean_conf * math.log1p(total_chars) * (0.35 + 0.65 * horiz_ratio)
-        return composite, mean_conf, total_chars, horiz_ratio
+        return composite, mean_conf, total_chars, horiz_ratio, result
 
-    def _detect_page_rotation(self, pil_image: Image.Image, *, hint: int = 0) -> int:
-        """检测 90°/180°/270° 大角度倒置或横向错置页，返回需要逆时针旋转的角度（PIL.rotate）"""
+    def _detect_page_rotation_with_ocr(
+        self, pil_image: Image.Image, *, hint: int = 0
+    ) -> tuple[int, float | None, list[tuple[float, float, float, float, float]]]:
+        """四向（0°/90°/180°/270°）方向检测，并复用获胜正向的 RapidOCR 结果供置信度统计"""
         try:
             probe = pil_image.convert("RGB")
             max_side = max(probe.size)
@@ -1316,10 +1480,26 @@ class DocumentParsingSkills:
                     Image.Resampling.BILINEAR,
                 )
 
-            base_score, base_conf, base_chars, base_horiz = self._score_orientation(probe)
+            cached_eval: dict[int, tuple[float, float, int, float, object, tuple[int, int]]] = {}
+
+            # 延续前页旋转提示时优先试探该角度，全册同向旋转文档可省去一半 OCR 试探开销
+            if hint in (90, 180, 270):
+                rotated_hint = probe.rotate(hint, expand=True)
+                h_score, h_conf, h_chars, h_horiz, h_res = self._score_orientation(rotated_hint)
+                cached_eval[hint] = (h_score, h_conf, h_chars, h_horiz, h_res, rotated_hint.size)
+                if h_chars >= 16 and h_conf >= 0.86 and h_horiz >= 0.78:
+                    mean_conf, spans = self._extract_ocr_spans(
+                        h_res, rotated_hint.width, rotated_hint.height
+                    )
+                    return hint, mean_conf, spans
+
+            base_score, base_conf, base_chars, base_horiz, base_res = self._score_orientation(probe)
             # 正常正向页快速放行，不增加额外开销
             if base_chars >= 12 and base_conf >= 0.78 and base_horiz >= 0.70:
-                return 0
+                mean_conf, spans = self._extract_ocr_spans(
+                    base_res, probe.width, probe.height
+                )
+                return 0, mean_conf, spans
 
             candidates = [90, 270, 180]
             if hint in candidates:
@@ -1331,16 +1511,24 @@ class DocumentParsingSkills:
             best_conf = base_conf
             best_chars = base_chars
             best_horiz = base_horiz
+            best_res = base_res
+            best_size = probe.size
 
             for angle in candidates:
-                rotated = probe.rotate(angle, expand=True)
-                score, conf, chars, horiz = self._score_orientation(rotated)
+                if angle in cached_eval:
+                    score, conf, chars, horiz, res, size = cached_eval[angle]
+                else:
+                    rotated = probe.rotate(angle, expand=True)
+                    score, conf, chars, horiz, res = self._score_orientation(rotated)
+                    size = rotated.size
                 if score > best_score:
                     best_angle = angle
                     best_score = score
                     best_conf = conf
                     best_chars = chars
                     best_horiz = horiz
+                    best_res = res
+                    best_size = size
                 if (
                     best_angle != 0
                     and best_chars >= 16
@@ -1357,10 +1545,22 @@ class DocumentParsingSkills:
                 and best_horiz >= 0.55
                 and best_score >= max(base_score * 1.25, base_score + 0.35)
             ):
-                return best_angle
-            return 0
+                mean_conf, spans = self._extract_ocr_spans(
+                    best_res, best_size[0], best_size[1]
+                )
+                return best_angle, mean_conf, spans
+
+            mean_conf, spans = self._extract_ocr_spans(
+                base_res, probe.width, probe.height
+            )
+            return 0, mean_conf, spans
         except Exception:
-            return 0
+            return 0, None, []
+
+    def _detect_page_rotation(self, pil_image: Image.Image, *, hint: int = 0) -> int:
+        """检测 90°/180°/270° 大角度倒置或横向错置页，返回需要逆时针旋转的角度（PIL.rotate）"""
+        angle, _, _ = self._detect_page_rotation_with_ocr(pil_image, hint=hint)
+        return angle
 
     def _page_ocr_details(
         self,
@@ -1488,20 +1688,40 @@ class DocumentParsingSkills:
 
     def _prepare_docling_input(
         self, source: Path, pages: list[int], *, ocr: bool = False, enhance: bool
-    ) -> tuple[Path, Path | None, tuple[int, int] | None, dict[int, int]]:
+    ) -> tuple[
+        Path,
+        Path | None,
+        tuple[int, int] | None,
+        dict[int, int],
+        tuple[
+            dict[int, float],
+            dict[int, list[tuple[float, float, float, float, float]]],
+            dict[int, str],
+        ],
+    ]:
         with source.open("rb") as stream:
             head = stream.read(16)
         image_info = _detect_image_format(head)
         is_pdf = head.startswith(PDF_MAGIC)
         rotations: dict[int, int] = {}
+        cached_scores: dict[int, float] = {}
+        cached_spans: dict[int, list[tuple[float, float, float, float, float]]] = {}
+        cached_warnings: dict[int, str] = {}
 
         if ocr and image_info is not None:
             with Image.open(source) as image:
                 rgb = image.convert("RGB")
-                angle = self._detect_page_rotation(rgb)
+                angle, mean_conf, page_spans = self._detect_page_rotation_with_ocr(rgb)
                 if angle:
                     rotations[1] = angle
                     rgb = rgb.rotate(angle, expand=True)
+                if not enhance:
+                    warning = _page_image_quality_warning(rgb)
+                    if warning:
+                        cached_warnings[1] = warning
+                    if page_spans and mean_conf is not None:
+                        cached_scores[1] = mean_conf
+                        cached_spans[1] = page_spans
                 if angle or enhance:
                     temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_ocr_prep_"))
                     target = temp_dir / "prepared.png"
@@ -1510,7 +1730,13 @@ class DocumentParsingSkills:
                             ImageFilter.SHARPEN
                         )
                     rgb.save(target, format="PNG")
-                    return target, temp_dir, None, rotations
+                    return (
+                        target,
+                        temp_dir,
+                        None,
+                        rotations,
+                        (cached_scores, cached_spans, cached_warnings),
+                    )
 
         if ocr and is_pdf:
             pdf = pdfium.PdfDocument(str(source))
@@ -1521,11 +1747,20 @@ class DocumentParsingSkills:
                 for page_no in pages:
                     if 1 <= page_no <= len(pdf):
                         pil = pdf[page_no - 1].render(scale=scale).to_pil().convert("RGB")
-                        angle = self._detect_page_rotation(pil, hint=angle_hint)
+                        angle, mean_conf, page_spans = self._detect_page_rotation_with_ocr(
+                            pil, hint=angle_hint
+                        )
                         if angle:
                             rotations[page_no] = angle
                             angle_hint = angle
                             pil = pil.rotate(angle, expand=True)
+                        if not enhance:
+                            warning = _page_image_quality_warning(pil)
+                            if warning:
+                                cached_warnings[page_no] = warning
+                            if page_spans and mean_conf is not None:
+                                cached_scores[page_no] = mean_conf
+                                cached_spans[page_no] = page_spans
                         rendered_pages[page_no] = pil
             finally:
                 pdf.close()
@@ -1551,7 +1786,13 @@ class DocumentParsingSkills:
                         save_all=True,
                         append_images=images[1:],
                     )
-                    return target, temp_dir, (min(pages), max(pages)), rotations
+                    return (
+                        target,
+                        temp_dir,
+                        (min(pages), max(pages)),
+                        rotations,
+                        (cached_scores, cached_spans, cached_warnings),
+                    )
                 shutil.rmtree(temp_dir, ignore_errors=True)
 
         suffix = source.suffix.lower()
@@ -1559,13 +1800,31 @@ class DocumentParsingSkills:
             temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_input_"))
             target = temp_dir / "source.pdf"
             shutil.copyfile(source, target)
-            return target, temp_dir, (min(pages), max(pages)), rotations
+            return (
+                target,
+                temp_dir,
+                (min(pages), max(pages)),
+                rotations,
+                (cached_scores, cached_spans, cached_warnings),
+            )
         if image_info is not None and suffix not in _IMAGE_SUFFIXES:
             temp_dir = Path(tempfile.mkdtemp(prefix="parsedock_input_"))
             target = temp_dir / f"source{image_info[1]}"
             shutil.copyfile(source, target)
-            return target, temp_dir, (min(pages), max(pages)), rotations
-        return source, None, (min(pages), max(pages)), rotations
+            return (
+                target,
+                temp_dir,
+                (min(pages), max(pages)),
+                rotations,
+                (cached_scores, cached_spans, cached_warnings),
+            )
+        return (
+            source,
+            None,
+            (min(pages), max(pages)),
+            rotations,
+            (cached_scores, cached_spans, cached_warnings),
+        )
 
     def _parse_native(self, source: Path, pages=()) -> BatchResult:
         suffix = source.suffix.lower()
@@ -2700,8 +2959,8 @@ class DocumentParsingSkills:
         if not pages:
             raise ValueError("parse_once requires a non-empty page list")
 
-        convert_source, temp_dir, page_range, page_rotations = self._prepare_docling_input(
-            source, pages, ocr=ocr, enhance=enhance
+        convert_source, temp_dir, page_range, page_rotations, cached_ocr = (
+            self._prepare_docling_input(source, pages, ocr=ocr, enhance=enhance)
         )
         try:
             convert_kwargs = {}
@@ -2716,13 +2975,28 @@ class DocumentParsingSkills:
                 shutil.rmtree(temp_dir, ignore_errors=True)
 
         document = result.document
-        page_confidences, page_spans, page_warnings = (
-            self._page_ocr_details(
-                source, pages, enhance=enhance, rotations=page_rotations
-            )
-            if ocr
-            else ({}, {}, {})
-        )
+        if ocr:
+            page_confidences = dict(cached_ocr[0])
+            page_spans = dict(cached_ocr[1])
+            page_warnings = dict(cached_ocr[2])
+            # 仅对未命中缓存（如增强重试或低字数空白页）的页补跑一次全分辨率 OCR 统计
+            missing_pages = [
+                page_no
+                for page_no in pages
+                if enhance or page_no not in page_confidences
+            ]
+            if missing_pages:
+                extra_conf, extra_spans, extra_warnings = self._page_ocr_details(
+                    source,
+                    missing_pages,
+                    enhance=enhance,
+                    rotations=page_rotations,
+                )
+                page_confidences.update(extra_conf)
+                page_spans.update(extra_spans)
+                page_warnings.update(extra_warnings)
+        else:
+            page_confidences, page_spans, page_warnings = {}, {}, {}
         page_texts = {page_no: "" for page_no in pages}
         for text_item in document.texts:
             for provenance in getattr(text_item, "prov", None) or []:
@@ -2849,7 +3123,7 @@ class DocumentParsingSkills:
                 kind = _KIND_BY_LABEL.get(label)
                 if kind is None:
                     continue
-                raw_text = str(getattr(item, "text", "")).strip()
+                raw_text = _normalize_symbol_pua(str(getattr(item, "text", "")).strip())
                 # 标题通常单行且保留有意义空格（如“第 1 页 巡检记录”），仅对正文/列表/OCR 清理折行空格
                 text = raw_text if (kind == "heading" and not ocr) else _clean_cjk_spacing(raw_text)
                 if not text:
@@ -3052,7 +3326,7 @@ class DocumentParsingSkills:
                     elif heading_stack:
                         parent_no = heading_stack[-1][1]
 
-                    text = item["text"]
+                    text = _normalize_symbol_pua(item["text"])
                     if kind in _ASSET_TYPES:
                         payload = item.get("asset")
                         if not payload or not payload.get("data"):

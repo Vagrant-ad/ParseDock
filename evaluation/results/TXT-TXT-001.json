@@ -1,0 +1,112 @@
+{
+  "case_code": "TXT-TXT-001",
+  "request_no": "eval-e798bd4167ea4bd0860528b9",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T16:50:20+08:00",
+  "finished_at": "2026-12-24T16:50:24+08:00",
+  "elapsed_seconds": 4.053,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-e798bd4167ea4bd0860528b9",
+    "schema_ver": "1.0",
+    "page_count": null,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "paragraph",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "实训室设备巡检记录",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:1-1"
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "一、巡检概况\n本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、\n学生终端与空调的运行状态。巡检时间为上午八点三十分至十一点，\n共检查终端设备一百二十台，网络交换机十二台。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:3-6"
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "paragraph",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "二、发现的问题\n三号机房有五台终端无法开机，初步判断为电源模块故障。\n四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。\n其余机房设备运行正常，网络连通性测试全部通过。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:8-11"
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "paragraph",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "三、处理建议\n对故障终端登记报修，并在一周内完成复核。\n每次巡检后及时更新设备台账，保留纸质与电子记录各一份。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:13-15"
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "paragraph",
+        "parent_no": null,
+        "heading_level": null,
+        "text": "四、结论\n整体运行状况良好，个别设备故障已登记，不影响正常教学安排。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "line:17-18"
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 5,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    },
+    "rev_no": 1
+  }
+}

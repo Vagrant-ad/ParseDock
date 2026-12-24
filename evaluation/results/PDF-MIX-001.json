@@ -1,0 +1,340 @@
+{
+  "case_code": "PDF-MIX-001",
+  "request_no": "eval-25befa9bdd2b47c5af74a3ac",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T16:49:21+08:00",
+  "finished_at": "2026-12-24T16:49:35+08:00",
+  "elapsed_seconds": 14.076,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-25befa9bdd2b47c5af74a3ac",
+    "schema_ver": "1.0",
+    "page_count": 4,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "混合 PDF 测试文档（第 1 页 数字页）",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.075119,
+              0.54655,
+              0.090341
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "本文件由数字页与扫描页交替组成。第 1 页与第 3 页为带文字层的数字页，第 2 页与第 4 页为纯图像扫描页。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.127698,
+              0.923795,
+              0.162205
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "解析时应当按页选择文本直抽或光学字符识别路线，并保持原页码连续，不能丢页。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.208505,
+              0.790972,
+              0.219445
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "扫描页： 会议通知",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.128231,
+              0.112445,
+              0.463647,
+              0.157582
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "paragraph",
+        "parent_no": 4,
+        "heading_level": null,
+        "text": "本周五下午三点在办公楼二层会议室召开项目例会。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.13887,
+              0.173419,
+              0.731309,
+              0.1948
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "paragraph",
+        "parent_no": 4,
+        "heading_level": null,
+        "text": "请各模块负责人提前准备进度说明与风险清单。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.13887,
+              0.216576,
+              0.678112,
+              0.237561
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
+        "type": "paragraph",
+        "parent_no": 4,
+        "heading_level": null,
+        "text": "会议时间约一小时，请准时参加。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.13943,
+              0.258941,
+              0.519643,
+              0.281114
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 8,
+        "read_order": 8,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "第 3 页 数字页：处理要求",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.076183,
+              0.075119,
+              0.39872,
+              0.090341
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 9,
+        "read_order": 9,
+        "type": "paragraph",
+        "parent_no": 8,
+        "heading_level": null,
+        "text": "混合文档需要标注每一页的路线：含文字层的页走文本抽取，纯图像页走光学字符识别。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.076183,
+              0.127698,
+              0.82961,
+              0.138639
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 10,
+        "read_order": 10,
+        "type": "paragraph",
+        "parent_no": 8,
+        "heading_level": null,
+        "text": "低质量页需要给出预警，召回率要求不低于百分之九十。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.076183,
+              0.208505,
+              0.559149,
+              0.219445
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 11,
+        "read_order": 11,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "扫描页： 考勤说明 :",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.129351,
+              0.113237,
+              0.460848,
+              0.157186
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 12,
+        "read_order": 12,
+        "type": "paragraph",
+        "parent_no": 11,
+        "heading_level": null,
+        "text": "项目例会实行签到制，请假需提前向组长报备。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.13887,
+              0.173815,
+              0.678112,
+              0.1948
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 13,
+        "read_order": 13,
+        "type": "paragraph",
+        "parent_no": 11,
+        "heading_level": null,
+        "text": "连续两次无故缺席的，需在组会上说明情况。",
+        "confidence": 0.9999,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.13887,
+              0.21618,
+              0.651794,
+              0.237957
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 14,
+        "read_order": 14,
+        "type": "paragraph",
+        "parent_no": 11,
+        "heading_level": null,
+        "text": "考勤记录由文档组统一保存。",
+        "confidence": 0.9998,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.13887,
+              0.259733,
+              0.468127,
+              0.281114
+            ]
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 14,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    },
+    "rev_no": 1
+  }
+}

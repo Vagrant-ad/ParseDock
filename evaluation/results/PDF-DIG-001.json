@@ -1,0 +1,538 @@
+{
+  "case_code": "PDF-DIG-001",
+  "request_no": "eval-250d896b29b74303bfcb14fe",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T16:47:02+08:00",
+  "finished_at": "2026-12-24T16:47:10+08:00",
+  "elapsed_seconds": 8.07,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-250d896b29b74303bfcb14fe",
+    "schema_ver": "1.0",
+    "page_count": 4,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "实训室设备巡检报告",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.059806,
+              0.378561,
+              0.078833
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "一、巡检概况",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.100529,
+              0.197134,
+              0.111945
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "paragraph",
+        "parent_no": 2,
+        "heading_level": null,
+        "text": "本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、学生终端与空调的运 行状态。巡检时间为上午八点三十分至十一点，共检查终端设备一百二十台，网络交换机十二台 。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.127468,
+              0.922843,
+              0.186016
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "二、巡检方法",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.201539,
+              0.197134,
+              0.212956
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "paragraph",
+        "parent_no": 4,
+        "heading_level": null,
+        "text": "巡检采用现场查看与工具测试相结合的方式，对每台设备的电源、网络与显示状态逐项登记。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.228479,
+              0.902684,
+              0.239895
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "三、设备检查清单",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.058288,
+              0.291207,
+              0.073509
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
+        "type": "list",
+        "parent_no": 6,
+        "heading_level": null,
+        "text": "学生终端：逐台开机检查，登记无法开机设备五台。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.090432,
+              0.570068,
+              0.101848
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 8,
+        "read_order": 8,
+        "type": "list",
+        "parent_no": 6,
+        "heading_level": null,
+        "text": "教师终端：全部运行正常，系统版本一致。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.113998,
+              0.489434,
+              0.125414
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 9,
+        "read_order": 9,
+        "type": "list",
+        "parent_no": 6,
+        "heading_level": null,
+        "text": "网络交换机：端口指示灯正常，连通性测试通过。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.137564,
+              0.549909,
+              0.14898
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 10,
+        "read_order": 10,
+        "type": "list",
+        "parent_no": 6,
+        "heading_level": null,
+        "text": "投影设备：四号机房投影仪亮度偏低。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.16113,
+              0.449116,
+              0.172547
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 11,
+        "read_order": 11,
+        "type": "list",
+        "parent_no": 6,
+        "heading_level": null,
+        "text": "空调设备：运行正常，温度设置合理。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.184708,
+              0.449116,
+              0.196124
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 12,
+        "read_order": 12,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "四、发现的问题",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.215009,
+              0.217293,
+              0.226425
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 13,
+        "read_order": 13,
+        "type": "paragraph",
+        "parent_no": 12,
+        "heading_level": null,
+        "text": "三号机房有五台终端无法开机，初步判断为电源模块故障。 四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。 部分机房的网线标签脱落，需要重新粘贴标识。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.238575,
+              0.640623,
+              0.297135
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 14,
+        "read_order": 14,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "五、处理建议",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.076183,
+              0.058288,
+              0.237451,
+              0.073509
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 15,
+        "read_order": 15,
+        "type": "paragraph",
+        "parent_no": 14,
+        "heading_level": null,
+        "text": "对故障终端登记报修，并在一周内完成复核。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.076183,
+              0.090432,
+              0.479354,
+              0.101848
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 16,
+        "read_order": 16,
+        "type": "paragraph",
+        "parent_no": 14,
+        "heading_level": null,
+        "text": "联系维修人员检查四号机房投影仪，必要时更换灯泡。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.076183,
+              0.11736,
+              0.559989,
+              0.128776
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 17,
+        "read_order": 17,
+        "type": "paragraph",
+        "parent_no": 14,
+        "heading_level": null,
+        "text": "补全网线标签，统一采用机房编号加端口号的命名规则。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.076183,
+              0.144299,
+              0.580147,
+              0.155715
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 18,
+        "read_order": 18,
+        "type": "paragraph",
+        "parent_no": 14,
+        "heading_level": null,
+        "text": "每次巡检后及时更新设备台账，保留纸质与电子记录各一份。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.076183,
+              0.171239,
+              0.620464,
+              0.182655
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 19,
+        "read_order": 19,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "六、结论",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.076183,
+              0.058288,
+              0.183695,
+              0.073509
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 20,
+        "read_order": 20,
+        "type": "paragraph",
+        "parent_no": 19,
+        "heading_level": null,
+        "text": "整体运行状况良好，个别设备故障已登记，不影响正常教学安排。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.076183,
+              0.090432,
+              0.660781,
+              0.101848
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 21,
+        "read_order": 21,
+        "type": "paragraph",
+        "parent_no": 19,
+        "heading_level": null,
+        "text": "建议每月开展一次例行巡检，并将结果汇总归档。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.076183,
+              0.11736,
+              0.519671,
+              0.128776
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 22,
+        "read_order": 22,
+        "type": "paragraph",
+        "parent_no": 19,
+        "heading_level": null,
+        "text": "巡检人：实训中心值班组",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.076183,
+              0.144299,
+              0.297927,
+              0.155715
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 23,
+        "read_order": 23,
+        "type": "paragraph",
+        "parent_no": 19,
+        "heading_level": null,
+        "text": "日期：2026 年 12 月 22 日",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.076183,
+              0.171239,
+              0.328165,
+              0.182655
+            ]
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 23,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    },
+    "rev_no": 1
+  }
+}

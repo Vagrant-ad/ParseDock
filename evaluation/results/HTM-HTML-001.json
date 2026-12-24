@@ -1,0 +1,201 @@
+{
+  "case_code": "HTM-HTML-001",
+  "request_no": "eval-776d5b0afa054cc1a0f3f5e8",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T16:50:16+08:00",
+  "finished_at": "2026-12-24T16:50:20+08:00",
+  "elapsed_seconds": 4.05,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-776d5b0afa054cc1a0f3f5e8",
+    "schema_ver": "1.0",
+    "page_count": null,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "校园网络使用指南",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/h1[1]"
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "本页面介绍校园网接入方式与常见问题处理方法。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/p[1]"
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "heading",
+        "parent_no": 1,
+        "heading_level": 2,
+        "text": "一、接入步骤",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/h2[1]"
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "list",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "打开无线网络列表，选择 campus-edu。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/ul[1]/li[1]"
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "list",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "输入学号与统一身份认证密码。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/ul[1]/li[2]"
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "list",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "认证成功后等待自动获取地址。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/ul[1]/li[3]"
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
+        "type": "heading",
+        "parent_no": 1,
+        "heading_level": 2,
+        "text": "二、配置示例",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/h2[2]"
+          }
+        ]
+      },
+      {
+        "block_no": 8,
+        "read_order": 8,
+        "type": "code",
+        "parent_no": 7,
+        "heading_level": null,
+        "text": "ipconfig /release\nipconfig /renew\nping 10.0.0.1",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/pre[1]"
+          }
+        ]
+      },
+      {
+        "block_no": 9,
+        "read_order": 9,
+        "type": "heading",
+        "parent_no": 1,
+        "heading_level": 2,
+        "text": "三、常见问题",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/h2[3]"
+          }
+        ]
+      },
+      {
+        "block_no": 10,
+        "read_order": 10,
+        "type": "table",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "[[asset:10]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "[document]/html[1]/body[1]/table[1]"
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 10,
+        "asset_type": "TABLE",
+        "path": "assets/10.csv",
+        "mime_type": "text/csv",
+        "caption": "HTML 表格",
+        "confidence": 1.0
+      }
+    ],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 10,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    },
+    "rev_no": 1
+  }
+}

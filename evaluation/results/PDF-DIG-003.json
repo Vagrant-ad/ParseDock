@@ -1,0 +1,181 @@
+{
+  "case_code": "PDF-DIG-003",
+  "request_no": "eval-77211a24efeb4adcb334f9c5",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T16:47:21+08:00",
+  "finished_at": "2026-12-24T16:47:31+08:00",
+  "elapsed_seconds": 10.073,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-77211a24efeb4adcb334f9c5",
+    "schema_ver": "1.0",
+    "page_count": 2,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "设备巡检明细表（跨页）",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.069149,
+              0.408799,
+              0.086273
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "下表列出本次巡检的全部设备记录，表格较长并跨越到下一页，第二页表头为续表。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.076183,
+              0.113616,
+              0.759895,
+              0.124081
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "table",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "[[asset:3]]",
+        "confidence": 0.9,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.069499,
+              0.173817,
+              0.92969,
+              0.902833
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "设备巡检明细表（续表）",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.068541,
+              0.297927,
+              0.079957
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "table",
+        "parent_no": 4,
+        "heading_level": null,
+        "text": "[[asset:5]]",
+        "confidence": 0.9,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.069427,
+              0.099229,
+              0.929645,
+              0.236437
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "paragraph",
+        "parent_no": 4,
+        "heading_level": null,
+        "text": "说明：巡检结果记录为\"需维修\"的设备已登记报修。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.076183,
+              0.262602,
+              0.519671,
+              0.273067
+            ]
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 3,
+        "asset_type": "TABLE",
+        "path": "assets/3.csv",
+        "mime_type": "text/csv",
+        "caption": "第 1 页表格",
+        "confidence": 0.9
+      },
+      {
+        "block_no": 5,
+        "asset_type": "TABLE",
+        "path": "assets/5.csv",
+        "mime_type": "text/csv",
+        "caption": "第 2 页表格",
+        "confidence": 0.9
+      }
+    ],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 6,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    },
+    "rev_no": 1
+  }
+}

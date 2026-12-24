@@ -1,0 +1,27 @@
+2026-12-24 真实端到端评测请求记录（19 例）
+
+说明: REJECTED 表示 /v1/parse 预检直接返回 4xx 且未创建解析请求；成功样本均为轮询到 DONE/WARNED 后取 rev_no=1 的 IR。
+
+case_code	request_no	rev_no	status	elapsed_seconds	error_code
+PDF-DIG-001	eval-250d896b29b74303bfcb14fe	1	DONE	8.070	-
+PDF-DIG-002	eval-0920128ca604495cbb367b41	1	WARNED	10.077	-
+PDF-DIG-003	eval-77211a24efeb4adcb334f9c5	1	DONE	10.073	-
+PDF-DIG-100	eval-effa1566a59149b3a6ae5e17	1	DONE	68.270	-
+PDF-SCAN-001	eval-187fb64189a64a39be873e68	1	DONE	32.139	-
+PDF-SCAN-002	eval-60cbabefd01a4dc4a09d3196	1	DONE	10.127	-
+PDF-MIX-001	eval-25befa9bdd2b47c5af74a3ac	1	DONE	14.076	-
+IMG-IMG-001	eval-35e268ec3ff34f7db71fcbef	1	DONE	12.076	-
+DOC-DOCX-001	eval-9c5586f63df24f8ab2286635	1	DONE	4.058	-
+DOC-DOC-001	eval-07f006bc33df4fec8fb7277f	1	DONE	12.089	-
+PPT-PPTX-001	eval-bc2ade786c204b8797812372	1	DONE	4.060	-
+XLS-XLSX-001	eval-1cb90b4356834df5905288db	1	DONE	4.049	-
+CSV-CSV-001	eval-2e06578c4cb243eda7acad4b	1	DONE	4.046	-
+HTM-HTML-001	eval-776d5b0afa054cc1a0f3f5e8	1	DONE	4.050	-
+TXT-TXT-001	eval-e798bd4167ea4bd0860528b9	1	DONE	4.053	-
+MD-MD-001	eval-329d5fb16ebd412fa2c558da	1	DONE	4.049	-
+ERR-CORRUPT-001	-	-	REJECTED_415	0.027	UNSUPPORTED_FORMAT
+ERR-FAKE-001	-	-	REJECTED_415	0.024	UNSUPPORTED_FORMAT
+EDGE-EMPTY-001	-	-	REJECTED_422	0.007	EMPTY_FILE
+
+结果落盘: evaluation/results/<case_code>.json (19 份，另保留 _template.json)
+评测汇总: evaluation/report/evaluation.json (19 例: FAIL=12, PASS=4, ERROR=3)

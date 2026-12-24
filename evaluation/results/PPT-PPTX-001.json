@@ -1,0 +1,386 @@
+{
+  "case_code": "PPT-PPTX-001",
+  "request_no": "eval-f7ff928d97b34a7aabed9bee",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T19:08:43+08:00",
+  "finished_at": "2026-12-24T19:08:58+08:00",
+  "elapsed_seconds": 14.121,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-f7ff928d97b34a7aabed9bee",
+    "schema_ver": "1.0",
+    "page_count": 6,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "ParseDock 项目汇报",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.12,
+              0.266667,
+              0.87,
+              0.453333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "第 3 组  2026 年 12 月",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 1,
+            "bbox": [
+              0.12,
+              0.48,
+              0.87,
+              0.586667
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "目录",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.08,
+              0.066667,
+              0.88,
+              0.186667
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "paragraph",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "一、项目背景\n二、总体架构\n三、进度安排\n四、下一步计划",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 2,
+            "bbox": [
+              0.1,
+              0.24,
+              0.9,
+              0.84
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "内容页 1：模块说明",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.08,
+              0.066667,
+              0.88,
+              0.173333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "paragraph",
+        "parent_no": 5,
+        "heading_level": null,
+        "text": "这是第 1 张内容页的正文。\n说明模块的职责与接口边界。\n列出主要输入、输出与约束条件。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.08,
+              0.213333,
+              0.52,
+              0.693333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
+        "type": "image",
+        "parent_no": 5,
+        "heading_level": null,
+        "text": "[[asset:7]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 3,
+            "bbox": [
+              0.54,
+              0.226667,
+              0.96,
+              0.525333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 8,
+        "read_order": 8,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "内容页 2：模块说明",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.08,
+              0.066667,
+              0.88,
+              0.173333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 9,
+        "read_order": 9,
+        "type": "paragraph",
+        "parent_no": 8,
+        "heading_level": null,
+        "text": "这是第 2 张内容页的正文。\n说明模块的职责与接口边界。\n列出主要输入、输出与约束条件。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.08,
+              0.213333,
+              0.52,
+              0.693333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 10,
+        "read_order": 10,
+        "type": "image",
+        "parent_no": 8,
+        "heading_level": null,
+        "text": "[[asset:10]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 4,
+            "bbox": [
+              0.54,
+              0.226667,
+              0.96,
+              0.525333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 11,
+        "read_order": 11,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "内容页 3：模块说明",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 5,
+            "bbox": [
+              0.08,
+              0.066667,
+              0.88,
+              0.173333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 12,
+        "read_order": 12,
+        "type": "paragraph",
+        "parent_no": 11,
+        "heading_level": null,
+        "text": "这是第 3 张内容页的正文。\n说明模块的职责与接口边界。\n列出主要输入、输出与约束条件。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 5,
+            "bbox": [
+              0.08,
+              0.213333,
+              0.52,
+              0.693333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 13,
+        "read_order": 13,
+        "type": "image",
+        "parent_no": 11,
+        "heading_level": null,
+        "text": "[[asset:13]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 5,
+            "bbox": [
+              0.54,
+              0.226667,
+              0.96,
+              0.525333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 14,
+        "read_order": 14,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "谢谢观看",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 6,
+            "bbox": [
+              0.12,
+              0.293333,
+              0.87,
+              0.453333
+            ]
+          }
+        ]
+      },
+      {
+        "block_no": 15,
+        "read_order": 15,
+        "type": "paragraph",
+        "parent_no": 14,
+        "heading_level": null,
+        "text": "欢迎提出意见与建议",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "PAGE",
+            "page_no": 6,
+            "bbox": [
+              0.12,
+              0.48,
+              0.87,
+              0.586667
+            ]
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 7,
+        "asset_type": "IMAGE",
+        "path": "assets/7.png",
+        "mime_type": "image/png",
+        "caption": "第 3 页图片",
+        "confidence": 1.0
+      },
+      {
+        "block_no": 10,
+        "asset_type": "IMAGE",
+        "path": "assets/10.png",
+        "mime_type": "image/png",
+        "caption": "第 4 页图片",
+        "confidence": 1.0
+      },
+      {
+        "block_no": 13,
+        "asset_type": "IMAGE",
+        "path": "assets/13.png",
+        "mime_type": "image/png",
+        "caption": "第 5 页图片",
+        "confidence": 1.0
+      }
+    ],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 15,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    }
+  }
+}

@@ -6,26 +6,26 @@
   "expected_blocks": [
     {
       "type": "heading",
-      "text": "数学公式解析测试文档",
       "heading_level": 1,
+      "text": "公式样例：一元二次方程",
       "parent": null
     },
     {
       "type": "paragraph",
-      "text": "下列一元二次方程求根公式用于验证公式资产外置与占位回链能力：",
       "heading_level": null,
+      "text": "下面给出求根公式：",
       "parent": 1
     },
     {
       "type": "formula",
-      "text": "[[asset:3]]",
       "heading_level": null,
+      "text": "[[asset:3]]",
       "parent": 1
     },
     {
       "type": "paragraph",
-      "text": "公式应当作为 FORMULA 资产外置，并在正文中以占位符回链。",
       "heading_level": null,
+      "text": "其中 a ≠ 0。",
       "parent": 1
     }
   ],

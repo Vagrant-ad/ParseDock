@@ -1,0 +1,82 @@
+UI-H3 UI-V08 static boundary checks
+Repo: D:\Downloads\ParseDock  HEAD: 7ed0304155c7
+
+### secrets in web source
+git grep -n -I -E secret|api[_-]?key|Bearer [A-Za-z0-9]|password\s*[:=]\s*['"]|token\s*[:=]\s*['"] -- web/src web/*.ts web/*.json web/index.html
+EXIT_CODE: 1 (1 = no match)
+
+
+### fetch/axios/XMLHttpRequest (duplicate client check)
+git grep -l -E fetch\(|axios|XMLHttpRequest -- web/src
+EXIT_CODE: 0 (1 = no match)
+web/src/api/client.ts
+
+### business mock/demo strings in web/src
+git grep -n -i -E mock|demo|示例账户|演示账户 -- web/src
+EXIT_CODE: 0 (1 = no match)
+web/src/workbench/dev/main.tsx:22:// 开发入口只使用合成数据；每个场景的 mock 仅用于验证前端状态、交互与来源对应关系
+web/src/workbench/dev/main.tsx:74:function mock(mode: string): Client {
+web/src/workbench/dev/main.tsx:186:const clients = modes.map(mock);
+
+### Python internal API / port 8000 in web/
+git grep -n -E /internal|:8000|localhost:8000|127\.0\.0\.1:8000 -- web/
+EXIT_CODE: 1 (1 = no match)
+
+
+### workbench reuse of shared shadcn base components
+git grep -n -E components/ui/(button|card|input|badge) -- web/src/workbench
+EXIT_CODE: 0 (1 = no match)
+web/src/workbench/AssetsPanel.tsx:18:import { Badge } from "@/components/ui/badge";
+web/src/workbench/AssetsPanel.tsx:19:import { Button } from "@/components/ui/button";
+web/src/workbench/LocationView.tsx:3:import { Badge } from "@/components/ui/badge";
+web/src/workbench/LocationView.tsx:4:import { Button } from "@/components/ui/button";
+web/src/workbench/Preview.tsx:15:import { Badge } from "@/components/ui/badge";
+web/src/workbench/Preview.tsx:16:import { Button } from "@/components/ui/button";
+web/src/workbench/Results.tsx:22:import { Badge } from "@/components/ui/badge";
+web/src/workbench/Results.tsx:23:import { Button } from "@/components/ui/button";
+web/src/workbench/Results.tsx:24:import { Input } from "@/components/ui/input";
+web/src/workbench/Workbench.tsx:25:import { Badge } from "@/components/ui/badge";
+web/src/workbench/Workbench.tsx:26:import { Button } from "@/components/ui/button";
+
+### raw hex colors in workbench sources
+git grep -n -E #[0-9a-fA-F]{3,8}\b -- web/src/workbench
+EXIT_CODE: 0 (1 = no match)
+web/src/workbench/dev/page.ts:40:  ctx.fillStyle = "#fbfdff";
+web/src/workbench/dev/page.ts:42:  ctx.strokeStyle = "#94afe0";
+web/src/workbench/dev/page.ts:47:  ctx.fillStyle = "#235bca";
+web/src/workbench/dev/page.ts:61:  ctx.strokeStyle = "#dbe3ed";
+web/src/workbench/dev/page.ts:70:  ctx.strokeStyle = "#5c6e86";
+web/src/workbench/dev/page.ts:79:  ctx.strokeStyle = "#235bca";
+web/src/workbench/dev/page.ts:93:    ctx.fillStyle = "#ffffff";
+web/src/workbench/dev/page.ts:94:    ctx.strokeStyle = "#235bca";
+web/src/workbench/dev/page.ts:101:  ctx.fillStyle = "#5c6e86";
+web/src/workbench/dev/page.ts:109:  ctx.fillStyle = "#995106";
+web/src/workbench/dev/page.ts:120:  ctx.fillStyle = "#ffffff";
+web/src/workbench/dev/page.ts:140:    ctx.fillStyle = "#17263d";
+web/src/workbench/dev/page.ts:145:    ctx.fillStyle = "#17263d";
+web/src/workbench/dev/page.ts:151:    ctx.fillStyle = "#17263d";
+web/src/workbench/dev/page.ts:161:      ctx.fillStyle = rowIndex === 0 ? "#f5f7fa" : rowIndex % 2 === 1 ? "#edf1f7" : "#f8fbff";
+web/src/workbench/dev/page.ts:163:      ctx.strokeStyle = "#c9d7e8";
+web/src/workbench/dev/page.ts:172:      ctx.fillStyle = "#17263d";
+web/src/workbench/dev/page.ts:179:    ctx.fillStyle = "#f5f8ff";
+web/src/workbench/dev/page.ts:181:    ctx.strokeStyle = "#c9d7e8";
+web/src/workbench/dev/page.ts:184:    ctx.fillStyle = "#5c6e86";
+web/src/workbench/dev/page.ts:187:    ctx.fillStyle = "#17263d";
+web/src/workbench/dev/page.ts:199:  ctx.fillStyle = "#ffffff";
+web/src/workbench/dev/page.ts:202:  ctx.fillStyle = "#8da0ba";
+web/src/workbench/dev/page.ts:221:  ctx.fillStyle = "#8da0ba";
+
+### git status --short
+M evaluation/cases/cases.json
+ M evaluation/cases/generate_dataset.py
+ M evaluation/cases/make_annotations.py
+ M evaluation/report/evaluation.json
+?? evaluation/annotations/DOC-FORMULA-001.json
+?? evaluation/datasets/DOC-FORMULA-001.docx
+?? evaluation/report/evidence/ui/ui-h3/
+?? evaluation/results/DOC-FORMULA-001.json
+
+### git log -3 --oneline
+7ed0304 test(e): 补全19例真实端到端评测与R1回归报告
+7b51a07 test(e): 最新 main 复跑 JUnit 45/45 并更新验收记录
+8ba8f3f test(auth): 对齐修改密码错误码断言 INVALID_PASSWORD

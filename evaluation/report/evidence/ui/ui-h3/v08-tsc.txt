@@ -1,0 +1,5 @@
+COMMAND: npm exec -- tsc --noEmit (cwd=D:\Downloads\ParseDock\web)
+EXIT_CODE: 0
+
+OUTPUT:
+

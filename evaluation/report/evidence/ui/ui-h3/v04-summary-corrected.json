@@ -1,0 +1,28 @@
+{
+  "note": "对 v04-results.json.summary 的复核说明：原脚本用字符串/URL 等宽判断，部分布尔与实际细节相反；本文件只校正判读，不改原始采集记录。",
+  "rawSummary": {
+    "exportScopeCorrect": true,
+    "raceNoStaleOverwrite": false,
+    "otherUserDenied": false,
+    "otherUserRestrictedRequests": false,
+    "adminLocationOnly": false,
+    "adminRestrictedRequests": true,
+    "realRevisionsIdentical": false
+  },
+  "corrected": {
+    "exportScopeCorrect": true,
+    "raceNoStaleOverwrite": true,
+    "otherUserDenied": true,
+    "otherUserRestrictedRequests": false,
+    "adminLocationOnly": false,
+    "adminRestrictedRequests": true,
+    "realRevisionsContentIdentical": true,
+    "realRevisionsHaveDistinctRevNo": true
+  },
+  "reasons": {
+    "raceNoStaleOverwrite": "finalUrl 带查询串，endsWith('/revisions/2') 判断为 false；实际 finalUrl 为 .../revisions/2?tab=blocks&block=1&part=1，页面标题为 v2，containsStaleMarker=false。",
+    "otherUserDenied": "脚本期望固定文案 '没有查看权限'，实际文案为 '无权限 / 无法查看该解析结果'，页面未泄露正文且未发起受限请求。",
+    "realRevisionsIdentical": "rev1/rev2 的 JSON 因 rev_no 不同被判 false；实际两版均为 23 blocks，block1/block7 文本相同。",
+    "adminLocationOnly": "管理员页面未进入仅定位视图，而是显示 '无法加载解析结果'；该项应按 FAIL 记录。"
+  }
+}

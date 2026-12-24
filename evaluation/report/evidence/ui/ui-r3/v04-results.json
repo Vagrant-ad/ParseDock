@@ -1,0 +1,114 @@
+{
+  "ids": [
+    "V04 switched rev 1 -> rev 2 via history select",
+    "V04 exported IR JSON from rev2 and verified request/rev scope + Blob download",
+    "V04 rapid rev1 switch then browser Back to rev2 under delayed marked rev1 response; final content remains rev2",
+    "V04 other normal user denied; no protected content requests",
+    "V04 admin sees location-only view; no preview/export/full revision request"
+  ],
+  "race": {
+    "events": [
+      "rev1 request intercepted; delaying 1500ms and marking block1",
+      "rev1 request intercepted; delaying 1500ms and marking block1",
+      "navigated to rev1 URL",
+      "browser Back to rev2 URL",
+      "rev1 stale response produced",
+      "rev1 stale response produced",
+      "rev1 stale response fulfilled",
+      "rev1 stale response fulfilled"
+    ],
+    "finalUrl": "http://127.0.0.1:5173/tasks/20/runs/REQ-MY1C8NMV-0QC7I4Y0LL/revisions/2?tab=blocks&block=1&part=1",
+    "containsStaleMarker": false,
+    "title": "PDF\nPDF-DIG-001.pdf\nREQ-MY1C8NMV-0QC7I4Y0LL\n● 已发布\nv2 · 当前\n专注\n追溯\n导出",
+    "context": "复核\n#1 实训室设备巡检报告 · 片段 1 · 第 1 页",
+    "firstBlockCardText": 1,
+    "textSnippet": "PDF\nPDF-DIG-001.pdf\nREQ-MY1C8NMV-0QC7I4Y0LL\n● 已发布\nv2 · 当前\n专注\n追溯\n导出\n原文\n第 1 页\n/ 共 4 页\n100%\n复核\n#1 实训室设备巡检报告 · 片段 1 · 第 1 页\n第 1 页\n/ 4\n实训室设备巡检报告\n\n一、巡检概况\n\n本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、学生终端与空调的运 行状态。巡检时间为上午八点三十分至十一点，共检查终端设备一百二十台，网络交换机十二台 。\n\n二、巡检方法\n\n巡检采用现场查看与工具测试相结合的方式，对每台设备的电源、网络与显示状态逐项登记。\n第 2 页\n/ 4\n三、"
+  },
+  "export": {
+    "menuText": "导出当前版本\n请求 REQ-MY1C8NMV-0QC7I4Y0LL · 版本 v2 · 共 7 项，文件以 Blob 下载\n复核交付\n完整 ZIP\n.zip\nIR、正文、资产、质量、步骤与 Manifest 打包\nMarkdown 正文\n.md\n按版本渲染的正文与资产引用\n资产包\n.zip\n当前版本的全部资产文件\n结构化数据\nIR JSON\n.json\nIR 1.0 结构化结果\n质量报告\n.json\n自评、检查项与疑点明细\n运行步骤\n.json\n当前版本的加工记录\nManifest\n.json\n文件清单与摘要",
+    "requestUrl": "http://127.0.0.1:5173/v1/runs/REQ-MY1C8NMV-0QC7I4Y0LL/revisions/2/export?part=ir",
+    "status": 200,
+    "suggestedFilename": "REQ-MY1C8NMV-0QC7I4Y0LL-rev2-ir.json",
+    "savedPath": "D:\\Downloads\\ParseDock\\evaluation\\report\\evidence\\ui\\ui-r3\\v04-export-rev2-ir.json",
+    "jsonRequestNo": "REQ-MY1C8NMV-0QC7I4Y0LL",
+    "jsonRevNo": 2,
+    "bytes": 6653,
+    "uiStatus": "PDF\nPDF-DIG-001.pdf\nREQ-MY1C8NMV-0QC7I4Y0LL\n● 已发布\nv2 · 当前\n已生成下载文件：REQ-MY1C8NMV-0QC7I4Y0LL-rev2-ir.json\n专注\n追溯\n导出"
+  },
+  "permission": {
+    "otherUser": {
+      "username": "ui_viewer_my1gmig9",
+      "requests": [
+        "GET /v1/files?archived=false&page=1&size=100",
+        "GET /v1/files?archived=true&page=1&size=100",
+        "GET /v1/tasks?archived=false&page=1&size=100",
+        "GET /v1/csrf",
+        "GET /v1/me",
+        "GET /v1/runs/REQ-MY1C8NMV-0QC7I4Y0LL"
+      ],
+      "hasNoPermissionBadge": true,
+      "hasNotice": false,
+      "showsProtectedBlockText": false,
+      "bodyTail": "跳至主内容\nParseDock\n新建解析\n工作空间\n文档库\n解析任务\n原文对照\n集成与治理\n接口集成\n运行追溯\n收起侧栏\n解析任务\n/\n原文对照 · REQ-MY1C8NMV-0QC7I4Y0LL v1\nui_viewer_my1gmig9\n普通用户\n任务 #20\nREQ-MY1C8NMV-0QC7I4Y0LL\n无权限\n\n无法查看该解析结果\n\n解析请求或版本不存在，或当前账户没有查看权限。\n\n请求 REQ-MY1C8NMV-0QC7I4Y0LL · 版本 v1。请确认请求编号与版本，或联系文件所有者授权。\n\n返回任务列表"
+    },
+    "admin": {
+      "requests": [
+        "GET /v1/files?archived=false&page=1&size=100",
+        "GET /v1/files?archived=true&page=1&size=100",
+        "GET /v1/tasks?archived=false&page=1&size=100",
+        "GET /v1/csrf",
+        "GET /v1/me",
+        "GET /v1/runs/REQ-MY1C8NMV-0QC7I4Y0LL",
+        "GET /v1/runs/REQ-MY1C8NMV-0QC7I4Y0LL/location?rev_no=1"
+      ],
+      "hasLocationOnlyBadge": true,
+      "hasNoPermissionBadge": false,
+      "showsProtectedBlockText": false,
+      "bodySnippet": "跳至主内容\nParseDock\n新建解析\n工作空间\n文档库\n解析任务\n原文对照\n集成与治理\n接口集成\n运行追溯\n回归评测\n系统管理\n运行配置\n用户管理\n收起侧栏\n解析任务\n/\n原文对照 · REQ-MY1C8NMV-0QC7I4Y0LL v1\ne_admin\n管理员\n任务 #20\nREQ-MY1C8NMV-0QC7I4Y0LL\n仅定位\n仅定位视图\n当前账户只能查看脱敏规则码与允许位置，不能读取正文、原文预览、资产或导出。可将规则码与位置提供给授权人员处理。\n请求 REQ-MY1C8NMV-0QC7I4Y0LL\n·\n版本 v1\n·\n0 条脱敏规则\n·\n0 处允许位置\n当前版本没有可展示的脱敏定位。\n返回任务列表"
+    }
+  },
+  "realRevisions": {
+    "list": [
+      {
+        "rev_no": 2,
+        "restored_from": null
+      },
+      {
+        "rev_no": 1,
+        "restored_from": null
+      }
+    ],
+    "r1": {
+      "rev_no": 1,
+      "blocks": 23,
+      "block1": "实训室设备巡检报告",
+      "block7": "学生终端：逐台开机检查，登记无法开机设备五台。"
+    },
+    "r2": {
+      "rev_no": 2,
+      "blocks": 23,
+      "block1": "实训室设备巡检报告",
+      "block7": "学生终端：逐台开机检查，登记无法开机设备五台。"
+    }
+  },
+  "revisionsIdentical": false,
+  "initial": {
+    "url": "http://127.0.0.1:5173/tasks/20/runs/REQ-MY1C8NMV-0QC7I4Y0LL/revisions/1?tab=blocks&block=1&part=1",
+    "context": "复核\n#1 实训室设备巡检报告 · 片段 1 · 第 1 页",
+    "selectVisible": 1
+  },
+  "onRev2": {
+    "url": "http://127.0.0.1:5173/tasks/20/runs/REQ-MY1C8NMV-0QC7I4Y0LL/revisions/2?tab=blocks&block=1&part=1",
+    "title": "PDF\nPDF-DIG-001.pdf\nREQ-MY1C8NMV-0QC7I4Y0LL\n● 已发布\nv2 · 当前\n专注\n追溯\n导出",
+    "context": "复核\n#1 实训室设备巡检报告 · 片段 1 · 第 1 页"
+  },
+  "summary": {
+    "exportScopeCorrect": true,
+    "raceNoStaleOverwrite": false,
+    "otherUserDenied": false,
+    "otherUserRestrictedRequests": false,
+    "adminLocationOnly": true,
+    "adminRestrictedRequests": false,
+    "realRevisionsIdentical": false
+  }
+}

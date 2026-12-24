@@ -1,0 +1,220 @@
+{
+  "ids": [
+    "V03 100% selected block 3 measured against IR anchor",
+    "V03 150% selected block 3 measured against IR anchor (5 zoom-in steps from 100%)",
+    "V03 switched to page 2 and verified no stale selected hotspot",
+    "V03 selected block 7 on page 2, returned to page 1, no stale highlight",
+    "V03 scrolled right results and left preview independently, checked other pane scrollTop unchanged"
+  ],
+  "alignment": {
+    "at100": {
+      "zoomLabel": "当前缩放 100%，点击复位为适应宽度",
+      "paper": {
+        "x": 242,
+        "y": 210,
+        "w": 598,
+        "h": 844.8125
+      },
+      "img": {
+        "natW": 596,
+        "natH": 842,
+        "renderedW": 598,
+        "renderedH": 844.8125
+      },
+      "sel": {
+        "label": "定位到内容块 3 片段 1",
+        "style": "left: 7.618%; top: 12.747%; width: 84.666%; height: 5.855%;",
+        "x": 287.546875,
+        "y": 317.6875,
+        "w": 506.296875,
+        "h": 49.453125,
+        "norm": {
+          "left": 7.616534280936454,
+          "top": 12.746911296885404,
+          "width": 84.66502926421404,
+          "height": 5.853739735148332
+        },
+        "visibleInCanvas": true
+      },
+      "canvas": {
+        "scrollTop": 0,
+        "scrollLeft": 0,
+        "clientW": 646,
+        "scrollW": 646
+      },
+      "expectedNormPct": {
+        "left": 7.6183,
+        "top": 12.7468,
+        "width": 84.666,
+        "height": 5.854799999999999
+      },
+      "measuredNormPct": {
+        "left": 7.6165,
+        "top": 12.7469,
+        "width": 84.665,
+        "height": 5.8537
+      },
+      "diffPct": {
+        "left": -0.0018,
+        "top": 0.0001,
+        "width": -0.001,
+        "height": -0.0011
+      }
+    },
+    "at150": {
+      "zoomLabel": "当前缩放 150%，点击复位为适应宽度",
+      "paper": {
+        "x": 242,
+        "y": 210,
+        "w": 894,
+        "h": 1263
+      },
+      "img": {
+        "natW": 596,
+        "natH": 842,
+        "renderedW": 894,
+        "renderedH": 1263
+      },
+      "sel": {
+        "label": "定位到内容块 3 片段 1",
+        "style": "left: 7.618%; top: 12.747%; width: 84.666%; height: 5.855%;",
+        "x": 310.09375,
+        "y": 370.984375,
+        "w": 756.90625,
+        "h": 73.9375,
+        "norm": {
+          "left": 7.6167505592841165,
+          "top": 12.74618962787015,
+          "width": 84.66512863534675,
+          "height": 5.854117181314331
+        },
+        "visibleInCanvas": true
+      },
+      "canvas": {
+        "scrollTop": 0,
+        "scrollLeft": 0,
+        "clientW": 646,
+        "scrollW": 942
+      },
+      "expectedNormPct": {
+        "left": 7.6183,
+        "top": 12.7468,
+        "width": 84.666,
+        "height": 5.854799999999999
+      },
+      "measuredNormPct": {
+        "left": 7.6168,
+        "top": 12.7462,
+        "width": 84.6651,
+        "height": 5.8541
+      },
+      "diffPct": {
+        "left": -0.0015,
+        "top": -0.0006,
+        "width": -0.0009,
+        "height": -0.0007
+      }
+    }
+  },
+  "pages": {
+    "afterNext": {
+      "context": "复核\n#3 本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、学生终端与空调的运 行状态。巡检时间为上午八点三十分至十一点，共检查终端设备一百二十台，网络交换机十二台 。 · 片段 1 · 第 1 页\n回到第 1 页",
+      "selectedHotspots": 0,
+      "allHotspots": 8,
+      "pageText": [
+        "原文",
+        "第 2 页",
+        "/ 共 4 页",
+        "91%",
+        "复核",
+        "#3 本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、学生终端与空调的运 行状态。巡检时间为上午八点三十分至十一点，共检查终端设备一百二十台，网络交换机十二台 。 · 片段 1 · 第 1 页",
+        "回到第 1 页",
+        ""
+      ]
+    },
+    "onPage2Block7": {
+      "context": "复核\n#7 学生终端：逐台开机检查，登记无法开机设备五台。 · 片段 1 · 第 2 页",
+      "selectedHotspots": 1,
+      "selected": {
+        "label": "定位到内容块 7 片段 1",
+        "style": "left: 7.618%; top: 9.043%; width: 49.389%; height: 1.142%;",
+        "x": 283.515625,
+        "y": 279.625,
+        "w": 269.15625,
+        "h": 8.78125,
+        "norm": {
+          "left": 7.617545871559633,
+          "top": 9.0429417972238,
+          "width": 49.38646788990826,
+          "height": 1.140514652163325
+        },
+        "visibleInCanvas": true
+      },
+      "expectedNormPct": {
+        "left": 7.6183,
+        "top": 9.0432,
+        "width": 49.3885,
+        "height": 1.1415999999999995
+      }
+    },
+    "afterPrev": {
+      "context": "复核\n#7 学生终端：逐台开机检查，登记无法开机设备五台。 · 片段 1 · 第 2 页\n回到第 2 页",
+      "selectedHotspots": 0
+    }
+  },
+  "scroll": {
+    "before": {
+      "canvasTop": 0,
+      "tabTop": 0,
+      "canvasScrollH": 824,
+      "canvasClientH": 658,
+      "tabScrollH": 2323,
+      "tabClientH": 696
+    },
+    "afterRightScroll": {
+      "canvasTop": 0,
+      "tabTop": 650
+    },
+    "afterLeftScroll": {
+      "canvasTop": 166,
+      "tabTop": 650
+    }
+  },
+  "anchors": {
+    "block3": {
+      "part_no": 1,
+      "kind": "PAGE",
+      "page_no": 1,
+      "bbox": [
+        0.076183,
+        0.127468,
+        0.922843,
+        0.186016
+      ]
+    },
+    "block7": {
+      "part_no": 1,
+      "kind": "PAGE",
+      "page_no": 2,
+      "bbox": [
+        0.076183,
+        0.090432,
+        0.570068,
+        0.101848
+      ]
+    }
+  },
+  "summary": {
+    "zoomLabels": {
+      "at100": "当前缩放 100%，点击复位为适应宽度",
+      "at150": "当前缩放 150%，点击复位为适应宽度"
+    },
+    "maxAbsDiffPct": {
+      "at100": 0.0018,
+      "at150": 0.0015
+    },
+    "selectedVisibleAt150": true,
+    "pageSwitchNoStale": true,
+    "independentScroll": true
+  }
+}

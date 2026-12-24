@@ -1,0 +1,336 @@
+{
+  "case_code": "DOC-DOC-001",
+  "request_no": "eval-f6ae7f8bc0ed42128fa37bb0",
+  "rev_no": 1,
+  "status": "DONE",
+  "accepted_at": "2026-12-24T19:08:29+08:00",
+  "finished_at": "2026-12-24T19:08:43+08:00",
+  "elapsed_seconds": 14.101,
+  "error_code": null,
+  "ir": {
+    "request_no": "eval-f6ae7f8bc0ed42128fa37bb0",
+    "schema_ver": "1.0",
+    "page_count": null,
+    "blocks": [
+      {
+        "block_no": 1,
+        "read_order": 1,
+        "type": "heading",
+        "parent_no": null,
+        "heading_level": 1,
+        "text": "校园网络质量调查报告",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:1"
+          }
+        ]
+      },
+      {
+        "block_no": 2,
+        "read_order": 2,
+        "type": "paragraph",
+        "parent_no": 1,
+        "heading_level": null,
+        "text": "本报告对第一实训楼六间机房的网络运行情况进行了调查与统计。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:2"
+          }
+        ]
+      },
+      {
+        "block_no": 3,
+        "read_order": 3,
+        "type": "heading",
+        "parent_no": 1,
+        "heading_level": 2,
+        "text": "一、调查背景",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:3"
+          }
+        ]
+      },
+      {
+        "block_no": 4,
+        "read_order": 4,
+        "type": "paragraph",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "为掌握教学区网络使用状况，对上网高峰时段的设备在线数量进行了抽样统计。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:4"
+          }
+        ]
+      },
+      {
+        "block_no": 5,
+        "read_order": 5,
+        "type": "paragraph",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "调查方法包括：",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:5"
+          }
+        ]
+      },
+      {
+        "block_no": 6,
+        "read_order": 6,
+        "type": "list",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "现场查看交换机端口状态",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:6"
+          }
+        ]
+      },
+      {
+        "block_no": 7,
+        "read_order": 7,
+        "type": "list",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "统计各机房在线终端数量",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:7"
+          }
+        ]
+      },
+      {
+        "block_no": 8,
+        "read_order": 8,
+        "type": "list",
+        "parent_no": 3,
+        "heading_level": null,
+        "text": "记录高峰时段网络时延",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:8"
+          }
+        ]
+      },
+      {
+        "block_no": 9,
+        "read_order": 9,
+        "type": "heading",
+        "parent_no": 1,
+        "heading_level": 2,
+        "text": "二、数据汇总",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:9"
+          }
+        ]
+      },
+      {
+        "block_no": 10,
+        "read_order": 10,
+        "type": "paragraph",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "各机房在线终端数如下图所示：",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:10"
+          }
+        ]
+      },
+      {
+        "block_no": 11,
+        "read_order": 11,
+        "type": "image",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "[[asset:11]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:11"
+          }
+        ]
+      },
+      {
+        "block_no": 12,
+        "read_order": 12,
+        "type": "paragraph",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "主要结论包括：",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:12"
+          }
+        ]
+      },
+      {
+        "block_no": 13,
+        "read_order": 13,
+        "type": "list",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "四号机房在线终端最多",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:13"
+          }
+        ]
+      },
+      {
+        "block_no": 14,
+        "read_order": 14,
+        "type": "list",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "三号机房在线终端最少",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:14"
+          }
+        ]
+      },
+      {
+        "block_no": 15,
+        "read_order": 15,
+        "type": "list",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "整体网络时延处于正常范围",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:15"
+          }
+        ]
+      },
+      {
+        "block_no": 16,
+        "read_order": 16,
+        "type": "table",
+        "parent_no": 9,
+        "heading_level": null,
+        "text": "[[asset:16]]",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "table:1"
+          }
+        ]
+      },
+      {
+        "block_no": 17,
+        "read_order": 17,
+        "type": "heading",
+        "parent_no": 1,
+        "heading_level": 2,
+        "text": "三、结论",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:16"
+          }
+        ]
+      },
+      {
+        "block_no": 18,
+        "read_order": 18,
+        "type": "paragraph",
+        "parent_no": 17,
+        "heading_level": null,
+        "text": "整体运行状况良好，建议在高峰时段关注四号机房的带宽占用。",
+        "confidence": 1.0,
+        "anchors": [
+          {
+            "part_no": 1,
+            "kind": "NODE",
+            "node_path": "paragraph:17"
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "block_no": 11,
+        "asset_type": "IMAGE",
+        "path": "assets/11.png",
+        "mime_type": "image/png",
+        "caption": "DOCX 图片",
+        "confidence": 1.0
+      },
+      {
+        "block_no": 16,
+        "asset_type": "TABLE",
+        "path": "assets/16.csv",
+        "mime_type": "text/csv",
+        "caption": "DOCX 表格",
+        "confidence": 1.0
+      }
+    ],
+    "quality": {
+      "quality_score": 1.0,
+      "unit": "block",
+      "checked": 18,
+      "warned": 0,
+      "rule_ver": "1",
+      "checks": {
+        "schema": true,
+        "anchors": true,
+        "links": true
+      },
+      "issues": []
+    }
+  }
+}

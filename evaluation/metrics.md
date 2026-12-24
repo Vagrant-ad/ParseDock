@@ -113,6 +113,9 @@ cases[{case_code, request_no, rev_no, verdict(PENDING|PASS|FAIL|ERROR), detail}]
 
 - 对每个 `type=heading` 的标注块：候选匹配块必须同为 `heading`、归一化文本相等、`heading_level` 相等；父块为 `null` 时候选 `parent_no` 必须为 `null`，否则候选 `parent_no` 必须等于标注父块的匹配块号。
 - 四项同时满足记正确；未匹配计错。`numerator` = 正确标题数，`denominator` = 标注标题总数。
+- 标题基准以 `annotations/<case_code>.json` 为准，只对标注为 `heading` 的块计分；额外的候选 `heading` 不计入分母、不额外扣分。
+- 文本相等严格执行第 2 节归一化（NFC、换行统一、去首尾空白），**不折叠内部空白、不做标点/括号/全半角等价替换**；OCR 标题需由解析侧还原标点后再参与比对。
+- PDF 页级标题层级按标注约定：`PDF-DIG-002` 的“第 N 页 正文”为 `heading_level=2` 根标题；`PDF-DIG-001` 仅文档标题进入标题基准，其编号章节小标题按正文块处理。
 
 ### 3.4 结构与锚点（STRUCT_COMPLETE / ANCHOR_COMPLETE）
 

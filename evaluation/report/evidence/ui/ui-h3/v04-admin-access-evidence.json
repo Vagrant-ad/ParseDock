@@ -1,0 +1,55 @@
+{
+  "getRun": {
+    "status": 200,
+    "body": {
+      "request_no": "REQ-MY1C8NMV-0QC7I4Y0LL",
+      "task_id": "20",
+      "file_id": "20",
+      "rev_no": 2,
+      "status": "DONE",
+      "progress": 100,
+      "error_code": null,
+      "archived": false,
+      "access_level": "location"
+    }
+  },
+  "getRevision1": {
+    "status": 404,
+    "body": {
+      "request_no": null,
+      "code": "RUN_NOT_FOUND",
+      "message": "解析运行不存在",
+      "retryable": false
+    }
+  },
+  "getLocation": {
+    "status": 200,
+    "body": {
+      "request_no": "REQ-MY1C8NMV-0QC7I4Y0LL",
+      "rev_no": 1,
+      "locations": []
+    }
+  },
+  "listRevisions": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "rev_no": 2,
+          "published_at": "2026-12-24T09:09:34.330Z",
+          "page_count": 4,
+          "restored_from": null,
+          "access_level": "location"
+        },
+        {
+          "rev_no": 1,
+          "published_at": "2026-12-24T09:07:22.049Z",
+          "page_count": 4,
+          "restored_from": null,
+          "access_level": "location"
+        }
+      ],
+      "total": 2
+    }
+  }
+}

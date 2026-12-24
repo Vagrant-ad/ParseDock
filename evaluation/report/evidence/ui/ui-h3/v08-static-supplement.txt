@@ -1,0 +1,22 @@
+UI-H3 UI-V08 static check supplement (dev-only mock / raw hex scope)
+
+### references to workbench/dev outside dev directory (excluding node_modules/dist)
+EXIT_CODE: 0
+web/package.json:10:    "test": "vitest run && node --test src/workbench/dev/access.test.mjs",
+web/package.json:12:    "test:workbench": "node --test src/workbench/dev/access.test.mjs"
+
+### production entry (web/index.html)
+<script type="module" src="/src/main.tsx"></script>
+
+### dev mock marker in production build output dist/assets/*.js
+hits: 0
+
+### non-dev workbench source raw hex colors
+EXIT_CODE: 1 (1 = no match)
+
+
+### workbench.css raw hex colors
+EXIT_CODE: 1 (1 = no match)
+
+
+Conclusion: mock and raw hex hits are confined to web/src/workbench/dev (standalone dev harness, not imported by production entry); web/src/workbench production files reuse shared @/components/ui primitives and reference CSS tokens in workbench.css.

@@ -1,0 +1,488 @@
+{
+  "ids": [
+    "V06 captured ordinary and admin pages and compared shell metrics/styles",
+    "V06 sidebar rapid reverse toggles sampled; width stayed within 74-218 and settled at 74/218",
+    "V06 closed account dialog and logout confirm via Esc; no residual overlay",
+    "V06 prefers-reduced-motion reduce: sidebar jumps to target without 180ms transition; scroll-behavior auto"
+  ],
+  "pages": [
+    {
+      "name": "tasks",
+      "pathName": "/tasks",
+      "asideW": 218,
+      "headerH": 68,
+      "overflow": -15,
+      "mainOverflow": 0,
+      "title": "解析任务",
+      "bodyBg": "rgb(245, 247, 250)",
+      "bodyFont": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "bodyFontSize": "14px"
+    },
+    {
+      "name": "docs",
+      "pathName": "/docs",
+      "asideW": 218,
+      "headerH": 68,
+      "overflow": -15,
+      "mainOverflow": 0,
+      "title": "文档库",
+      "bodyBg": "rgb(245, 247, 250)",
+      "bodyFont": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "bodyFontSize": "14px"
+    },
+    {
+      "name": "evals",
+      "pathName": "/evals",
+      "asideW": 218,
+      "headerH": 68,
+      "overflow": -15,
+      "mainOverflow": 0,
+      "title": "回归评测",
+      "bodyBg": "rgb(245, 247, 250)",
+      "bodyFont": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "bodyFontSize": "14px"
+    },
+    {
+      "name": "ops",
+      "pathName": "/ops",
+      "asideW": 218,
+      "headerH": 68,
+      "overflow": -15,
+      "mainOverflow": 0,
+      "title": "运行配置",
+      "bodyBg": "rgb(245, 247, 250)",
+      "bodyFont": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "bodyFontSize": "14px"
+    },
+    {
+      "name": "users",
+      "pathName": "/users",
+      "asideW": 218,
+      "headerH": 68,
+      "overflow": -15,
+      "mainOverflow": 0,
+      "title": "用户管理",
+      "bodyBg": "rgb(245, 247, 250)",
+      "bodyFont": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "bodyFontSize": "14px"
+    },
+    {
+      "name": "api",
+      "pathName": "/api",
+      "asideW": 218,
+      "headerH": 68,
+      "overflow": -15,
+      "mainOverflow": 0,
+      "title": "接口集成",
+      "bodyBg": "rgb(245, 247, 250)",
+      "bodyFont": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "bodyFontSize": "14px"
+    },
+    {
+      "name": "trace",
+      "pathName": "/trace",
+      "asideW": 218,
+      "headerH": 68,
+      "overflow": -15,
+      "mainOverflow": 0,
+      "title": "运行追溯",
+      "bodyBg": "rgb(245, 247, 250)",
+      "bodyFont": "\"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+      "bodyFontSize": "14px"
+    }
+  ],
+  "rapidToggle": {
+    "afterFirstSeq": 74,
+    "afterSecondSeq": 218,
+    "sampleCount": 90,
+    "min": 74,
+    "max": 218,
+    "samples": [
+      [
+        1121,
+        218
+      ],
+      [
+        1137,
+        218
+      ],
+      [
+        1160,
+        213.95
+      ],
+      [
+        1170,
+        213.95
+      ],
+      [
+        1185,
+        198.58
+      ],
+      [
+        1201,
+        179.34
+      ],
+      [
+        1217,
+        160.28
+      ],
+      [
+        1234,
+        142.63
+      ],
+      [
+        1250,
+        127.38
+      ],
+      [
+        1264,
+        112.72
+      ],
+      [
+        1281,
+        99.88
+      ],
+      [
+        1298,
+        89.11
+      ],
+      [
+        1313,
+        81.22
+      ],
+      [
+        1329,
+        75.72
+      ],
+      [
+        1345,
+        74
+      ],
+      [
+        1362,
+        74
+      ],
+      [
+        1388,
+        80.66
+      ],
+      [
+        1393,
+        80.66
+      ],
+      [
+        1409,
+        101.98
+      ],
+      [
+        1426,
+        121.8
+      ],
+      [
+        1442,
+        139.14
+      ],
+      [
+        1457,
+        156.2
+      ],
+      [
+        1473,
+        171.72
+      ],
+      [
+        1488,
+        184.78
+      ],
+      [
+        1505,
+        196.81
+      ],
+      [
+        1521,
+        206.11
+      ],
+      [
+        1537,
+        206.11
+      ],
+      [
+        1553,
+        213.44
+      ],
+      [
+        1569,
+        217.48
+      ],
+      [
+        1585,
+        218
+      ],
+      [
+        1605,
+        213.95
+      ],
+      [
+        1617,
+        213.95
+      ],
+      [
+        1633,
+        193.64
+      ],
+      [
+        1648,
+        173.59
+      ],
+      [
+        1664,
+        154.94
+      ],
+      [
+        1681,
+        138.69
+      ],
+      [
+        1697,
+        122.89
+      ],
+      [
+        1714,
+        108.75
+      ],
+      [
+        1730,
+        97.14
+      ],
+      [
+        1745,
+        86.92
+      ],
+      [
+        1761,
+        79.27
+      ],
+      [
+        1778,
+        74.94
+      ],
+      [
+        1793,
+        74
+      ],
+      [
+        1810,
+        74
+      ],
+      [
+        1824,
+        74
+      ],
+      [
+        1840,
+        74
+      ],
+      [
+        1857,
+        74
+      ],
+      [
+        1873,
+        74
+      ],
+      [
+        1889,
+        74
+      ],
+      [
+        1906,
+        74
+      ],
+      [
+        1921,
+        74
+      ],
+      [
+        1937,
+        74
+      ],
+      [
+        1953,
+        74
+      ],
+      [
+        1969,
+        74
+      ],
+      [
+        1985,
+        74
+      ],
+      [
+        2002,
+        74
+      ],
+      [
+        2017,
+        74
+      ],
+      [
+        2033,
+        74
+      ],
+      [
+        2049,
+        74
+      ],
+      [
+        2066,
+        74
+      ],
+      [
+        2080,
+        74
+      ],
+      [
+        2105,
+        81.97
+      ],
+      [
+        2114,
+        81.97
+      ],
+      [
+        2128,
+        101.98
+      ],
+      [
+        2145,
+        121.8
+      ],
+      [
+        2162,
+        139.14
+      ],
+      [
+        2177,
+        156.2
+      ],
+      [
+        2193,
+        171.72
+      ],
+      [
+        2209,
+        184.78
+      ],
+      [
+        2225,
+        196.81
+      ],
+      [
+        2241,
+        206.63
+      ],
+      [
+        2257,
+        213.44
+      ],
+      [
+        2273,
+        217.48
+      ],
+      [
+        2289,
+        218
+      ],
+      [
+        2305,
+        218
+      ],
+      [
+        2321,
+        218
+      ],
+      [
+        2338,
+        218
+      ],
+      [
+        2353,
+        218
+      ],
+      [
+        2370,
+        218
+      ],
+      [
+        2385,
+        218
+      ],
+      [
+        2401,
+        218
+      ],
+      [
+        2418,
+        218
+      ],
+      [
+        2434,
+        218
+      ],
+      [
+        2449,
+        218
+      ],
+      [
+        2466,
+        218
+      ],
+      [
+        2481,
+        218
+      ],
+      [
+        2497,
+        218
+      ],
+      [
+        2514,
+        218
+      ],
+      [
+        2529,
+        218
+      ],
+      [
+        2545,
+        218
+      ]
+    ]
+  },
+  "overlays": {
+    "dialogOpen": 1,
+    "confirmOpen": 1,
+    "remainingOverlays": 0,
+    "overlays": [],
+    "centerTag": "DIV",
+    "centerText": "还没有解析任务。新建解析",
+    "activeAria": "账户菜单"
+  },
+  "reducedMotion": {
+    "mediaMatches": true,
+    "htmlScrollBehavior": "auto",
+    "sidebar": {
+      "before": 218,
+      "at50ms": 74,
+      "settled": 74
+    },
+    "expandAt50ms": 218
+  },
+  "summary": {
+    "pageShellConsistent": true,
+    "rapidToggleStable": true,
+    "overlaysCleaned": true,
+    "reducedMotionOk": true
+  }
+}

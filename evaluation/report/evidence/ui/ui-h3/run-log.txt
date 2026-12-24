@@ -1,0 +1,349 @@
+browser 158.0.8127.109
+username ui_eval_my1c8lbb
+CONSOLE_ERR Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE_ERR Failed to load resource: the server responded with a status of 401 (Unauthorized)
+empty-submit error: 请输入用户名。
+SCREENSHOT v05-form-empty-username.png
+empty-password error: 请输入密码。
+SCREENSHOT v05-form-empty-password.png
+register mismatch error: 两次输入的密码不一致。
+SCREENSHOT v05-form-password-mismatch.png
+register response status 201
+after-register URL http://127.0.0.1:5173/tasks
+after-register body: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析工作台
+/
+解析任务
+ui_eval_my1c8lbb
+普通用户
+解析任务
+查看任务状态与历史版本，重新解析或归档任务。
+新建解析
+使用中
+已归档
+全部状态
+重置
+共 — 条
+
+正在加载解析任务…
+SCREENSHOT v07-tasks-empty-new-user.png
+empty search contains 没有: true
+empty search body tail: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析工作台
+/
+解析任务
+ui_eval_my1c8lbb
+普通用户
+解析任务
+查看任务状态与历史版本，重新解析或归档任务。
+新建解析
+使用中
+已归档
+全部状态
+重置
+共 0 条
+
+没有符合筛选条件的任务。
+
+重置筛选
+SCREENSHOT v05-empty-search.png
+new page text: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析任务
+/
+新建解析
+ui_eval_my1c8lbb
+普通用户
+新建解析
+选择一个文件，确认解析方式后提交。
+选择原件
+
+支持 PDF、Office、CSV、HTML、文本、Markdown 和图片。
+
+拖放文件到这里
+
+选择本地文件
+
+支持 PDF、Office、CSV、HTML、文本、Markdown 和图片，一次选择一个文件。
+
+使用已有文档
+
+还没有已上传文档，可从上方选择本地文件。
+
+解析配置
+解析策略
+自动选择
+输出版本
+IR 1.0 · 资产 · 质量报告
+模型策略
+按当前生效策略执行
+启用来源定位与完整性校验。遇到异常时最多自动重试一次。
+提交解析
+取消
+
+提交后生成请求编号，可在任务详情查看进度与加工记录。
+SCREENSHOT v07-new-parse-selected.png
+submit button disabled immediately: null
+POST /v1/tasks request count shortly after click: 1
+POST /v1/tasks 202 {"request_no":"REQ-MY1C8NMV-0QC7I4Y0LL","task_id":"20","file_id":"20","rev_no":null,"status":"QUEUED","progress":0,"error_code":null,"archived":false,"access_level":"full"}
+progress URL http://127.0.0.1:5173/tasks/20/runs/REQ-MY1C8NMV-0QC7I4Y0LL
+create request count so far 1
+progress page initial text: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析任务
+/
+任务详情 · REQ-MY1C8NMV-0QC7I4Y0LL
+ui_eval_my1c8lbb
+普通用户
+REQ-MY1C8NMV-0QC7I4Y0LL
+PDF-DIG-001.pdf · 37.2 KB
+已完成
+解析已完成
+
+100%　任务 #20
+
+查看结果
+加工记录
+返回任务列表
+SCREENSHOT v07-progress-running.png
+terminal page text: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析任务
+/
+任务详情 · REQ-MY1C8NMV-0QC7I4Y0LL
+ui_eval_my1c8lbb
+普通用户
+REQ-MY1C8NMV-0QC7I4Y0LL
+PDF-DIG-001.pdf · 37.2 KB
+已完成
+解析已完成
+
+100%　任务 #20
+
+查看结果
+加工记录
+返回任务列表
+SCREENSHOT v07-progress-done.png
+result URL http://127.0.0.1:5173/tasks/20/runs/REQ-MY1C8NMV-0QC7I4Y0LL/revisions/1?tab=blocks&block=1&part=1
+result body: 跳至主内容
+ParseDock
+新建解析
+工作空间
+文档库
+解析任务
+原文对照
+集成与治理
+接口集成
+运行追溯
+收起侧栏
+解析任务
+/
+原文对照 · REQ-MY1C8NMV-0QC7I4Y0LL v1
+ui_eval_my1c8lbb
+普通用户
+PDF
+PDF-DIG-001.pdf
+REQ-MY1C8NMV-0QC7I4Y0LL
+● 已发布
+v1
+专注
+追溯
+导出
+原文
+第 1 页
+/ 共 4 页
+91%
+复核
+#1 实训室设备巡检报告 · 片段 1 · 第 1 页
+内容块 23
+资产 0
+质量 0
+全部类型
+全部疑点
+大纲
+实训室设备巡检报告
+7 节
+01
+标题
+第 1 页
+置信度 100%
+实训室设备巡检报告
+02
+标题
+第 1 页
+置信度 100%
+一、巡检概况
+03
+正文
+第 1 页
+置信度 100%
+
+本次巡检覆盖第一实训楼三层的六间机房，重点检查了交换机、投影设备、学生终端与空调的运 行状态。巡检时间为上午八点三十分至十一点，共检查终端设备一百二十台，网络交换机十二台 。
+
+04
+标题
+第 1 页
+置信度 100%
+二、巡检方法
+05
+正文
+第 1 页
+置信度 100%
+
+巡检采用现场查看与工具测试相结合的方式，对每台设备的电源、网络与显示状态逐项登记。
+
+06
+标题
+第 2 页
+置信度 100%
+三、设备检查清单
+07
+列表
+第 2 页
+置信度 100%
+学生终端：逐台开机检查，登记无法开机设备五台。
+08
+列表
+第 2 页
+置信度 100%
+教师终端：全部运行正常，系统版本一致。
+09
+列表
+第 2 页
+置信度 100%
+网络交换机：端口指示灯正常，连通性测试通过。
+10
+列表
+第 2 页
+置信度 100%
+投影设备：四号机房投影仪亮度偏低。
+11
+列表
+第 2 页
+置信度 100%
+空调设备：运行正常，温度设置合理。
+12
+标题
+第 2 页
+置信度 100%
+四、发现的问题
+13
+正文
+第 2 页
+置信度 100%
+
+三号机房有五台终端无法开机，初步判断为电源模块故障。 四号机房的投影仪亮度明显偏低，建议联系维修人员更换灯泡。 部分机房的网线标签脱落，需要重新粘贴标识。
+
+14
+标题
+第 3 页
+置信度 100%
+五、处理建议
+15
+正文
+第 3 页
+置信度 100%
+
+对故障终端登记报修，并在一周内完成复核。
+
+16
+正文
+第 3 页
+置信度 100%
+
+联系维修人员检查四号机房投影仪，必要时更换灯泡。
+
+17
+正文
+第 3 页
+置信度 100%
+
+补全网线标签，统一采用机房编号加端口号的命名规则。
+
+18
+正文
+第 3 页
+置信度 100%
+
+每次巡检后及时更新设备台账，保留纸质与电子记录各一份。
+
+19
+标题
+第 4 页
+置信度 100%
+六、结论
+20
+正文
+第 4 页
+置信度 100%
+
+整体运行状况良好，个别设备故障已登记，不影响正常教学安排。
+
+21
+正文
+第 4 页
+置信度 100%
+
+建议每月开展一次例行巡检，并将结果汇总归档。
+
+22
+正文
+第 4 页
+置信度 100%
+
+巡检人：实训中心值班组
+
+23
+正文
+第 4 页
+置信度 100%
+
+日期：2026 年 12 月 22 日
+SCREENSHOT v07-result-open.png

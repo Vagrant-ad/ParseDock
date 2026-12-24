@@ -1,0 +1,33 @@
+{
+  "case_code": "DOC-FORMULA-001",
+  "format": "docx",
+  "route": "NATIVE",
+  "pages": null,
+  "expected_blocks": [
+    {
+      "type": "heading",
+      "heading_level": 1,
+      "text": "公式样例：一元二次方程",
+      "parent": null
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "下面给出求根公式：",
+      "parent": 1
+    },
+    {
+      "type": "formula",
+      "heading_level": null,
+      "text": "[[asset:3]]",
+      "parent": 1
+    },
+    {
+      "type": "paragraph",
+      "heading_level": null,
+      "text": "其中 a ≠ 0。",
+      "parent": 1
+    }
+  ],
+  "low_quality_pages": []
+}

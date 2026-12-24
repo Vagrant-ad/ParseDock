@@ -1,0 +1,10 @@
+UI-H3 UI-V08 environment
+Date: 2026-12-24 17:20:06 +08:00
+Branch: test/e-junit-45-main
+HEAD: 7ed0304155c7
+HEAD-Full: 7ed0304155c764ab6d5233570f0a29422a0195ca
+Node: v22.23.2
+NPM: 10.9.8
+Web status:
+
+

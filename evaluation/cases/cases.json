@@ -1,8 +1,8 @@
 {
-  "dataset_ver": "0.1.0",
+  "dataset_ver": "0.1.1",
   "status": "ready",
-  "updated_at": "2026-12-22",
-  "note": "19 个样本均为自造合成样本（无版权/隐私问题），由 evaluation/cases/generate_dataset.py 可复现生成，落盘于 evaluation/datasets/；DOC-DOC-001.doc 由 Word 另存为 Word 97-2003 格式。expected_blocks 等人工标注写入 evaluation/annotations/<case_code>.json",
+  "updated_at": "2026-12-24",
+  "note": "20 个样本均为自造合成样本（无版权/隐私问题），由 evaluation/cases/generate_dataset.py 可复现生成，落盘于 evaluation/datasets/；DOC-DOC-001.doc 由 Word 另存为 Word 97-2003 格式；DOC-FORMULA-001.docx 含 Word 原生 OMML 公式。expected_blocks 等人工标注写入 evaluation/annotations/<case_code>.json",
   "cases": [
     {
       "case_code": "PDF-DIG-001",
@@ -272,6 +272,38 @@
       ],
       "source": "evaluation/datasets/DOC-DOCX-001.docx",
       "sha256": "3d257d7c43188e5ddcf124ca80053e045ae742c3773f1cb52f14dfb4ceaac6bc",
+      "status": "ready"
+    },
+    {
+      "case_code": "DOC-FORMULA-001",
+      "title": "Word 公式（OMML 公式资产）",
+      "format": "docx",
+      "extension": ".docx",
+      "route": "NATIVE",
+      "priority": "P1",
+      "pages": null,
+      "features": [
+        "OMML 原生公式",
+        "公式资产外置",
+        "公式占位回链"
+      ],
+      "expected": "OMML 公式作为 FORMULA 资产导出，正文占位 [[asset:3]] 回链正确",
+      "metrics": [
+        "ASSET_FORMULA",
+        "ASSET_LINK",
+        "READING_ORDER",
+        "HEADING_TREE",
+        "STRUCT_COMPLETE",
+        "ANCHOR_COMPLETE"
+      ],
+      "annotation": [
+        "text",
+        "reading_order",
+        "heading_tree",
+        "assets"
+      ],
+      "source": "evaluation/datasets/DOC-FORMULA-001.docx",
+      "sha256": "b7b4a178822b7728c5018fb26b65b6f93b3a973f9484d58b88fa4aadba26b309",
       "status": "ready"
     },
     {

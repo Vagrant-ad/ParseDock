@@ -42,12 +42,12 @@
     },
     {
       "metric_code": "READING_ORDER",
-      "metric_value": 0.9628,
+      "metric_value": 0.963,
       "unit_code": "RATIO",
-      "sample_count": 15,
+      "sample_count": 16,
       "evidence": {
-        "numerator": 543,
-        "denominator": 564,
+        "numerator": 546,
+        "denominator": 567,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
@@ -59,12 +59,12 @@
     },
     {
       "metric_code": "HEADING_TREE",
-      "metric_value": 0.8929,
+      "metric_value": 0.8936,
       "unit_code": "RATIO",
-      "sample_count": 13,
+      "sample_count": 14,
       "evidence": {
-        "numerator": 125,
-        "denominator": 140,
+        "numerator": 126,
+        "denominator": 141,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
@@ -78,10 +78,10 @@
       "metric_code": "STRUCT_COMPLETE",
       "metric_value": 1.0,
       "unit_code": "RATIO",
-      "sample_count": 16,
+      "sample_count": 17,
       "evidence": {
-        "numerator": 16,
-        "denominator": 16,
+        "numerator": 17,
+        "denominator": 17,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
@@ -95,10 +95,10 @@
       "metric_code": "ANCHOR_COMPLETE",
       "metric_value": 1.0,
       "unit_code": "RATIO",
-      "sample_count": 16,
+      "sample_count": 17,
       "evidence": {
-        "numerator": 781,
-        "denominator": 781,
+        "numerator": 785,
+        "denominator": 785,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
@@ -148,18 +148,18 @@
     },
     {
       "metric_code": "ASSET_FORMULA",
-      "metric_value": null,
+      "metric_value": 1.0,
       "unit_code": "RATIO",
-      "sample_count": 0,
+      "sample_count": 1,
       "evidence": {
-        "numerator": 0,
-        "denominator": 0,
+        "numerator": 1,
+        "denominator": 1,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
           "ERR-FAKE-001"
         ],
-        "missing_reason": "zero_denominator",
+        "missing_reason": null,
         "missed": 0,
         "extra": null
       },
@@ -169,10 +169,10 @@
       "metric_code": "ASSET_LINK",
       "metric_value": 1.0,
       "unit_code": "RATIO",
-      "sample_count": 9,
+      "sample_count": 10,
       "evidence": {
-        "numerator": 15,
-        "denominator": 15,
+        "numerator": 16,
+        "denominator": 16,
         "excluded": [
           "EDGE-EMPTY-001",
           "ERR-CORRUPT-001",
@@ -397,6 +397,25 @@
     {
       "case_code": "DOC-DOCX-001",
       "request_no": "eval-9c5586f63df24f8ab2286635",
+      "rev_no": 1,
+      "verdict": "PASS",
+      "detail": {
+        "format": "docx",
+        "cer": 0.0,
+        "structure_ok": true,
+        "structure_errors": [],
+        "asset_missed": {
+          "IMAGE": 0,
+          "TABLE": 0,
+          "FORMULA": 0
+        },
+        "asset_extra": 0,
+        "failed_metrics": []
+      }
+    },
+    {
+      "case_code": "DOC-FORMULA-001",
+      "request_no": "eval-4fd025cbd49041a0a02fa27e",
       "rev_no": 1,
       "verdict": "PASS",
       "detail": {

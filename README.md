@@ -11,7 +11,7 @@
 |解析|Docling 2.159.1、Heron、RapidOCR 3.10.1、ONNX Runtime 1.32.0、原生格式适配器|数字页直抽、图像区域识别、结构重建、定位、资产分离、质量检查|
 |测试与集成|JUnit、pytest、Python 独立评测、OpenAPI 3.1、JSON Schema 2020-12|契约、事务、权限、离线回归、跨端验收与可复现实测|
 
-**当前为开发准备版。** 已有前端就绪页、Java 构建配置、Python 依赖锁、交互原型、45 个 API 操作定义和独立解析探测。尚未实现业务页面、Java 服务、数据库迁移、FastAPI 路由和正式解析工作流。下文清单是开发范围。交付窗口为 2026-12-22 至 12-25，按交接成果推进，最迟 25 日交付。
+**当前已进入全链路联调与回归验收阶段。** 桌面 Web 工作台（含原文对照、资产/质量复核与管理评测页）、Java 业务服务（41 个对外 API + Flyway V1–V6 迁移）、Python 智能体（5 个内网 API、LangGraph 编排与 `DocumentParsingSkills` 多格式解析引擎）及评测样本/脚本均已实现并完成首轮真实端到端闭环验证。交付窗口为 2026-12-22 至 12-25，按交接成果推进，最迟 25 日交付。
 
 [桌面原型 3.1](docs/prototypes/prototype.html) · [接口手册](contracts/index.html) · [OpenAPI](contracts/openapi.json) · [IR Schema](contracts/ir.schema.json) · [联调样例](contracts/examples.json) · [数据库原设计](docs/references/database-reference.pdf) · [实测结果](evaluation/probes/docling/results.json)
 
@@ -114,7 +114,7 @@ ParseDock/
 
 ### P6-A 工作台独立验证
 
-在 `web/` 使用已有 lockfile 安装依赖后运行 `npm run dev`，打开终端给出的地址下的 `/src/workbench/dev/index.html`。顶部场景和版本选择器仅用于合成测试（正常、无资产与疑点、仅定位、无权限、网络异常、版本不存在、预览失败、导出失败、慢响应、文本片段、工作表样本、缺失锚点、版本列表失败、长文档、宽表格）。`web/src/workbench/dev/` 的 fixture、PNG 与 mock 只服务开发入口与回归测试，禁止正式入口引用，也不得作为真实联调验收数据。合成样本已对齐来源关系：页面绘制区域直接取自 IR 的 PAGE bbox；表格 CSV 数据、页面表格文字与续表一致；图片资产与页面图表由同一绘制函数生成；公式文本与公式资产一致；长文档、宽表格、缺失锚点与工作表样本为独立场景。验证命令：`npm test`（Vitest + `node --test src/workbench/dev/access.test.mjs`）、`npx tsc --noEmit`、`npm run build`。整改前后快照、自查结果与后端依赖清单见 `docs/acceptance/evidence/p6-workbench-remediation/`。
+在 `web/` 使用已有 lockfile 安装依赖后运行 `npm run dev`，打开终端给出的地址下的 `/src/workbench/dev/index.html`。顶部场景和版本选择器仅用于合成测试（正常、无资产与疑点、仅定位、无权限、网络异常、版本不存在、预览失败、导出失败、慢响应、文本片段、工作表样本、缺失锚点、版本列表失败、长文档、宽表格）。`web/src/workbench/dev/` 的 fixture、PNG 与 mock 只服务开发入口与回归测试，禁止正式入口引用，也不得作为真实联调验收数据。合成样本已对齐来源关系：页面绘制区域直接取自 IR 的 PAGE bbox；表格 CSV 数据、页面表格文字与续表一致；图片资产与页面图表由同一绘制函数生成；公式文本与公式资产一致；长文档、宽表格、缺失锚点与工作表样本为独立场景。验证命令：`npm test`（Vitest + `node --test src/workbench/dev/access.test.mjs`）、`npx tsc --noEmit`、`npm run build`。
 
 正式入口 `WorkbenchMount` 直接渲染 `<Workbench taskId={taskId} requestNo={requestNo} revNo={revNo} client={api} access={access} filename={filename} search={search} notice={notice} onOpenRevision={...} onBack={...} onRetryAccess={...} />`，复用 AppShell 的 68px 顶栏，不套普通 `Content`；返回路径会导航到 `/tasks`。三个路由参数均为字符串，按任务、请求、版本及权限隔离视图；查询串保存 `tab=blocks|assets|quality&block=<块号>&part=<片段号>` 深链接，缺少来源锚点的块只保存块号。`access` 不由结果接口返回，由宿主 `resolveWorkbenchAccess` 按现有服务端语义确认：`getRun` 仅对文件所有者成功，成功且任务号匹配才传 `full`；文件名仅从所有者文档列表补充，读取失败回退“任务 #N”。管理员在 `getRun` 返回 403/404 时传 `location`；其余及无法确认权限时传 `denied` 并附说明，网络异常时由宿主提供“重新检查权限”。仅 `full` 通过公共客户端调用结果、预览、资产与导出接口；`location` 只调用 `getLocation` 展示脱敏规则码与允许位置；`denied` 不请求正文、预览、资产或定位。服务端仍须鉴权，本次未修改后端或契约。
 
@@ -167,7 +167,7 @@ ParseDock/
 
 ## 6. HTTP API 契约与实现清单
 
-共 40 个 Java 操作和 5 个 Python 内部操作。完整必填项、结构、枚举、媒体类型以 [OpenAPI](contracts/openapi.json) 为准。接口目前为设计契约。
+共 41 个 Java 操作和 5 个 Python 内部操作。完整必填项、结构、枚举、媒体类型以 [OpenAPI](contracts/openapi.json) 为准。
 
 - **鉴权**　先 GET /v1/csrf，保留 JSESSIONID。写请求携带 X-CSRF-TOKEN，登录成功后刷新 token。内网仅允许 Java 使用 Bearer 凭据。前端不得访问内网接口。
 - **传输**　JSON 字段用 snake_case，BIGINT 标识按十进制字符串传输，序号为正整数，时间为 UTC ISO 8601。分页 page 从 1 开始，size 默认 20、上限 100，返回 items 与 total。
@@ -187,6 +187,7 @@ ParseDock/
 | `POST /v1/login` | 公开 · 200 | 校验密码与 enabled，更新会话 ID 并返回 User |
 | `POST /v1/logout` | 登录 · 204 | 销毁 Session，清除 Cookie |
 | `GET /v1/me` | 登录 · 200 | 从当前会话返回 user_id、username、role |
+| `POST /v1/me/password` | 登录 · 204 | 校验当前密码后更新口令并刷新 CSRF 令牌 |
 | `GET /v1/users` | 管理员 · 200 | 分页查询 Account，附 enabled，不返回密码散列 |
 | `PATCH /v1/users/{id}` | 管理员 · 200 | 传 enabled。事务内保护最后一个有效管理员，禁用后撤销会话 |
 
@@ -340,17 +341,25 @@ npm --prefix web run dev
 # Java · JDK 21，首次运行 Wrapper 需要下载 Maven
 .\server\mvnw.cmd -f server/pom.xml validate
 
-# Python 服务依赖，独立于 Docling 实测环境
+# Python 服务与解析依赖（已合并 FastAPI/LangGraph/Docling/RapidOCR/原生格式适配器到 agent/pyproject.toml 与 uv.lock）
 uv sync --directory agent --frozen --python 3.13.2
 uv run --directory agent --frozen python -m pytest -q
 
-# 先通过环境变量配置 AGENT_TOKEN，保持单进程（正式解析入口）
+# 先按 deploy/.env.example 准备本地 deploy/.env（填齐 MYSQL_USER、MYSQL_PASSWORD、AGENT_TOKEN），再按依赖顺序启动：
+# 1) Python 解析服务（端口 8000，加载 deploy/.env 后单进程启动；模型已缓存时可加 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1）
 uv run --directory agent --frozen uvicorn app.main:create_production_app --factory --host 127.0.0.1 --port 8000
 
-# 契约 · 在已安装 openapi-spec-validator 和 jsonschema 的环境执行
-python -m openapi_spec_validator contracts/openapi.json
+# 2) Java 业务服务（端口 8080，加载 deploy/.env 后运行；建议将 EVALUATION_PYTHON 指向 agent/.venv/Scripts/python.exe）
+.\server\mvnw.cmd -f server/pom.xml spring-boot:run
+
+# 3) 桌面 Web 前端（端口 5173，代理 /v1 到 8080）
+npm --prefix web run dev
+
+# 契约 · 在已安装 jsonschema 的环境执行
 python contracts/check.py
 ```
+
+**Python 依赖与本地模型。** `agent/pyproject.toml` 与 `agent/uv.lock` 已统一锁定服务编排依赖与 D 侧解析引擎依赖（`docling`、`pypdfium2`、`rapidocr`、`onnxruntime`、`pillow`、`opencv-python-headless`、`python-docx`、`python-pptx`、`openpyxl`、`beautifulsoup4`、`lxml`、`olefile`，以及 Windows 下旧版 `.doc/.xls/.ppt` COM 转换所需的 `pywin32`；旧版 Office 转换另需本机安装 Microsoft Office）。首次解析 PDF/图片时，Docling 会从 HuggingFace 缓存两套纯视觉推理模型到用户目录 `~/.cache/huggingface/hub/`：`docling-project/docling-layout-heron`（版面分析，约 174 MB）和 `docling-project/docling-models`（`v2.3.0` TableFormer 表格结构识别，约 332 MB）；RapidOCR 的 3 个中文 ONNX 模型（约 30 MB）随 `rapidocr` 包内置安装。`agent/skills/document.py` 已默认设置 `HF_HUB_DISABLE_XET=1` 避免 Windows 弱网挂起；权重缓存完成后可设置 `HF_HUB_OFFLINE=1` 与 `TRANSFORMERS_OFFLINE=1` 纯离线运行。
 
 **Python 服务。** 五个内网入口均要求 Bearer 凭据。未接入探测、执行或回放能力时，相应新请求返回 503。使用上述命令时，原件、执行状态和候选包保存在 `agent/runtime/runs`，可用 `AGENT_RUN_ROOT` 指定私有目录。请勿让多个进程共享该目录。重启从 `execution.json` 重建内存索引，中断的运行记为 `FAILED`，错误码为 `RUN_INTERRUPTED`，保留步骤和进度。同号重送不会重新执行。
 

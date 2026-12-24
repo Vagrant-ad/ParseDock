@@ -1,0 +1,90 @@
+{
+  "generatedAt": "2026-12-23T12:42:48.531Z",
+  "data": "web/src/workbench/dev 合成 fixture 与浏览器画布合成 PNG；仅前端自查",
+  "snapshots": [
+    {
+      "file": "after-01-blocks-page1.png",
+      "description": "整改后主视图：53:47 双栏、上下文条、适应宽度 56%（相对原图尺寸）、分型内容块卡片、折叠大纲与粘性搜索筛选栏"
+    },
+    {
+      "file": "after-02-browse-page2-selection-kept.png",
+      "description": "浏览页与复核对象分离：翻到第 2 页时仍复核内容块 #3 片段 1，无旧页残留高亮，可一键回到第 1 页"
+    },
+    {
+      "file": "after-03-multipart-block3.png",
+      "description": "多片段跨页：内容块内片段按钮直接切换片段 2，第 2 页高亮续表，上下文条标识当前复核对象"
+    },
+    {
+      "file": "after-04-fit-page.png",
+      "description": "适应页面：缩放 34% 整页可见，选中定位框突出、其余定位框为轻量轮廓"
+    },
+    {
+      "file": "after-05-outline.png",
+      "description": "可折叠文档大纲：展开显示标题层级并突出当前章节"
+    },
+    {
+      "file": "after-06-quality.png",
+      "description": "质量复核：区分质量得分/检查范围/预警单元/疑点数量，提供严重程度与搜索筛选，疑点卡片保留规则码与原因并支持定位和查看资产"
+    },
+    {
+      "file": "after-07-asset-csv-table.png",
+      "description": "资产双栏：左侧资产列表常驻，右侧 CSV 结构化表格预览，可切换原始文本、复制与下载；新增第三项公式资产"
+    },
+    {
+      "file": "after-08-asset-image.png",
+      "description": "资产与原文对应：图片资产为同一校准曲线（非整页截图），左侧第 2 页对应区域同步高亮；支持百分比缩放与查看大图"
+    },
+    {
+      "file": "after-09-asset-image-dialog.png",
+      "description": "图片资产大图对话框：支持 25%–300% 缩放、重置与 Esc 关闭返回焦点"
+    },
+    {
+      "file": "after-10-asset-formula.png",
+      "description": "公式资产文本预览：保留原始文本 R = U / I，与页面公式及结果内容块一致"
+    },
+    {
+      "file": "after-11-export-menu.png",
+      "description": "导出菜单：标明当前请求与版本，按复核交付/结构化数据分组，逐项说明格式、扩展名与范围"
+    },
+    {
+      "file": "after-12-missing-anchor.png",
+      "description": "缺失来源锚点：正文预览明确说明无法定位；资产仍可预览/下载，回链按钮禁用并解释原因"
+    },
+    {
+      "file": "after-13-sheet-preview.png",
+      "description": "GRID 工作表样本：原文区为后端返回的 CSV 文本降级（保留行列与横向滚动），工具条标明工作表/单元格范围，不伪造页面坐标"
+    },
+    {
+      "file": "after-14-wide-table.png",
+      "description": "宽表格 24 列 × 80 行：资产详情双向滚动、固定表头与行列统计，右侧资产列表不因资产增多挤出预览"
+    },
+    {
+      "file": "after-15-long-doc.png",
+      "description": "长文档 60 块与长文件名：标题栏截断且不溢出，右侧长列表独立滚动，NODE 节点预览与上下文条正常"
+    },
+    {
+      "file": "after-16-version-menu.png",
+      "description": "历史版本菜单：分为当前版本与历史版本，标出历史版本发布日期"
+    },
+    {
+      "file": "after-17-version-list-error.png",
+      "description": "历史版本列表加载失败：保留当前结果与版本号，在标题栏提示失败并提供重试"
+    },
+    {
+      "file": "after-18-preview-error.png",
+      "description": "原文预览失败：说明具体页码片段与原因，提供重试，右侧内容块仍可查看/搜索/复制"
+    },
+    {
+      "file": "after-19-export-error.png",
+      "description": "导出失败：标题栏保留具体错误、重试按钮与可用导出入口，不打断当前复核"
+    },
+    {
+      "file": "after-20-location-only.png",
+      "description": "仅定位视图：只展示脱敏规则码与允许位置，同时给出百分比与归一化坐标、口径说明与返回任务列表入口"
+    },
+    {
+      "file": "after-21-denied.png",
+      "description": "无权限视图：说明请求/版本、权限范围与返回任务列表路径，不请求正文、预览、资产或定位"
+    }
+  ]
+}

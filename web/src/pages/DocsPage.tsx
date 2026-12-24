@@ -18,10 +18,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useRouter } from "../router";
+import { buildQuery, useRouter, useSearchParams } from "../router";
 import type { FileInfo, Page } from "../types/api";
 import {
   ROUTE_LABELS,
+  fileExtTone,
   fileExtension,
   formatBytes,
   formatCategory,
@@ -31,18 +32,23 @@ import {
 const PAGE_SIZE = 100;
 
 function extClass(ext: string): string {
-  if (ext === "PDF") return "ext pdf";
-  if (ext === "CSV") return "ext csv";
+  const tone = fileExtTone(ext);
+  if (tone === "pdf") return "ext pdf";
+  if (tone === "sheet") return "ext sheet";
   return "ext";
 }
 
 export function DocsPage() {
   const { navigate } = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
-  const [archived, setArchived] = useState(false);
-  const [page, setPage] = useState(1);
-  const [query, setQuery] = useState("");
-  const [formatFilter, setFormatFilter] = useState("");
+  const [archived, setArchived] = useState(() => searchParams.get("tab") === "archived");
+  const [page, setPage] = useState(() => {
+    const raw = Number(searchParams.get("page"));
+    return Number.isInteger(raw) && raw >= 1 ? raw : 1;
+  });
+  const [query, setQuery] = useState(() => searchParams.get("q") || "");
+  const [formatFilter, setFormatFilter] = useState(() => searchParams.get("format") || "");
   const [data, setData] = useState<Page<FileInfo> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
@@ -71,6 +77,18 @@ export function DocsPage() {
       });
     return () => controller.abort();
   }, [archived, page, reloadTick]);
+
+  useEffect(() => {
+    const nextSearch = buildQuery({
+      tab: archived ? "archived" : undefined,
+      q: query.trim() || undefined,
+      format: formatFilter || undefined,
+      page: page > 1 ? page : undefined,
+    });
+    if (window.location.search !== nextSearch) {
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${nextSearch}`);
+    }
+  }, [archived, query, formatFilter, page]);
 
   const reload = useCallback(() => setReloadTick((tick) => tick + 1), []);
 

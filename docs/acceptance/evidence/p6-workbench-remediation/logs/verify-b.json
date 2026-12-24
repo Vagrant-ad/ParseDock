@@ -1,0 +1,105 @@
+[
+  {
+    "name": "大纲可折叠、突出当前章节并可跳转",
+    "passed": true,
+    "detail": {
+      "items": [
+        "H1星港植物园 · 种子保存观察记录",
+        "H2观察方法",
+        "H2异常记录",
+        "H2复核流程",
+        "H2附录 · 仪器校准"
+      ],
+      "current": "H1星港植物园 · 种子保存观察记录",
+      "expanded": "true"
+    }
+  },
+  {
+    "name": "结果搜索、类型筛选、疑点筛选与复制/文本可选",
+    "passed": true,
+    "detail": {
+      "selectable": "auto"
+    }
+  },
+  {
+    "name": "质量得分/范围/预警/疑点区分、严重程度与搜索筛选、逐条定位及查看资产",
+    "passed": true,
+    "detail": "质量得分 82% 自评 · 规则 v1 检查范围 2 页 unit=page 预警单元 1 页 warned 计数 质量疑点 5 条 WARN 2 · INFO 3"
+  },
+  {
+    "name": "资产双栏：CSV 结构化/原始文本/下载、图片缩放与大图弹窗、公式文本预览",
+    "passed": true,
+    "detail": {
+      "table": {
+        "rows": 3,
+        "head": [
+          "批次编号",
+          "温度",
+          "区域"
+        ],
+        "body": "SG-17\t4 °C\t低温柜\nSG-1B\t20 °C\t恒温箱\nSG-2A\t22 °C\t自然光照区",
+        "note": "首行作为表头 · 共 4 行（含表头）× 3 列",
+        "url": "?tab=assets&block=3&part=1",
+        "listItems": 3
+      },
+      "imageInfo": {
+        "natural": [
+          1200,
+          300
+        ],
+        "zoomLabel": "图片预览 · 100%（相对预览区宽度）",
+        "backDisabled": false
+      },
+      "focusBack": true
+    }
+  },
+  {
+    "name": "缺失锚点资产仍可预览/下载但禁用回链并说明原因",
+    "passed": true,
+    "detail": {
+      "backDisabled": true,
+      "warning": true,
+      "downloadDisabled": false,
+      "rows": 3
+    }
+  },
+  {
+    "name": "工作表 GRID 文本降级/结构化资产与宽表格双向滚动",
+    "passed": true,
+    "detail": {
+      "sheet": {
+        "badge": true,
+        "related": true,
+        "context": "复核\n#1 设备巡检数据（合成工作表） · 片段 1 · 巡检数据 · A1:C3"
+      },
+      "wide": {
+        "rows": 79,
+        "cols": 24,
+        "boxW": 438,
+        "scrollW": 1591,
+        "boxH": 358,
+        "scrollH": 2578,
+        "note": "首行作为表头 · 共 80 行（含表头）× 24 列"
+      }
+    }
+  },
+  {
+    "name": "长文档 60 块、长文件名截断不出错、NODE 预览与搜索",
+    "passed": true,
+    "detail": {
+      "blocks": 60,
+      "titleOverflow": 0,
+      "fullName": "星港植物园种子保存观察记录_2026年度附录与仪器校准复核汇总（长文件名合成测试）.pdf",
+      "nameTruncated": false,
+      "pageOverflow": 0
+    }
+  },
+  {
+    "name": "版本列表失败可重试；版本菜单区分当前/历史并切换后清空旧选区",
+    "passed": true,
+    "detail": [
+      "v1 · 当前",
+      "v2 · 历史 · 2026-12-20"
+    ]
+  }
+]

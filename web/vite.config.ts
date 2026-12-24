@@ -1,6 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [tailwindcss()],
@@ -19,5 +19,9 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+  },
+  test: {
+    // 工作台访问层测试使用 node:test，不能由 Vitest 加载
+    include: ["src/**/*.test.{ts,tsx}"],
   },
 });

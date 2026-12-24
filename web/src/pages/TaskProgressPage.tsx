@@ -16,11 +16,8 @@ import type { FileInfo, Run, RunStatus } from "../types/api";
 import { errorCodeDescription, formatBytes } from "../utils/format";
 
 function stageText(run: Run): string {
-  if (run.status === "QUEUED") return "等待调度";
-  if (run.status === "RUNNING") {
-    const stages = ["等待调度", "探测文件", "恢复版面", "整理资产", "校验结果"];
-    return stages[Math.min(4, Math.floor(run.progress / 20))];
-  }
+  if (run.status === "QUEUED") return "等待调度执行";
+  if (run.status === "RUNNING") return "正在解析文档";
   if (run.status === "DONE") return "解析已完成";
   if (run.status === "WARNED") return "解析完成，存在质量预警";
   return "解析失败";
@@ -183,9 +180,19 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
             </Button>
           )}
           {failed && (
-            <Button type="button" onClick={() => navigate("/new")}>
-              重新选择文件
-            </Button>
+            <>
+              <Button
+                type="button"
+                onClick={() =>
+                  navigate(`/new?file=${encodeURIComponent(run.file_id)}&task=${encodeURIComponent(run.task_id)}`)
+                }
+              >
+                重新解析该任务
+              </Button>
+              <Button type="button" variant="outline" onClick={() => navigate("/new")}>
+                更换文件新建
+              </Button>
+            </>
           )}
           <Button
             type="button"

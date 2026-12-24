@@ -95,17 +95,23 @@ export function ApiPage() {
 
   const requestBody = useMemo(() => {
     const hasInput = requestNoInput.trim() || revInput.trim() || blockInput.trim();
-    if (!hasInput) return handoffExample;
+    if (!hasInput) {
+      return {
+        request_no: handoffExample.request_no,
+        rev_no: handoffExample.rev_no,
+        block_no: handoffExample.block_no,
+      };
+    }
     return {
-      request_no: requestNoInput.trim() || "REQ-0001",
-      rev_no: Number(revInput) || 0,
-      block_no: Number(blockInput) || 0,
+      request_no: requestNoInput.trim() || handoffExample.request_no,
+      rev_no: Number(revInput) || handoffExample.rev_no,
+      block_no: Number(blockInput) || handoffExample.block_no,
     };
   }, [requestNoInput, revInput, blockInput, handoffExample]);
 
   const requestText = useMemo(() => {
     if (isParse) return PARSE_REQUEST_EXAMPLE;
-    return `POST ${tab.path}\nContent-Type: application/json\n\n${formatJson(requestBody)}`;
+    return `POST ${tab.path}\nCookie: JSESSIONID=<session>\nX-CSRF-TOKEN: <token>\nContent-Type: application/json\n\n${formatJson(requestBody)}`;
   }, [isParse, tab.path, requestBody]);
 
   const responseExample = isParse ? ACCEPTED_EXAMPLE : handoffExample;
@@ -299,7 +305,7 @@ export function ApiPage() {
                   复制请求
                 </Button>
               </div>
-              <pre>{requestText}</pre>
+              <pre className="max-h-[420px] overflow-auto">{requestText}</pre>
               {isParse && (
                 <>
                   <p className="muted">GET /v1/runs/&lt;request_no&gt;</p>
@@ -337,7 +343,7 @@ export function ApiPage() {
                   复制响应
                 </Button>
               </div>
-              <pre>{responseText}</pre>
+              <pre className="max-h-[420px] overflow-auto">{responseText}</pre>
             </div>
           </div>
         </div>

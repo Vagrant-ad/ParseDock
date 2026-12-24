@@ -5,6 +5,7 @@ import { Content, InlineError, Notice, PageIntro } from "../components/Common";
 import { useToast } from "../components/Toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter, useSearchParams } from "../router";
@@ -12,6 +13,7 @@ import type { FileInfo, RouteCode } from "../types/api";
 import {
   ROUTE_LABELS,
   createIdempotencyKey,
+  fileExtTone,
   fileExtension,
   formatBytes,
   formatCategory,
@@ -47,6 +49,7 @@ export function NewParsePage() {
   const [existingLoading, setExistingLoading] = useState(true);
   const [existingError, setExistingError] = useState<unknown>(null);
   const [existingTick, setExistingTick] = useState(0);
+  const [existingQuery, setExistingQuery] = useState("");
 
   const [selected, setSelected] = useState<FileInfo | null>(null);
   const [routeChoice, setRouteChoice] = useState<RouteCode>("AUTO");
@@ -216,28 +219,58 @@ export function NewParsePage() {
     }
     if (selected) {
       const ext = fileExtension(selected.file_name);
+      const tone = fileExtTone(ext);
       return (
-        <div>
+        <div
+          onDragOver={
+            !isReparse
+              ? (event) => {
+                  event.preventDefault();
+                  setDragOver(true);
+                }
+              : undefined
+          }
+          onDragLeave={!isReparse ? () => setDragOver(false) : undefined}
+          onDrop={!isReparse ? handleDrop : undefined}
+          className={dragOver ? "rounded-[10px] ring-2 ring-primary/40 ring-offset-2" : undefined}
+        >
           <div className="entry flex flex-wrap items-center justify-between gap-2.5">
             <span className="file">
-              <span className={`ext ${ext === "PDF" ? "pdf" : ext === "CSV" ? "csv" : ""}`}>{ext.slice(0, 4)}</span>
+              <span className={`ext ${tone === "pdf" ? "pdf" : tone === "sheet" ? "sheet" : ""}`}>
+                {ext.slice(0, 4)}
+              </span>
               <span>
-                <b>{selected.file_name}</b>
-                <br />
-                <small>{formatBytes(selected.size_bytes)}</small>
+                <b title={selected.file_name}>{selected.file_name}</b>
+                <small className="block">{formatBytes(selected.size_bytes)}</small>
               </span>
             </span>
             {!isReparse && (
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto px-1.5 py-0.5"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={submitting}
-              >
-                更换文件
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto px-1.5 py-0.5"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={submitting}
+                >
+                  更换文件
+                </Button>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto px-1.5 py-0.5 text-muted-foreground"
+                  onClick={() => {
+                    setSelected(null);
+                    setRouteChoice("AUTO");
+                    resetSubmitState();
+                  }}
+                  disabled={submitting}
+                >
+                  清除
+                </Button>
+              </div>
             )}
           </div>
           <Notice tone="info" className="my-3">
@@ -348,29 +381,44 @@ export function NewParsePage() {
                 <p className="muted">还没有已上传文档，可从上方选择本地文件。</p>
               )}
               {existing && existing.length > 0 && (
-                <div className="existingList">
-                  {existing.map((file) => (
-                    <div className="entry flex flex-wrap items-center justify-between gap-2.5" key={file.file_id}>
-                      <div>
-                        <b>{file.file_name}</b>
-                        <br />
-                        <small>
-                          {file.format_code} · {formatBytes(file.size_bytes)} · {formatCategory(file.format_code)}
-                        </small>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        className="h-auto px-1.5 py-0.5"
-                        disabled={uploading || submitting || selected?.file_id === file.file_id}
-                        onClick={() => chooseExisting(file)}
-                      >
-                        {selected?.file_id === file.file_id ? "已选择" : "选择"}
-                      </Button>
-                    </div>
-                  ))}
-                </div>
+                <>
+                  {existing.length > 5 && (
+                    <Input
+                      aria-label="筛选已有文档"
+                      placeholder="按文件名筛选已有文档…"
+                      className="mt-2.5 h-8 text-[13px]"
+                      value={existingQuery}
+                      onChange={(event) => setExistingQuery(event.target.value)}
+                    />
+                  )}
+                  <div className="existingList">
+                    {existing
+                      .filter((file) => {
+                        const kw = existingQuery.trim().toLowerCase();
+                        return !kw || file.file_name.toLowerCase().includes(kw);
+                      })
+                      .map((file) => (
+                        <div className="entry flex flex-wrap items-center justify-between gap-2.5" key={file.file_id}>
+                          <div className="min-w-0 flex-1">
+                            <b className="block truncate" title={file.file_name}>{file.file_name}</b>
+                            <small>
+                              {file.format_code} · {formatBytes(file.size_bytes)} · {formatCategory(file.format_code)}
+                            </small>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="sm"
+                            className="h-auto shrink-0 px-1.5 py-0.5"
+                            disabled={uploading || submitting || selected?.file_id === file.file_id}
+                            onClick={() => chooseExisting(file)}
+                          >
+                            {selected?.file_id === file.file_id ? "已选择" : "选择"}
+                          </Button>
+                        </div>
+                      ))}
+                  </div>
+                </>
               )}
             </>
           )}

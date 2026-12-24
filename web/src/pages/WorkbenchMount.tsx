@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
+import { LoaderCircleIcon } from "lucide-react";
 import { api, isAbortError } from "../api/client";
-import { Content, ErrorBlock, LoadingBlock, Notice, PageIntro } from "../components/Common";
+import { useAuth } from "../auth/AuthContext";
+import { Content, ErrorBlock, LoadingBlock, PageIntro } from "../components/Common";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useRouter } from "../router";
 import type { Run } from "../types/api";
+import { resolveWorkbenchAccess } from "../workbench/access";
+import type { AccessResolution } from "../workbench/types";
+import { Workbench } from "../workbench/Workbench";
 
 export function WorkbenchRedirectPage() {
   const { navigate } = useRouter();
@@ -66,6 +71,8 @@ export function WorkbenchRedirectPage() {
   );
 }
 
+type AccessState = { phase: "loading" } | { phase: "ready"; resolution: AccessResolution };
+
 export function WorkbenchMount({
   taskId,
   requestNo,
@@ -76,35 +83,61 @@ export function WorkbenchMount({
   revNo: string;
 }) {
   const { search, navigate } = useRouter();
+  const { user } = useAuth();
+  const [state, setState] = useState<AccessState>({ phase: "loading" });
+  const [tick, setTick] = useState(0);
+
+  // 宿主先用仅所有者可见的 getRun 确认权限；access 未由结果接口返回，无法确认时降级为 denied
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    setState({ phase: "loading" });
+    resolveWorkbenchAccess(api, { taskId, requestNo, revNo }, user.role, controller.signal)
+      .then((resolution) => {
+        if (!controller.signal.aborted) setState({ phase: "ready", resolution });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted || isAbortError(error)) return;
+        setState({
+          phase: "ready",
+          resolution: { access: "denied", message: "无法确认访问权限，请刷新后重试。" },
+        });
+      });
+    return () => controller.abort();
+  }, [taskId, requestNo, revNo, user, tick]);
+
+  if (!user || state.phase === "loading") {
+    return (
+      <div
+        role="status"
+        className="flex min-h-[calc(100dvh-68px)] items-center justify-center gap-2 text-sm text-muted-foreground"
+      >
+        <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
+        正在确认访问权限…
+      </div>
+    );
+  }
+
+  const { resolution } = state;
+  const retryAccessable =
+    resolution.access === "denied" && Boolean(resolution.message && /无法确认访问权限|稍后重试/.test(resolution.message));
   return (
-    <Content>
-      <PageIntro
-        title="原文对照"
-        subtitle={`请求 ${requestNo} · 任务 #${taskId} · 版本 v${revNo}`}
-      />
-      <Card>
-        <h2>原文对照工作台</h2>
-        <Notice tone="info">
-          原文对照工作台由 workbench 模块提供；路由与请求、版本参数已按契约挂载就绪。
-        </Notice>
-        <p className="muted">
-          路由：/tasks/{taskId}/runs/{requestNo}/revisions/{revNo}
-        </p>
-        <p className="muted">查询参数：{search || "无"}</p>
-        <div className="mt-4 flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate(`/tasks/${taskId}/runs/${encodeURIComponent(requestNo)}`)}
-          >
-            查看任务
-          </Button>
-          <Button type="button" variant="outline" onClick={() => navigate("/tasks")}>
-            返回任务列表
-          </Button>
-        </div>
-      </Card>
-    </Content>
+    <Workbench
+      taskId={taskId}
+      requestNo={requestNo}
+      revNo={revNo}
+      client={api}
+      access={resolution.access}
+      filename={resolution.filename}
+      search={search}
+      notice={resolution.message}
+      onOpenRevision={(nextRev) =>
+        navigate(`/tasks/${taskId}/runs/${encodeURIComponent(requestNo)}/revisions/${nextRev}`)
+      }
+      onOpenTrace={() => navigate(`/trace/${encodeURIComponent(requestNo)}`)}
+      onBack={() => navigate("/tasks")}
+      onRetryAccess={retryAccessable ? () => setTick((value) => value + 1) : undefined}
+    />
   );
 }
 

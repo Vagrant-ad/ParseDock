@@ -1,0 +1,69 @@
+[
+  {
+    "name": "仅定位视图信息层级、归一化坐标与返回路径，未发起受限请求",
+    "passed": true,
+    "detail": "任务 #5 SYN-101 仅定位 仅定位视图 当前账户只能查看脱敏规则码与允许位置，不能读取正文、原文预览、资产或导出。可将规则码与位置提供给授权人员处理。 "
+  },
+  {
+    "name": "无权限页面说明请求/版本与返回路径，不请求受限数据",
+    "passed": true,
+    "detail": "无法查看该解析结果 当前账户没有查看该版本正文、原文预览、资产或导出的权限。 请求 SYN-101 · 版本 v1。请确认请求编号与版本，或"
+  },
+  {
+    "name": "解析结果加载失败说明对象、原因与重试/返回操作",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "版本不存在错误说明请求与版本",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "预览失败保留内容块与搜索并说明具体片段、可重试",
+    "passed": true,
+    "detail": "第 1 页 预览暂不可用 服务暂不可用，请稍后重试。 重试"
+  },
+  {
+    "name": "导出菜单按用途分组并标明范围、格式与请求版本；失败可重试",
+    "passed": true,
+    "detail": [
+      "完整 ZIP .zip IR、正文、资产、质量、步骤与 Manifest 打包",
+      "Markdown 正文 .md 按版本渲染的正文与资产引用",
+      "资产包 .zip 当前版本的全部资产文件",
+      "IR JSON .json IR 1.0 结构化结果",
+      "质量报告 .json 自评、检查项与疑点明细",
+      "运行步骤 .json 当前版本的加工记录",
+      "Manifest .json 文件清单与摘要"
+    ]
+  },
+  {
+    "name": "PAGE 文本降级保留文本、关联块回链并禁用不适用的适应页面",
+    "passed": true,
+    "detail": {
+      "fitPageDisabled": true,
+      "related": true,
+      "zoom": "100%"
+    }
+  },
+  {
+    "name": "慢响应：导出/资产可取消与重试，快速连续选择只保留最终结果",
+    "passed": true,
+    "detail": {
+      "selected": "true",
+      "hotspot": "定位到内容块 9 片段 1",
+      "url": "?tab=blocks&block=9&part=1",
+      "block7": null
+    }
+  },
+  {
+    "name": "深链接 tab/block/part 恢复选区、片段与 NODE 文本预览",
+    "passed": true,
+    "detail": {
+      "search": "?tab=quality&block=7&part=2",
+      "tab": "质量 5",
+      "badgeText": "原文\n原生节点 · /document/section[2]/p[1]\n100%",
+      "context": "复核\n#7 第二组标签边缘有轻微磨损，批次末位需与纸质档案交叉复核。 · 片段 2/2 · 节点 /document/section[2]/p[1]\n片段 1·第 2 页\n片段 2·原生节点"
+    }
+  }
+]

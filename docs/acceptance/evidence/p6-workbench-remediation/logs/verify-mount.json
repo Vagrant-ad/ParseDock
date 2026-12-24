@@ -1,0 +1,84 @@
+[
+  {
+    "name": "正式入口：AppShell 218/68、53:47、真实 client 与文件名",
+    "passed": true,
+    "detail": {
+      "path": "/tasks/5/runs/SYN-101/revisions/1?tab=blocks&block=1&part=1",
+      "header": 68,
+      "aside": 218,
+      "wbHeight": 782,
+      "hasContent": false,
+      "filename": "星港植物园种子保存观察记录.pdf",
+      "ratio": 0.53,
+      "titleOverflow": 0,
+      "pageOverflow": 0,
+      "hotspotAligned": true,
+      "activeNav": "原文对照",
+      "backNotShown": true
+    }
+  },
+  {
+    "name": "正式入口经真实 api 预览/下载资产并导出当前版本 ZIP",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "正式入口历史版本加载失败可重试并恢复版本菜单",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "正式入口历史版本切换更新路由、清空旧选区并读取 rev 2",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "1280/1360/1920 侧栏展开与折叠布局、比例、缩放适配与高亮对齐",
+    "passed": true,
+    "detail": [
+      "1280:0.53/74",
+      "1360:0.53/74",
+      "1920:0.53/74"
+    ]
+  },
+  {
+    "name": "正式入口专注视图覆盖侧栏并保留 AppShell 顶栏",
+    "passed": true,
+    "detail": {
+      "left": 0,
+      "right": 1360,
+      "top": 68,
+      "width": 1360,
+      "vw": 1360
+    }
+  },
+  {
+    "name": "正式入口长文件名截断且不撑破标题栏",
+    "passed": true,
+    "detail": {
+      "text": "星港植物园种子保存观察记录_2026年度附录与仪器校准复核汇总（长文件名合成测试）.pdf",
+      "full": "星港植物园种子保存观察记录_2026年度附录与仪器校准复核汇总（长文件名合成测试）.pdf",
+      "truncated": true,
+      "titleOverflow": 0,
+      "pageOverflow": 0
+    }
+  },
+  {
+    "name": "正式入口管理员非所有者降级 location，仅 getRun 与 location 请求",
+    "passed": true,
+    "detail": [
+      "GET /v1/runs/SYN-101",
+      "GET /v1/runs/SYN-101/location?rev_no=1"
+    ]
+  },
+  {
+    "name": "正式入口无权限页面仅探测 getRun 并可返回任务列表",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "授权探测网络异常安全降级 denied，重新检查权限后可恢复",
+    "passed": true,
+    "detail": ""
+  }
+]

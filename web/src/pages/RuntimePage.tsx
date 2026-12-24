@@ -190,23 +190,25 @@ export function RuntimePage() {
             </Notice>
           )}
           {applyError !== null && !confirmOpen && <InlineError error={applyError} />}
-          <Button
-            type="button"
-            disabled={!dirty || applying}
-            loading={applying}
-            onClick={() => {
-              if (mode !== "OFF" && !modelVer.trim()) {
-                setFormError("启用大模型时必须填写模型版本。");
-                return;
-              }
-              setFormError(null);
-              setApplyError(null);
-              setConfirmOpen(true);
-            }}
-          >
-            应用策略
-          </Button>
-          {!dirty && <small className="ml-2.5 muted">当前配置未变更</small>}
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              disabled={!dirty || applying}
+              loading={applying}
+              onClick={() => {
+                if (mode !== "OFF" && !modelVer.trim()) {
+                  setFormError("启用大模型时必须填写模型版本。");
+                  return;
+                }
+                setFormError(null);
+                setApplyError(null);
+                setConfirmOpen(true);
+              }}
+            >
+              应用策略
+            </Button>
+            {!dirty && <small className="muted">当前配置未变更</small>}
+          </div>
         </Card>
 
         <Card>

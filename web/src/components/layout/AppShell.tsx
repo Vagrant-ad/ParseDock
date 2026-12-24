@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "motion/react";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import {
   BarChart3Icon,
   ChevronDownIcon,
@@ -19,7 +19,8 @@ import {
 import { useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/auth/AuthContext";
 import { AvatarMark, BrandLogo } from "@/components/Brand";
-import { Dialog } from "@/components/Dialog";
+import { ConfirmDialog } from "@/components/Common";
+import { AccountDialog } from "@/components/layout/AccountDialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -73,19 +74,52 @@ function activeKeyFor(path: string): string {
   return "";
 }
 
-function crumbFor(path: string): string {
+interface Crumb {
+  parent?: { label: string; path: string };
+  current: string;
+}
+
+function safeDecodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+function crumbFor(path: string): Crumb {
+  const resultMatch = path.match(/^\/tasks\/([1-9]\d*)\/runs\/([^/]+)\/revisions\/([1-9]\d*)$/);
+  if (resultMatch) {
+    return {
+      parent: { label: "解析任务", path: "/tasks" },
+      current: `原文对照 · ${safeDecodeSegment(resultMatch[2])} v${resultMatch[3]}`,
+    };
+  }
+  const progressMatch = path.match(/^\/tasks\/([1-9]\d*)\/runs\/([^/]+)$/);
+  if (progressMatch) {
+    return {
+      parent: { label: "解析任务", path: "/tasks" },
+      current: `任务详情 · ${safeDecodeSegment(progressMatch[2])}`,
+    };
+  }
+  const traceMatch = path.match(/^\/trace\/([^/]+)$/);
+  if (traceMatch) {
+    return {
+      parent: { label: "运行追溯", path: "/trace" },
+      current: safeDecodeSegment(traceMatch[1]),
+    };
+  }
   const key = activeKeyFor(path);
-  if (key === "new") return "新建解析";
-  if (path.startsWith("/tasks/") && !path.includes("/revisions/")) return "任务详情";
-  if (key === "docs") return "文档库";
-  if (key === "tasks") return "解析任务";
-  if (key === "work") return "原文对照";
-  if (key === "api") return "接口集成";
-  if (key === "trace") return "运行追溯";
-  if (key === "evals") return "回归评测";
-  if (key === "ops") return "运行配置";
-  if (key === "users") return "用户管理";
-  return "ParseDock";
+  if (key === "new") return { parent: { label: "解析任务", path: "/tasks" }, current: "新建解析" };
+  if (key === "docs") return { current: "文档库" };
+  if (key === "tasks") return { current: "解析任务" };
+  if (key === "work") return { current: "原文对照" };
+  if (key === "api") return { current: "接口集成" };
+  if (key === "trace") return { current: "运行追溯" };
+  if (key === "evals") return { current: "回归评测" };
+  if (key === "ops") return { current: "运行配置" };
+  if (key === "users") return { current: "用户管理" };
+  return { current: "ParseDock" };
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -98,10 +132,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     return window.innerWidth < 1200;
   });
   const [profileOpen, setProfileOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutPending, setLogoutPending] = useState(false);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const reduceMotion = useReducedMotion();
   const activeKey = activeKeyFor(path);
+  const crumb = crumbFor(path);
   const isAdmin = user?.role === "ADMIN";
+
+  const handleConfirmLogout = async () => {
+    setLogoutPending(true);
+    try {
+      await logout();
+      setLogoutOpen(false);
+    } finally {
+      setLogoutPending(false);
+    }
+  };
 
   const toggleSlim = () => {
     setSlim((value) => {
@@ -120,16 +167,28 @@ export function AppShell({ children }: { children: ReactNode }) {
         type="button"
         variant="ghost"
         className={cn(
-          "h-11 w-full justify-start gap-3 px-3.5 text-sidebar-foreground",
-          active && "bg-accent font-semibold text-primary hover:bg-accent hover:text-primary",
+          "relative h-11 w-full justify-start gap-3 overflow-hidden px-3.5 text-foreground/80 hover:bg-table-header hover:text-foreground",
+          active && "font-semibold text-primary hover:bg-transparent hover:text-primary",
           slim && "justify-center px-0",
         )}
         aria-label={item.label}
         aria-current={active ? "page" : undefined}
         onClick={() => navigate(item.path)}
       >
-        <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-        {!slim && <span>{item.label}</span>}
+        {active && (
+          <motion.span
+            layoutId="sidebar-active-pill"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-md border border-primary/15 bg-accent"
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 460, damping: 36, mass: 0.85 }
+            }
+          />
+        )}
+        <Icon className="relative z-10 size-[18px] shrink-0" aria-hidden="true" />
+        {!slim && <span className="relative z-10">{item.label}</span>}
       </Button>
     );
 
@@ -144,6 +203,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div id="app" className={slim ? "slim" : ""}>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+      >
+        跳至主内容
+      </a>
       <motion.aside
         initial={false}
         animate={{ width: slim ? 74 : 218 }}
@@ -165,17 +230,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           <PlusIcon />
           {!slim && <span>新建解析</span>}
         </Button>
-        <small>工作空间</small>
-        {WORKSPACE_NAV.map(renderNav)}
-        <small>集成与治理</small>
-        {INTEGRATION_NAV.map(renderNav)}
-        {isAdmin && (
-          <>
-            {EVALS_NAV.map(renderNav)}
-            <small>系统管理</small>
-            {SYSTEM_NAV.map(renderNav)}
-          </>
-        )}
+        <LayoutGroup id="sidebar-nav">
+          <small>工作空间</small>
+          {WORKSPACE_NAV.map(renderNav)}
+          <small>集成与治理</small>
+          {INTEGRATION_NAV.map(renderNav)}
+          {isAdmin && (
+            <>
+              {EVALS_NAV.map(renderNav)}
+              <small>系统管理</small>
+              {SYSTEM_NAV.map(renderNav)}
+            </>
+          )}
+        </LayoutGroup>
         <div className="foot">
           {slim ? (
             <Tooltip>
@@ -200,32 +267,46 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </div>
       </motion.aside>
-      <main>
+      <main id="main-content">
         <header>
           <Button type="button" variant="ghost" size="icon" aria-label="切换侧栏" onClick={toggleSlim}>
             <MenuIcon />
           </Button>
-          <span className="wide muted">解析工作台　/</span>
-          <b className="crumb">{crumbFor(path)}</b>
+          <nav aria-label="页面路径" className="flex min-w-0 items-center gap-1.5 text-sm">
+            {crumb.parent ? (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto shrink-0 px-0 py-0 text-sm font-normal text-muted-foreground hover:text-primary"
+                onClick={() => navigate(crumb.parent!.path)}
+              >
+                {crumb.parent.label}
+              </Button>
+            ) : (
+              <span className="shrink-0 text-muted-foreground">解析工作台</span>
+            )}
+            <span className="shrink-0 text-muted-foreground/70" aria-hidden="true">/</span>
+            <b className="crumb">{crumb.current}</b>
+          </nav>
           <div className="end" />
-          <small className="wide">HTTP v1 · IR 1.0</small>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 ref={accountButtonRef}
                 type="button"
                 variant="ghost"
-                className="h-auto flex-none gap-2 px-2 py-1.5"
+                className="h-auto flex-none gap-2.5 px-2 py-1.5"
                 aria-label="账户菜单"
               >
-                <AvatarMark />
+                <AvatarMark userId={user?.user_id} username={user?.username} size="sm" />
                 <span className="flex flex-col text-left leading-tight">
-                  {user?.username}
+                  <span className="text-sm font-medium text-foreground">{user?.username}</span>
                   <small className="block text-[11px] leading-tight">
                     {user ? ROLE_LABELS[user.role] : ""}
                   </small>
                 </span>
-                <ChevronDownIcon className="size-4" aria-hidden="true" />
+                <ChevronDownIcon className="size-4 text-muted-foreground" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[230px] p-2">
@@ -236,10 +317,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setProfileOpen(true)}>账户信息</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setProfileOpen(true)}>账户设置</DropdownMenuItem>
               {isAdmin && <DropdownMenuItem onSelect={() => navigate("/users")}>用户管理</DropdownMenuItem>}
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => void logout()}>
+              <DropdownMenuItem variant="destructive" onSelect={() => setLogoutOpen(true)}>
                 <LogOutIcon />
                 退出登录
               </DropdownMenuItem>
@@ -248,47 +329,29 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
         {children}
       </main>
-      <Dialog
+      <AccountDialog
         open={profileOpen}
-        title="账户信息"
+        user={user}
         onClose={() => setProfileOpen(false)}
+        onRequestLogout={() => setLogoutOpen(true)}
         returnFocusRef={accountButtonRef}
-      >
-        {user && (
+      />
+      <ConfirmDialog
+        open={logoutOpen}
+        title="确认退出登录"
+        message={
           <>
-            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
-              <div>
-                <b>用户名</b>
-                <br />
-                <small>{user.username}</small>
-              </div>
-            </div>
-            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
-              <div>
-                <b>角色</b>
-                <br />
-                <small>{ROLE_LABELS[user.role]}</small>
-              </div>
-            </div>
-            <div className="entry flex flex-wrap items-center justify-between gap-2.5">
-              <div>
-                <b>访问范围</b>
-                <br />
-                <small>
-                  {user.role === "ADMIN"
-                    ? "全部工作空间，以及回归评测、运行配置、用户管理"
-                    : "文档库、解析任务、原文对照、接口集成、运行追溯"}
-                </small>
-              </div>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <Button type="button" variant="outline" className="ml-auto" onClick={() => setProfileOpen(false)}>
-                关闭
-              </Button>
-            </div>
+            退出账户 <b>{user?.username}</b> 后将结束当前会话，需重新登录才能继续访问文档库与解析任务。
           </>
-        )}
-      </Dialog>
+        }
+        confirmLabel="确认退出"
+        tone="danger"
+        pending={logoutPending}
+        onCancel={() => {
+          if (!logoutPending) setLogoutOpen(false);
+        }}
+        onConfirm={() => void handleConfirmLogout()}
+      />
     </div>
   );
 }

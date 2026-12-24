@@ -40,7 +40,22 @@ const ERROR_CODE_LABELS: Record<string, string> = {
   REV_CONFLICT: "版本已更新，请重新核对后再操作。",
   FILE_ARCHIVED: "记录已归档，请先恢复归档记录。",
   FORMAT_UNSUPPORTED: "不支持该文件格式，请重新选择原件。",
+  RUN_INTERRUPTED: "解析服务重启导致运行中断，请重新解析该任务。",
 };
+
+const ERROR_CODE_SHORT_LABELS: Record<string, string> = {
+  PAGE_DAMAGED: "页面损坏",
+  LOW_OCR: "OCR 置信度偏低",
+  REV_CONFLICT: "版本冲突",
+  FILE_ARCHIVED: "原件已归档",
+  FORMAT_UNSUPPORTED: "格式不支持",
+  RUN_INTERRUPTED: "服务中断",
+};
+
+export function errorCodeShortLabel(code: string | null): string {
+  if (!code) return "";
+  return ERROR_CODE_SHORT_LABELS[code] || code;
+}
 
 export function errorCodeDescription(code: string | null): string {
   if (!code) return "未提供错误码。";
@@ -106,6 +121,59 @@ export function formatMetricDelta(delta: number | null, unit: MetricUnit): strin
   const sign = delta > 0 ? "+" : "";
   const suffix = unit === "RATIO" ? " 个百分点" : " 秒";
   return `${sign}${delta.toFixed(digits)}${suffix}`;
+}
+
+const METRIC_CODE_LABELS: Record<string, { label: string; lowerIsBetter?: boolean }> = {
+  DIGITAL_CHAR_ACC: { label: "数字字符准确率" },
+  SCAN_CER: { label: "扫描字符错误率 (CER)", lowerIsBetter: true },
+  READING_ORDER: { label: "阅读顺序准确率" },
+  READING_ORDER_ACC: { label: "阅读顺序准确率" },
+  HEADING_TREE: { label: "标题树准确率" },
+  HEADING_TREE_ACC: { label: "标题树准确率" },
+  SCHEMA_VALID_RATE: { label: "结构校验通过率" },
+  ANCHOR_COMPLETE_RATE: { label: "来源锚点完整率" },
+  ASSET_IMAGE_ACC: { label: "图片资产准确率" },
+  ASSET_TABLE_ACC: { label: "表格资产准确率" },
+  ASSET_FORMULA_ACC: { label: "公式资产准确率" },
+  LOW_QUALITY_RECALL: { label: "低质量页预警召回率" },
+  TIME_100P: { label: "100 页解析耗时", lowerIsBetter: true },
+};
+
+export function metricCodeLabel(code: string): string {
+  return METRIC_CODE_LABELS[code]?.label || code;
+}
+
+/** 根据指标方向判定较基线变化是改善、退化还是持平 */
+export function metricDeltaDirection(
+  code: string,
+  delta: number | null,
+  unit: MetricUnit,
+): "better" | "worse" | "neutral" {
+  if (delta === null || Number.isNaN(delta) || Math.abs(delta) < 1e-9) return "neutral";
+  const lowerIsBetter =
+    METRIC_CODE_LABELS[code]?.lowerIsBetter ?? (unit === "SECOND" || /CER|ERROR|TIME|LATENCY/i.test(code));
+  if (lowerIsBetter) return delta < 0 ? "better" : "worse";
+  return delta > 0 ? "better" : "worse";
+}
+
+export function formatDurationMs(startedAt?: string | null, endedAt?: string | null): string | null {
+  if (!startedAt || !endedAt) return null;
+  const start = Date.parse(startedAt);
+  const end = Date.parse(endedAt);
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return null;
+  const ms = end - start;
+  if (ms < 1000) return `${ms} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} 秒`;
+  const minutes = Math.floor(ms / 60_000);
+  const seconds = Math.round((ms % 60_000) / 1000);
+  return `${minutes} 分 ${seconds} 秒`;
+}
+
+export function fileExtTone(ext: string): "pdf" | "sheet" | "default" {
+  const upper = ext.toUpperCase();
+  if (upper === "PDF") return "pdf";
+  if (["CSV", "TSV", "XLS", "XLSX", "ODS", "ET"].includes(upper)) return "sheet";
+  return "default";
 }
 
 export function formatEvidence(evidence: Record<string, unknown> | null | undefined): string {

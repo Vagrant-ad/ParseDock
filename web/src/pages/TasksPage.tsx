@@ -1,4 +1,4 @@
-import { PlusIcon } from "lucide-react";
+import { MoreHorizontalIcon, PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, isAbortError } from "../api/client";
 import {
@@ -14,15 +14,24 @@ import { Dialog } from "../components/Dialog";
 import { useToast } from "../components/Toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useRouter } from "../router";
+import { buildQuery, useRouter, useSearchParams } from "../router";
 import type { FileInfo, Page, Revision, Run, RunStatus } from "../types/api";
 import {
   errorCodeDescription,
+  errorCodeShortLabel,
+  fileExtTone,
   fileExtension,
   formatBytes,
   formatDateTime,
@@ -47,14 +56,23 @@ function isTerminalSuccess(status: RunStatus): boolean {
   return status === "DONE" || status === "WARNED";
 }
 
+const VALID_STATUSES = new Set<string>(["QUEUED", "RUNNING", "DONE", "WARNED", "FAILED"]);
+
 export function TasksPage() {
   const { navigate } = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
-  const [archived, setArchived] = useState(false);
-  const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState("" as "" | RunStatus);
-  const [query, setQuery] = useState("");
-  const [appliedQuery, setAppliedQuery] = useState("");
+  const [archived, setArchived] = useState(() => searchParams.get("tab") === "archived");
+  const [page, setPage] = useState(() => {
+    const raw = Number(searchParams.get("page"));
+    return Number.isInteger(raw) && raw >= 1 ? raw : 1;
+  });
+  const [statusFilter, setStatusFilter] = useState<"" | RunStatus>(() => {
+    const raw = searchParams.get("status") || "";
+    return VALID_STATUSES.has(raw) ? (raw as RunStatus) : "";
+  });
+  const [query, setQuery] = useState(() => searchParams.get("q") || "");
+  const [appliedQuery, setAppliedQuery] = useState(() => (searchParams.get("q") || "").trim());
   const [data, setData] = useState<Page<Run> | null>(null);
   const [fileMap, setFileMap] = useState<Record<string, FileInfo>>({});
   const [loading, setLoading] = useState(true);
@@ -72,14 +90,49 @@ export function TasksPage() {
   const [archiveError, setArchiveError] = useState<unknown>(null);
 
   const historyRequestRef = useRef(0);
+  const firstDebounceRef = useRef(true);
 
   useEffect(() => {
+    if (firstDebounceRef.current) {
+      firstDebounceRef.current = false;
+      return;
+    }
     const timer = window.setTimeout(() => {
       setAppliedQuery(query.trim());
       setPage(1);
     }, 250);
     return () => window.clearTimeout(timer);
   }, [query]);
+
+  // 将列表筛选状态同步到 URL，返回任务列表或刷新时保留上下文
+  useEffect(() => {
+    const nextSearch = buildQuery({
+      tab: archived ? "archived" : undefined,
+      status: statusFilter || undefined,
+      q: appliedQuery || undefined,
+      page: page > 1 ? page : undefined,
+    });
+    if (window.location.search !== nextSearch) {
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${nextSearch}`);
+    }
+  }, [archived, statusFilter, appliedQuery, page]);
+
+  // 文件名索引独立加载，避免每次筛选或翻页重复发两次 listFiles
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      api.listFiles({ archived: false, page: 1, size: 100 }, controller.signal).catch(() => ({ items: [] as FileInfo[], total: 0 })),
+      api.listFiles({ archived: true, page: 1, size: 100 }, controller.signal).catch(() => ({ items: [] as FileInfo[], total: 0 })),
+    ]).then((filePages) => {
+      if (controller.signal.aborted) return;
+      const map: Record<string, FileInfo> = {};
+      for (const filePage of filePages) {
+        for (const file of filePage.items) map[file.file_id] = file;
+      }
+      setFileMap(map);
+    });
+    return () => controller.abort();
+  }, [reloadTick]);
 
   const taskQuery = useMemo<{
     archived: boolean;
@@ -103,22 +156,11 @@ export function TasksPage() {
       if (!silent) {
         setLoading(true);
         setError(null);
-        setData(null);
       }
       try {
-        const tasksPromise = api.listTasks(taskQuery, signal);
-        const filesPromise = Promise.all([
-          api.listFiles({ archived: false, page: 1, size: 100 }, signal).catch(() => ({ items: [] as FileInfo[], total: 0 })),
-          api.listFiles({ archived: true, page: 1, size: 100 }, signal).catch(() => ({ items: [] as FileInfo[], total: 0 })),
-        ]);
-        const [tasks, filePages] = await Promise.all([tasksPromise, filesPromise]);
+        const tasks = await api.listTasks(taskQuery, signal);
         if (signal.aborted) return;
         setData(tasks);
-        const map: Record<string, FileInfo> = {};
-        for (const filePage of filePages) {
-          for (const file of filePage.items) map[file.file_id] = file;
-        }
-        setFileMap(map);
       } catch (err) {
         if (signal.aborted || isAbortError(err)) return;
         if (!silent) setError(err);
@@ -314,35 +356,31 @@ export function TasksPage() {
             {data.items.map((run) => {
               const file = fileInfo(run);
               const ext = file ? fileExtension(file.file_name) : "DOC";
+              const tone = fileExtTone(ext);
               const active = isActiveStatus(run.status);
               const canView = isTerminalSuccess(run.status) && run.rev_no !== null;
+              const rerunReason = rerunDisabledReason(run);
               return (
-                <TableRow key={`${run.task_id}-${run.request_no}`}>
+                <TableRow key={`${run.task_id}-${run.request_no}`} className={loading ? "opacity-70" : undefined}>
                   <TableCell>
                     <span className="file">
-                      <span className={`ext ${ext === "PDF" ? "pdf" : ext === "CSV" ? "csv" : ""}`}>{ext.slice(0, 4)}</span>
+                      <span className={`ext ${tone === "pdf" ? "pdf" : tone === "sheet" ? "sheet" : ""}`}>
+                        {ext.slice(0, 4)}
+                      </span>
                       <span>
                         <b title={file?.file_name}>{file?.file_name || `文档 #${run.file_id}`}</b>
-                        {file && (
-                          <>
-                            <br />
-                            <small>{formatBytes(file.size_bytes)}</small>
-                          </>
-                        )}
+                        {file && <small className="block">{formatBytes(file.size_bytes)}</small>}
                       </span>
                     </span>
                   </TableCell>
                   <TableCell>#{run.task_id}</TableCell>
-                  <TableCell>{run.request_no}</TableCell>
+                  <TableCell className="font-mono text-[13px]">{run.request_no}</TableCell>
                   <TableCell>
                     <RunStatusTag status={run.status} />
                     {run.status === "FAILED" && run.error_code && (
-                      <>
-                        <br />
-                        <small className="bad" title={errorCodeDescription(run.error_code)}>
-                          {run.error_code}
-                        </small>
-                      </>
+                      <small className="mt-1 block bad" title={errorCodeDescription(run.error_code)}>
+                        {errorCodeShortLabel(run.error_code)} · {run.error_code}
+                      </small>
                     )}
                   </TableCell>
                   <TableCell>
@@ -358,7 +396,7 @@ export function TasksPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <div className="rowActions">
+                    <div className="rowActions flex-nowrap">
                       {canView ? (
                         <Button
                           type="button"
@@ -389,28 +427,45 @@ export function TasksPage() {
                       >
                         历史
                       </Button>
-                      {!archived && (
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto px-1.5 py-0.5"
-                          disabled={Boolean(rerunDisabledReason(run))}
-                          title={rerunDisabledReason(run)}
-                          onClick={() => askRerun(run)}
-                        >
-                          重新解析
-                        </Button>
-                      )}
                       <Button
                         type="button"
                         variant="link"
                         size="sm"
                         className="h-auto px-1.5 py-0.5"
-                        onClick={() => askArchive(run)}
+                        onClick={() => navigate(`/trace/${encodeURIComponent(run.request_no)}`)}
                       >
-                        {archived ? "恢复" : "归档"}
+                        追溯
                       </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            className="size-7 text-muted-foreground hover:text-foreground"
+                            aria-label={`任务 #${run.task_id} 更多操作`}
+                          >
+                            <MoreHorizontalIcon aria-hidden="true" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-[156px]">
+                          {!archived && (
+                            <>
+                              <DropdownMenuItem
+                                disabled={Boolean(rerunReason)}
+                                title={rerunReason}
+                                onSelect={() => askRerun(run)}
+                              >
+                                重新解析
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                            </>
+                          )}
+                          <DropdownMenuItem onSelect={() => askArchive(run)}>
+                            {archived ? "恢复任务" : "归档任务"}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -483,7 +538,7 @@ export function TasksPage() {
             重置
           </Button>
           <small className="end muted">
-            {hasActive ? "自动刷新中 · " : ""}共 {data ? data.total : "—"} 条
+            {loading && data ? "刷新中… · " : hasActive ? "自动刷新中 · " : ""}共 {data ? data.total : "—"} 条
           </small>
         </div>
         {renderTable()}

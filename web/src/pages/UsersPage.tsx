@@ -63,7 +63,6 @@ export function UsersPage() {
     async (signal: AbortSignal) => {
       setLoading(true);
       setError(null);
-      setView(null);
       try {
         if (!filtersActive) {
           const pageData = await api.listUsers({ page, size: PAGE_SIZE }, signal);
@@ -253,7 +252,9 @@ export function UsersPage() {
           <Button type="button" variant="outline" disabled={!hasFilters} onClick={resetFilters}>
             重置
           </Button>
-          <small className="end muted">共 {view ? view.total : "—"} 个账户</small>
+          <small className="end muted">
+            {loading && view ? "筛选中… · " : ""}共 {view ? view.total : "—"} 个账户
+          </small>
         </div>
         {renderTable()}
       </Card>

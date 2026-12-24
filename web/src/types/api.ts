@@ -40,6 +40,11 @@ export interface Credentials {
   password: string;
 }
 
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
+}
+
 export interface Csrf {
   token: string;
 }
@@ -179,6 +184,7 @@ export interface Quality {
 export interface IR {
   request_no: string;
   schema_ver: SchemaVersion;
+  page_count?: number | null;
   blocks: Block[];
   assets: Asset[];
   quality: Quality;

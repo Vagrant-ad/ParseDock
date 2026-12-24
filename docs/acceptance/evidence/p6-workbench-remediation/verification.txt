@@ -1,0 +1,62 @@
+== npm test ==
+
+> parsedock-web@0.1.0 test
+> vitest run && node --test src/workbench/dev/access.test.mjs
+
+
+ RUN  v5.1.2 E:/Workspace/Course/CourseDesign2/ParseDock/web
+
+ ✓ src/utils/format.test.ts (3 tests) 5ms
+ ✓ src/router.test.ts (18 tests) 6ms
+ ✓ src/workbench/model.test.ts (25 tests) 24ms
+
+ Test Files  3 passed (3)
+      Tests  46 passed (46)
+   Start at  20:44:15
+   Duration  204ms (import 36%, transform 30%, tests 24%, worker 10%)
+
+✔ 完整权限读取固定版本并保留锚点和质量标记 (2.1514ms)
+✔ 受限权限不会请求正文或预览 (0.2333ms)
+✔ 固定请求和版本，拒绝错版及取消后迟到的响应 (1.098ms)
+✔ 所有者通过 getRun 确认 full，并从自己的文档列表获取文件名 (0.328ms)
+✔ 文件名读取失败不阻止所有者查看已确认版本 (0.1899ms)
+✔ 管理员在无权读取正文时降级为仅定位，普通用户降级为拒绝且不读取文件列表 (0.3358ms)
+✔ 管理员本人仍为 full；任务号不匹配或无法确认权限时一律降级 denied (0.2908ms)
+✔ 授权探测支持取消，迟到响应不会继续读取文件名 (0.1911ms)
+✔ 仅定位权限只调用 getLocation，并校验固定版本 (0.3812ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152.1206
+npm test exit=0
+
+== npx tsc --noEmit ==
+tsc exit=0
+
+== npm run build ==
+node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs" was ignored.
+node_modules/framer-motion/dist/es/render/svg/use-props.mjs (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/framer-motion/dist/es/render/svg/use-props.mjs" was ignored.
+node_modules/framer-motion/dist/es/render/html/use-props.mjs (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/framer-motion/dist/es/render/html/use-props.mjs" was ignored.
+✓ 2871 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                           0.75 kB │ gzip:   0.46 kB
+dist/assets/index-CPfnwBdW.css           68.96 kB │ gzip:  13.44 kB
+dist/assets/measure-CVbOWNhb.js           2.91 kB │ gzip:   1.30 kB
+dist/assets/drag-measure-BKp8Eytq.js     15.09 kB │ gzip:   5.40 kB
+dist/assets/layout-fetched-DqAvwYwY.js   37.45 kB │ gzip:  12.01 kB
+dist/assets/index-DwgcOe0a.js           727.92 kB │ gzip: 227.98 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.08s
+build exit=0
+
+== dist dev isolation ==
+no dev fixture or dev entry references in dist

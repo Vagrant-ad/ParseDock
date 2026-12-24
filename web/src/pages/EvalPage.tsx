@@ -1,5 +1,6 @@
+import { PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, isAbortError } from "../api/client";
+import { api, describeError, isAbortError } from "../api/client";
 import {
   Content,
   ErrorBlock,
@@ -32,8 +33,11 @@ import {
   formatJson,
   formatMetricDelta,
   formatMetricValue,
+  metricCodeLabel,
+  metricDeltaDirection,
   saveText,
 } from "../utils/format";
+import { cn } from "@/lib/utils";
 
 const VERDICT_META: Record<CaseVerdict, { label: string; tone: "" | "ok" | "warn" | "fail" | "info" }> = {
   PASS: { label: "通过", tone: "ok" },
@@ -305,7 +309,7 @@ export function EvalPage() {
         subtitle="锁定样本、指标和运行环境，比较解析器版本。"
         actions={
           <Button type="button" onClick={openNewPlan} disabled={!options}>
-            <span aria-hidden="true">＋</span>
+            <PlusIcon aria-hidden="true" />
             新建方案
           </Button>
         }
@@ -352,10 +356,23 @@ export function EvalPage() {
               </div>
             </div>
             <div className="entry flex flex-wrap items-center justify-between gap-2.5">
-              <div>
+              <div className="min-w-0">
                 <b>运行环境</b>
-                <br />
-                <small>{formatEvidence(selectedPlan.environment)}</small>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {Object.entries(selectedPlan.environment || {}).length > 0 ? (
+                    Object.entries(selectedPlan.environment).map(([key, value]) => (
+                      <span
+                        key={key}
+                        className="rounded-md border border-border bg-table-header px-2 py-0.5 font-mono text-xs text-foreground"
+                      >
+                        <span className="text-muted-foreground">{key}:</span>{" "}
+                        {typeof value === "object" && value !== null ? JSON.stringify(value) : String(value)}
+                      </span>
+                    ))
+                  ) : (
+                    <small className="muted">—</small>
+                  )}
+                </div>
               </div>
             </div>
             <div className="evalRunBar">
@@ -367,7 +384,7 @@ export function EvalPage() {
                   if (value !== "NONE") setParserVer(value);
                 }}
               >
-                <SelectTrigger aria-label="待测解析器" className="w-[180px]">
+                <SelectTrigger aria-label="待测解析器" className="w-[210px] max-w-full">
                   <SelectValue placeholder="暂无可用版本" />
                 </SelectTrigger>
                 <SelectContent>
@@ -389,7 +406,7 @@ export function EvalPage() {
                 disabled={startPending}
                 onValueChange={(value) => setBaselineId(value === "NONE" ? "" : value)}
               >
-                <SelectTrigger aria-label="基线" className="w-[210px] max-w-full">
+                <SelectTrigger aria-label="基线" className="w-[260px] max-w-full">
                   <SelectValue placeholder="首次运行（无基线）" />
                 </SelectTrigger>
                 <SelectContent>
@@ -414,7 +431,7 @@ export function EvalPage() {
             {startError !== null && <InlineError error={startError} />}
           </Card>
 
-          <Card>
+          <Card className="mt-[18px]">
             {runsLoading && !runs ? (
               <LoadingBlock text="正在加载评测记录…" />
             ) : runsError && !runs ? (
@@ -432,7 +449,7 @@ export function EvalPage() {
                         if (value !== "NONE") setSelectedRunId(value);
                       }}
                     >
-                      <SelectTrigger aria-label="当前运行" size="sm" className="w-[280px] max-w-full">
+                      <SelectTrigger aria-label="当前运行" size="sm" className="w-[320px] max-w-full">
                         <SelectValue placeholder="请选择运行" />
                       </SelectTrigger>
                       <SelectContent>
@@ -614,10 +631,24 @@ function EvaluationView({
   onExport: () => void;
 }) {
   const { navigate } = useRouter();
+  const { toast } = useToast();
+  const [openingCase, setOpeningCase] = useState<string | null>(null);
   const baselineRun = evaluation.baseline_id
     ? runs.find((run) => run.run_id === evaluation.baseline_id)
     : undefined;
   const active = isEvalActive(evaluation.status);
+
+  const openCaseResult = async (requestNo: string, revNo: number) => {
+    setOpeningCase(requestNo);
+    try {
+      const run = await api.getRun(requestNo, undefined, { skipForbiddenEvent: true });
+      navigate(`/tasks/${run.task_id}/runs/${encodeURIComponent(requestNo)}/revisions/${revNo}`);
+    } catch (err) {
+      toast(describeError(err), "fail");
+    } finally {
+      setOpeningCase(null);
+    }
+  };
 
   return (
     <>
@@ -672,26 +703,45 @@ function EvaluationView({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {evaluation.metrics.map((metric) => (
-                  <TableRow key={metric.metric_code}>
-                    <TableCell>{metric.metric_code}</TableCell>
-                    <TableCell>
-                      <b>{formatMetricValue(metric.metric_value, metric.unit_code)}</b>
-                      {metric.metric_value === null && <small className="muted"> 缺测</small>}
-                    </TableCell>
-                    <TableCell>
-                      {evaluation.baseline_id
-                        ? metric.delta === null
-                          ? "—"
-                          : formatMetricDelta(metric.delta, metric.unit_code)
-                        : "—"}
-                    </TableCell>
-                    <TableCell>{metric.sample_count}</TableCell>
-                    <TableCell>
-                      <small title={formatJson(metric.evidence)}>{formatEvidence(metric.evidence)}</small>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {evaluation.metrics.map((metric) => {
+                  const label = metricCodeLabel(metric.metric_code);
+                  const dir = evaluation.baseline_id
+                    ? metricDeltaDirection(metric.metric_code, metric.delta, metric.unit_code)
+                    : "neutral";
+                  return (
+                    <TableRow key={metric.metric_code}>
+                      <TableCell>
+                        <div className="font-medium text-foreground">{label}</div>
+                        {label !== metric.metric_code && (
+                          <small className="font-mono text-[11px] text-muted-foreground">{metric.metric_code}</small>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <b>{formatMetricValue(metric.metric_value, metric.unit_code)}</b>
+                        {metric.metric_value === null && <small className="muted"> 缺测</small>}
+                      </TableCell>
+                      <TableCell>
+                        {evaluation.baseline_id && metric.delta !== null ? (
+                          <span
+                            className={cn(
+                              "font-medium",
+                              dir === "better" && "text-success",
+                              dir === "worse" && "text-destructive",
+                            )}
+                          >
+                            {formatMetricDelta(metric.delta, metric.unit_code)}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell>{metric.sample_count}</TableCell>
+                      <TableCell>
+                        <small title={formatJson(metric.evidence)}>{formatEvidence(metric.evidence)}</small>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
@@ -737,15 +787,29 @@ function EvaluationView({
                         )}
                       </TableCell>
                       <TableCell>
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto px-1.5 py-0.5"
-                          onClick={() => navigate(`/trace/${encodeURIComponent(item.request_no)}`)}
-                        >
-                          查看步骤
-                        </Button>
+                        <div className="rowActions">
+                          {item.rev_no !== null && (
+                            <Button
+                              type="button"
+                              variant="link"
+                              size="sm"
+                              className="h-auto px-1.5 py-0.5 font-semibold"
+                              loading={openingCase === item.request_no}
+                              onClick={() => void openCaseResult(item.request_no, item.rev_no!)}
+                            >
+                              查看结果
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="sm"
+                            className="h-auto px-1.5 py-0.5"
+                            onClick={() => navigate(`/trace/${encodeURIComponent(item.request_no)}`)}
+                          >
+                            查看步骤
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );

@@ -2,6 +2,7 @@ import type {
   Account,
   ApiErrorBody,
   Archive,
+  ChangePasswordPayload,
   CreatePayload,
   Credentials,
   Csrf,
@@ -45,6 +46,8 @@ interface RequestOptions {
   signal?: AbortSignal;
   idempotencyKey?: string;
   skipAuthEvent?: boolean;
+  /** 单条资源归属探测（如工作台权限降级、追溯/接口查询）遇到 403 时交由页面自行处理，不全局回跳 */
+  skipForbiddenEvent?: boolean;
 }
 
 export class ApiError extends Error {
@@ -198,7 +201,7 @@ async function requestJson<T>(method: string, path: string, options: RequestOpti
         csrfRetried = true;
         continue;
       }
-      notifyAuthEvents(response.status, apiError, options.skipAuthEvent === true);
+      notifyAuthEvents(response.status, apiError, options.skipAuthEvent === true, options.skipForbiddenEvent === true);
       throw apiError;
     }
 
@@ -235,12 +238,17 @@ async function downloadBlob(
   return response.blob();
 }
 
-function notifyAuthEvents(status: number, error: ApiError, skipAuthEvent: boolean): void {
+function notifyAuthEvents(
+  status: number,
+  error: ApiError,
+  skipAuthEvent: boolean,
+  skipForbiddenEvent = false,
+): void {
   if (status === 401 && !skipAuthEvent) {
     window.dispatchEvent(new CustomEvent("parsedock:unauthorized"));
     return;
   }
-  if (status === 403 && error.code === "FORBIDDEN") {
+  if (status === 403 && error.code === "FORBIDDEN" && !skipForbiddenEvent) {
     window.dispatchEvent(new CustomEvent("parsedock:forbidden"));
   }
 }
@@ -256,6 +264,10 @@ export const api = {
     requestJson<User>("POST", "/v1/login", { body: credentials, skipAuthEvent: true }),
   logout: () => requestJson<void>("POST", "/v1/logout", { skipAuthEvent: true }),
   me: (signal?: AbortSignal) => requestJson<User>("GET", "/v1/me", { signal, skipAuthEvent: true }),
+  changePassword: async (payload: ChangePasswordPayload) => {
+    await requestJson<void>("POST", "/v1/me/password", { body: payload });
+    await refreshCsrf().catch(() => undefined);
+  },
 
   listUsers: (params: { page?: number; size?: number }, signal?: AbortSignal) =>
     requestJson<Page<Account>>("GET", "/v1/users", { query: params, signal }),
@@ -303,8 +315,11 @@ export const api = {
     form.append("config", JSON.stringify(config));
     return requestJson<Run>("POST", "/v1/parse", { formData: form, idempotencyKey });
   },
-  getRun: (requestNo: string, signal?: AbortSignal) =>
-    requestJson<Run>("GET", `/v1/runs/${encodeURIComponent(requestNo)}`, { signal }),
+  getRun: (requestNo: string, signal?: AbortSignal, options?: { skipForbiddenEvent?: boolean }) =>
+    requestJson<Run>("GET", `/v1/runs/${encodeURIComponent(requestNo)}`, {
+      signal,
+      skipForbiddenEvent: options?.skipForbiddenEvent,
+    }),
 
   listRevisions: (requestNo: string, params: { page?: number; size?: number }, signal?: AbortSignal) =>
     requestJson<Page<Revision>>("GET", `/v1/runs/${encodeURIComponent(requestNo)}/revisions`, {
@@ -349,17 +364,30 @@ export const api = {
     requestJson<LocationResult>("GET", `/v1/runs/${encodeURIComponent(requestNo)}/location`, {
       query: revNo === undefined ? undefined : { rev_no: revNo },
       signal,
+      skipForbiddenEvent: true,
     }),
   listSteps: (requestNo: string, params: { page?: number; size?: number }, signal?: AbortSignal) =>
-    requestJson<Page<Step>>("GET", `/v1/runs/${encodeURIComponent(requestNo)}/steps`, { query: params, signal }),
+    requestJson<Page<Step>>("GET", `/v1/runs/${encodeURIComponent(requestNo)}/steps`, {
+      query: params,
+      signal,
+      skipForbiddenEvent: true,
+    }),
   replayStep: (requestNo: string, stepNo: number) =>
-    requestJson<Diff>("POST", `/v1/runs/${encodeURIComponent(requestNo)}/replay`, { body: { step_no: stepNo } }),
+    requestJson<Diff>("POST", `/v1/runs/${encodeURIComponent(requestNo)}/replay`, {
+      body: { step_no: stepNo },
+      skipForbiddenEvent: true,
+    }),
   restoreRun: (requestNo: string, payload: RestorePayload) =>
-    requestJson<Run>("POST", `/v1/runs/${encodeURIComponent(requestNo)}/restore`, { body: payload }),
+    requestJson<Run>("POST", `/v1/runs/${encodeURIComponent(requestNo)}/restore`, {
+      body: payload,
+      skipForbiddenEvent: true,
+    }),
 
   getManifest: (signal?: AbortSignal) => requestJson<Manifest>("GET", "/v1/manifest", { signal }),
-  handoffTable: (query: HandoffQuery) => requestJson<Handoff>("POST", "/v1/handoff/table", { body: query }),
-  handoffChart: (query: HandoffQuery) => requestJson<Handoff>("POST", "/v1/handoff/chart", { body: query }),
+  handoffTable: (query: HandoffQuery) =>
+    requestJson<Handoff>("POST", "/v1/handoff/table", { body: query, skipForbiddenEvent: true }),
+  handoffChart: (query: HandoffQuery) =>
+    requestJson<Handoff>("POST", "/v1/handoff/chart", { body: query, skipForbiddenEvent: true }),
 
   getRuntime: (signal?: AbortSignal) => requestJson<Runtime>("GET", "/v1/runtime", { signal }),
   createPolicy: (policy: Policy) => requestJson<PolicyCreated>("POST", "/v1/policies", { body: policy }),

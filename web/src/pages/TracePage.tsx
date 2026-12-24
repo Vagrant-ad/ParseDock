@@ -19,8 +19,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useRouter } from "../router";
 import type { Diff, FileInfo, Page, Revision, Run, Step } from "../types/api";
 import {
+  RUN_STATUS_LABELS,
   errorCodeDescription,
   formatDateTime,
+  formatDurationMs,
   formatValue,
   valuesEqual,
 } from "../utils/format";
@@ -60,6 +62,7 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
   const [restoreTarget, setRestoreTarget] = useState<RestoreTarget | null>(null);
   const [restorePending, setRestorePending] = useState(false);
   const [restoreError, setRestoreError] = useState<unknown>(null);
+  const [stepFilter, setStepFilter] = useState<"ALL" | "ABNORMAL" | "CALLS">("ALL");
 
   useEffect(() => {
     setLookupValue(requestNo || "");
@@ -122,7 +125,7 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
     setSteps(null);
     setRevisions(null);
     Promise.all([
-      api.getRun(requestNo, controller.signal),
+      api.getRun(requestNo, controller.signal, { skipForbiddenEvent: true }),
       api.listSteps(requestNo, { page: 1, size: 100 }, controller.signal),
       api.listRevisions(requestNo, { page: 1, size: 100 }, controller.signal),
     ])
@@ -148,7 +151,7 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
       if (!requestNo) return;
       try {
         const [runData, stepData, revisionData] = await Promise.all([
-          api.getRun(requestNo, signal),
+          api.getRun(requestNo, signal, { skipForbiddenEvent: true }),
           api.listSteps(requestNo, { page: 1, size: 100 }, signal),
           api.listRevisions(requestNo, { page: 1, size: 100 }, signal),
         ]);
@@ -306,7 +309,7 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
             </SelectItem>
             {optionRuns.map((item) => (
               <SelectItem key={item.request_no} value={item.request_no}>
-                {item.request_no} · {fileNameFor(item.file_id)}
+                {item.request_no} · {RUN_STATUS_LABELS[item.status]} · {fileNameFor(item.file_id)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -337,7 +340,38 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <h2>加工记录</h2>
-              <RunStatusTag status={run.status} />
+              <div className="flex flex-wrap items-center gap-2">
+                {steps && steps.items.length > 0 && (
+                  <div className="flex items-center gap-1" role="group" aria-label="筛选步骤">
+                    {(
+                      [
+                        { key: "ALL", label: `全部 ${steps.items.length}` },
+                        {
+                          key: "ABNORMAL",
+                          label: `异常/阻断 ${steps.items.filter((s) => s.outcome !== "OK").length}`,
+                        },
+                        {
+                          key: "CALLS",
+                          label: `模型/OCR ${steps.items.filter((s) => s.call_kind !== null).length}`,
+                        },
+                      ] as const
+                    ).map((item) => (
+                      <Button
+                        key={item.key}
+                        type="button"
+                        variant={stepFilter === item.key ? "default" : "outline"}
+                        size="xs"
+                        className="h-7 px-2 text-xs"
+                        aria-pressed={stepFilter === item.key}
+                        onClick={() => setStepFilter(item.key)}
+                      >
+                        {item.label}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                <RunStatusTag status={run.status} />
+              </div>
             </div>
             {run.status === "FAILED" && (
               <Notice tone="fail">
@@ -346,65 +380,89 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
               </Notice>
             )}
             <hr />
-            {steps && steps.items.length > 0 ? (
-              <>
-                {steps.items.map((step) => {
-                  const outcome = OUTCOME_META[step.outcome];
-                  const restoreInfo = stepRestoreDisabled(step);
-                  return (
-                    <div className="trail" key={`${step.step_no}-${step.attempt}`}>
-                      <div className="flex flex-wrap items-center justify-between gap-2.5">
-                        <b>
-                          {step.step_no}　{step.step_code}
-                        </b>
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          {step.call_kind && <Tag>{CALL_KIND_LABELS[step.call_kind] || step.call_kind}</Tag>}
-                          <Tag tone={outcome.tone}>{outcome.label}</Tag>
+            {steps && steps.items.length > 0 ? (() => {
+              const visibleSteps = steps.items.filter((step) => {
+                if (stepFilter === "ABNORMAL") return step.outcome !== "OK";
+                if (stepFilter === "CALLS") return step.call_kind !== null;
+                return true;
+              });
+              if (visibleSteps.length === 0) {
+                return (
+                  <div className="empty muted">
+                    <p>当前筛选条件下没有匹配的步骤。</p>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setStepFilter("ALL")}>
+                      查看全部步骤
+                    </Button>
+                  </div>
+                );
+              }
+              return (
+                <>
+                  {visibleSteps.map((step) => {
+                    const outcome = OUTCOME_META[step.outcome];
+                    const restoreInfo = stepRestoreDisabled(step);
+                    const duration = formatDurationMs(step.started_at, step.ended_at);
+                    const hasValues = step.before_value !== null || step.after_value !== null;
+                    return (
+                      <div className="trail" key={`${step.step_no}-${step.attempt}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                          <b>
+                            {step.step_no}　{step.step_code}
+                          </b>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {duration && <Tag>{duration}</Tag>}
+                            {step.call_kind && <Tag>{CALL_KIND_LABELS[step.call_kind] || step.call_kind}</Tag>}
+                            <Tag tone={outcome.tone}>{outcome.label}</Tag>
+                          </div>
+                        </div>
+                        <small className="muted">
+                          第 {step.attempt} 次执行
+                          {step.started_at ? ` · ${formatDateTime(step.started_at)}` : ""}
+                          {step.ended_at ? ` → ${formatDateTime(step.ended_at)}` : ""}
+                        </small>
+                        <p className="muted">{step.reason || "—"}</p>
+                        {hasValues && (
+                          <div className="stepValues">
+                            <div>
+                              <small>原值</small>
+                              <pre>{formatValue(step.before_value)}</pre>
+                            </div>
+                            <div>
+                              <small>新值</small>
+                              <pre>{formatValue(step.after_value)}</pre>
+                            </div>
+                          </div>
+                        )}
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            loading={replayLoadingStep === step.step_no}
+                            onClick={() => void openReplay(step)}
+                          >
+                            回放步骤
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={restoreInfo.disabled}
+                            title={restoreInfo.title}
+                            onClick={() => openRestoreStep(step)}
+                          >
+                            恢复至步骤前
+                          </Button>
                         </div>
                       </div>
-                      <small className="muted">
-                        第 {step.attempt} 次执行
-                        {step.started_at ? ` · ${formatDateTime(step.started_at)}` : ""}
-                        {step.ended_at ? ` → ${formatDateTime(step.ended_at)}` : ""}
-                      </small>
-                      <p className="muted">{step.reason || "—"}</p>
-                      <div className="stepValues">
-                        <div>
-                          <small>原值</small>
-                          <pre>{formatValue(step.before_value)}</pre>
-                        </div>
-                        <div>
-                          <small>新值</small>
-                          <pre>{formatValue(step.after_value)}</pre>
-                        </div>
-                      </div>
-                      <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          loading={replayLoadingStep === step.step_no}
-                          onClick={() => void openReplay(step)}
-                        >
-                          回放步骤
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={restoreInfo.disabled}
-                          title={restoreInfo.title}
-                          onClick={() => openRestoreStep(step)}
-                        >
-                          恢复至步骤前
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-                {steps.total > steps.items.length && (
-                  <small className="muted">共 {steps.total} 条步骤，当前仅显示前 {steps.items.length} 条。</small>
-                )}
-              </>
-            ) : (
+                    );
+                  })}
+                  {steps.total > steps.items.length && (
+                    <small className="muted">共 {steps.total} 条步骤，当前仅显示前 {steps.items.length} 条。</small>
+                  )}
+                </>
+              );
+            })() : (
               <p className="empty muted">
                 {run.status === "QUEUED" ? "等待调度，暂无加工记录。" : "暂无加工记录。"}
               </p>
@@ -412,7 +470,22 @@ export function TracePage({ requestNo }: { requestNo?: string }) {
           </Card>
 
           <Card>
-            <h2>运行信息</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2>运行信息</h2>
+              {run.rev_no !== null && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() =>
+                    navigate(
+                      `/tasks/${run.task_id}/runs/${encodeURIComponent(run.request_no)}/revisions/${run.rev_no}`,
+                    )
+                  }
+                >
+                  打开当前结果
+                </Button>
+              )}
+            </div>
             <div className="entry flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <b>文档</b>

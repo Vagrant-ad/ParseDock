@@ -60,6 +60,8 @@ class Document(BaseModel):
     assets: list[dict]
     # 块与原生片段或页内区域的映射只用于重试，不写入 IR
     block_units: dict[int, tuple[str, ...]] = Field(default_factory=dict, exclude=True)
+    # 图像退化页（噪点/模糊/倾斜）的质检提示，仅用于评估阶段，不写入 IR
+    low_quality_pages: dict[int, str] = Field(default_factory=dict, exclude=True)
 
 
 class ParsingSkills(Protocol):

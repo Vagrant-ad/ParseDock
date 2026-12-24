@@ -226,7 +226,7 @@ class AccountLifecycleTest extends ApiTestSupport {
             Map.of("current_password", "wrong-old-pass", "new_password", nextPassword)
         );
         assertEquals(400, wrongCurrent.statusCode(), wrongCurrent.body());
-        assertEquals("INVALID_CURRENT_PASSWORD", json(wrongCurrent).path("code").asText());
+        assertEquals("INVALID_PASSWORD", json(wrongCurrent).path("code").asText());
 
         HttpResponse<String> unchanged = user.client().postJson(
             "/v1/me/password",

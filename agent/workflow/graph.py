@@ -79,8 +79,10 @@ def workflow_nodes(skills, settings=None, current_policy=None, model_call=None):
         return {}, True
 
     def assess(state):
+        page_count = len(state["detection"].page_routes) or None
         candidate = {
             "request_no": state["meta"].request_no, "schema_ver": state["meta"].schema_ver,
+            "page_count": page_count,
             **state["document"].model_dump(),
         }
         quality = skills.assess(state["document"])

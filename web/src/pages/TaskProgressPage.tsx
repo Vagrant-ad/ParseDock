@@ -113,6 +113,15 @@ function isActiveStatus(status: RunStatus): boolean {
   return status === "QUEUED" || status === "RUNNING";
 }
 
+function mergePolledRun(prev: Run | null, next: Run): Run {
+  if (!prev || prev.request_no !== next.request_no) return next;
+  // 轮询响应乱序到达时，避免进行中任务的进度条与百分比倒退
+  if (isActiveStatus(prev.status) && isActiveStatus(next.status) && next.progress < prev.progress) {
+    return { ...next, progress: prev.progress };
+  }
+  return next;
+}
+
 function CompletionBurst() {
   return (
     <span
@@ -246,14 +255,22 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
   useEffect(() => {
     if (!active || !run) return;
     let cancelled = false;
+    let inFlight = false;
     const controller = new AbortController();
     const timer = window.setInterval(() => {
+      if (inFlight) return;
+      inFlight = true;
       api
         .getRun(requestNo, controller.signal)
         .then((result) => {
-          if (!cancelled) setRun(result);
+          if (!cancelled) {
+            setRun((prev) => mergePolledRun(prev, result));
+          }
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          inFlight = false;
+        });
     }, 1000);
     return () => {
       cancelled = true;
@@ -343,7 +360,7 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
   const success = (isDone || isWarned) && run.rev_no !== null;
   const fileName = file?.file_name || `文档 #${run.file_id}`;
   const clampedProgress = Math.max(0, Math.min(100, isDone || isWarned ? 100 : run.progress));
-  const visualWidth = run.status === "QUEUED" && clampedProgress < 8 ? 8 : clampedProgress;
+  const visualWidth = clampedProgress;
   const showCompletedBadge = (isDone && settledDone) || isWarned;
   const currentStage = activeStageIndex(run);
 
@@ -533,6 +550,18 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
                     aria-valuenow={clampedProgress}
                     className="relative h-4 w-full overflow-hidden rounded-full bg-slate-200/80 shadow-[inset_0_1px_2px_rgba(15,23,42,0.1)] ring-1 ring-inset ring-slate-300/60"
                   >
+                    {active && visualWidth === 0 && !reduceMotion && (
+                      <span
+                        aria-hidden="true"
+                        className="pd-progress-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/3"
+                        style={{
+                          background:
+                            run.status === "QUEUED"
+                              ? "linear-gradient(90deg, transparent 0%, rgba(100,116,139,0.28) 50%, transparent 100%)"
+                              : "linear-gradient(90deg, transparent 0%, rgba(37,99,235,0.28) 50%, transparent 100%)",
+                        }}
+                      />
+                    )}
                     <motion.div
                       className="relative h-full overflow-hidden rounded-full"
                       style={{
@@ -541,9 +570,12 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
                           : run.status === "QUEUED"
                             ? "linear-gradient(90deg, #64748b 0%, #94a3b8 100%)"
                             : "linear-gradient(90deg, #1d4ed8 0%, #2563eb 52%, #60a5fa 100%)",
-                        boxShadow: isDone
-                          ? "0 0 14px rgba(16, 185, 129, 0.4)"
-                          : "0 0 14px rgba(37, 99, 235, 0.36)",
+                        boxShadow:
+                          visualWidth === 0
+                            ? "none"
+                            : isDone
+                              ? "0 0 14px rgba(16, 185, 129, 0.4)"
+                              : "0 0 14px rgba(37, 99, 235, 0.36)",
                       }}
                       initial={false}
                       animate={{ width: `${visualWidth}%` }}
@@ -553,7 +585,7 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
                           : { duration: 0.48, ease: [0.22, 1, 0.36, 1] }
                       }
                     >
-                      {!isDone && (
+                      {!isDone && visualWidth > 0 && (
                         <>
                           <span
                             aria-hidden="true"
@@ -569,10 +601,12 @@ export function TaskProgressPage({ taskId, requestNo }: { taskId: string; reques
                           />
                         </>
                       )}
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0.5 right-0.5 w-2.5 rounded-full bg-white/60 blur-[1.5px]"
-                      />
+                      {visualWidth > 2 && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0.5 right-0.5 w-2.5 rounded-full bg-white/60 blur-[1.5px]"
+                        />
+                      )}
                     </motion.div>
                   </div>
 

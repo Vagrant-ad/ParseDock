@@ -434,7 +434,7 @@ export function TasksPage() {
                           <div
                             className="h-full rounded-full transition-[width] duration-300"
                             style={{
-                              width: `${Math.max(8, pct)}%`,
+                              width: `${pct}%`,
                               background: "linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%)",
                             }}
                           />
